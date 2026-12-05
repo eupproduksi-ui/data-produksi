@@ -3,11 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>DIMENSI - EUP GUDANG TAIPA</title>
+<title>EUP GUDANG TAIPA</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
-body{background:#f4f6f9;min-height:100vh}
+body{background:#f4f6f9;min-height:100vh;padding-bottom:80px}
 .header{background:#1155cc;color:#fff;padding:0 20px;height:60px;display:flex;align-items:center;justify-content:space-between;position:fixed;top:0;left:0;right:0;z-index:1000;box-shadow:0 2px 8px rgba(0,0,0,.1)}
 .header-left{display:flex;align-items:center;gap:15px}
 .menu-toggle{background:none;border:none;color:#fff;font-size:24px;cursor:pointer}
@@ -19,25 +19,41 @@ body{background:#f4f6f9;min-height:100vh}
 .sidebar-menu li{border-bottom:1px solid #f0f0f0}
 .sidebar-menu a{display:block;padding:15px 20px;color:#333;text-decoration:none;font-weight:bold;font-size:14px}
 .sidebar-menu a:hover{background:#f5f5f5;color:#1155cc}
+.sidebar-menu a.active{background:#e8f0fe;color:#1155cc;border-left:4px solid #1155cc}
 .main{margin-top:60px;padding:20px}
 .card{background:#fff;padding:20px;border-radius:8px;box-shadow:0 2px 4px rgba(0,0,0,.05);margin-bottom:20px}
 .card h2{color:#1155cc;font-size:18px;margin-bottom:15px;padding-bottom:10px;border-bottom:2px solid #1155cc}
-.btn{background:#1155cc;color:#fff;border:none;border-radius:6px;padding:10px 18px;font-weight:bold;cursor:pointer;font-size:13px}
-.btn.green{background:#2e7d32}.btn.red{background:#d32f2f}.btn.ghost{background:#fff;color:#1155cc;border:1px solid #1155cc}
-.btn:disabled{opacity:.6}
-table{width:100%;border-collapse:collapse;margin-top:10px}
-th,td{padding:8px;border:1px solid #e3e7ee;text-align:center;font-size:13px}
-th{background:#eef2f8;color:#112233;font-weight:bold}
-.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:15px}
-.form-grid label{font-size:12px;color:#333;font-weight:bold;display:block;margin-bottom:4px}
-.form-grid input,.form-grid select{width:100%;padding:8px;border:1px solid #cfd6e0;border-radius:6px;font-size:13px;font-weight:bold}
-.status{padding:8px 12px;border-radius:6px;margin:10px 0;font-size:13px;font-weight:bold}
-.status.ok{background:#e8f5e9;color:#1b7e43;border:1px solid #1b7e43}
-.status.err{background:#fdecea;color:#b00020;border:1px solid #b00020}
+.form-row{display:flex;align-items:center;margin-bottom:14px;gap:15px}
+.form-row label{width:160px;font-weight:bold;font-size:14px;color:#112233;flex-shrink:0}
+.form-row input,.form-row select{flex:1;padding:12px;border:1px solid #cfd6e0;border-radius:6px;background:#f0f4f8;font-size:14px;font-weight:bold;color:#112233}
+.form-row input::placeholder{color:#9aa6b8}
+.form-row input[readonly]{background:#e8ecf2}
+.kpc-wrap{display:flex;gap:8px;flex:1}
+.kpc-wrap input{flex:1}
+.kpc-scan{background:#1155cc;color:#fff;border:none;border-radius:6px;width:44px;height:44px;cursor:pointer;font-size:20px;display:flex;align-items:center;justify-content:center}
+.dim-table{width:100%;border-collapse:collapse;margin:15px 0}
+.dim-table th{background:#1155cc;color:#fff;padding:10px;border:1px solid #0d3f92;font-size:13px;font-weight:bold}
+.dim-table td{padding:4px;border:1px solid #e3e7ee}
+.dim-table input{width:100%;padding:10px;border:none;background:#fff;font-size:14px;font-weight:bold;text-align:center}
+.dim-table input:focus{outline:2px solid #1155cc;background:#fff}
+.extra-table{width:100%;border-collapse:collapse;margin:15px 0}
+.extra-table th{background:#1155cc;color:#fff;padding:10px;border:1px solid #0d3f92;font-size:13px;font-weight:bold}
+.extra-table td{padding:4px;border:1px solid #e3e7ee}
+.extra-table input{width:100%;padding:10px;border:none;background:#fff;font-size:14px;font-weight:bold;text-align:center}
+.btn-simpan{width:100%;padding:14px;background:#c0c5ce;color:#fff;border:none;border-radius:8px;font-size:16px;font-weight:bold;cursor:not-allowed;margin-top:15px}
+.btn-simpan.active{background:#2e7d32;cursor:pointer}
+.btn-simpan.active:hover{background:#1b5e20}
+.fab{position:fixed;bottom:30px;right:30px;width:60px;height:60px;background:#1155cc;color:#fff;border:none;border-radius:50%;font-size:28px;font-weight:bold;cursor:pointer;box-shadow:0 4px 12px rgba(17,85,204,.4);z-index:100}
+.fab:hover{background:#0d3f92}
 .overlay{display:none;position:fixed;top:60px;left:0;right:0;bottom:0;background:rgba(0,0,0,.5);z-index:998}
 .overlay.show{display:block}
-.ico{background:#fff;border:1px solid #dfe4ec;border-radius:6px;width:30px;height:30px;cursor:pointer;margin:0 2px}
-.footer{text-align:center;padding:20px;color:#666;font-size:12px;font-weight:bold}
+.status{padding:10px 14px;border-radius:6px;margin:10px 0;font-size:13px;font-weight:bold}
+.status.ok{background:#e8f5e9;color:#1b7e43;border:1px solid #1b7e43}
+.status.err{background:#fdecea;color:#b00020;border:1px solid #b00020}
+.empty-state{text-align:center;padding:60px 20px;color:#888}
+.empty-state h3{font-size:20px;margin-bottom:10px;color:#1155cc}
+.empty-state p{font-size:14px}
+.footer{text-align:center;padding:20px;color:#666;font-size:12px;font-weight:bold;letter-spacing:1px}
 </style>
 </head>
 <body>
@@ -52,53 +68,83 @@ th{background:#eef2f8;color:#112233;font-weight:bold}
 
 <nav class="sidebar" id="sidebar">
   <ul class="sidebar-menu">
-    <li><a href="index.html">📊 Dashboard (Sheets)</a></li>
-    <li><a href="dataupe-supabase.html" style="background:#e8f0fe;color:#1155cc;border-left:4px solid #1155cc">📏 Dimensi (Supabase)</a></li>
-    <li><a href="#" onclick="alert('Belum dibuat. Lanjut bertahap.');return false">⚙️ Mesin (Supabase)</a></li>
-    <li><a href="#" onclick="alert('Belum dibuat. Lanjut bertahap.');return false">📦 Produk (Supabase)</a></li>
-    <li><a href="#" onclick="alert('Belum dibuat. Lanjut bertahap.');return false">👷 Operator (Supabase)</a></li>
+    <li><a href="index.html">📊 Dashboard</a></li>
+    <li><a href="dataupe-supabase.html" class="active">📏 Data Dimensi</a></li>
   </ul>
 </nav>
 <div class="overlay" id="overlay" onclick="toggleSidebar()"></div>
 
-<main class="main">
-  <div id="status-box"></div>
-
-  <div class="card">
-    <h2>➕ INPUT DIMENSI</h2>
-    <div class="form-grid">
-      <div><label>NO</label><input id="f-no" type="number"></div>
-      <div><label>TANGGAL</label><input id="f-tgl" type="date"></div>
-      <div><label>OPERATOR</label><select id="f-op"></select></div>
-      <div><label>MESIN</label><select id="f-mesin"></select></div>
-      <div><label>PRODUK</label><select id="f-produk"></select></div>
-      <div><label>KPC PRODUK</label><input id="f-kpc" type="text"></div>
-      <div><label>PANJANG PRODUK</label><input id="f-pjg" type="number"></div>
-      <div><label>BULAN</label><input id="f-bulan" type="text" placeholder="12"></div>
-    </div>
-    <div class="form-grid">
-      <div><label>32.1</label><input id="f-d1a" type="number" step="0.01"></div>
-      <div><label>24.1</label><input id="f-d1b" type="number" step="0.01"></div>
-      <div><label>32.2</label><input id="f-d2a" type="number" step="0.01"></div>
-      <div><label>24.2</label><input id="f-d2b" type="number" step="0.01"></div>
-      <div><label>32.3</label><input id="f-d3a" type="number" step="0.01"></div>
-      <div><label>24.3</label><input id="f-d3b" type="number" step="0.01"></div>
-      <div><label>32.4</label><input id="f-d4a" type="number" step="0.01"></div>
-      <div><label>24.4</label><input id="f-d4b" type="number" step="0.01"></div>
-    </div>
-    <div style="display:flex;gap:10px;flex-wrap:wrap">
-      <button class="btn green" id="btn-save" onclick="simpanDimensi()">💾 SIMPAN</button>
-      <button class="btn ghost" onclick="resetForm()">🔄 RESET</button>
-      <button class="btn" onclick="loadDimensi()">🔄 REFRESH</button>
-    </div>
-    <input type="hidden" id="edit-id">
-  </div>
-
-  <div class="card">
-    <h2>📋 DATA DIMENSI</h2>
-    <div id="dimensi-table"></div>
+<main class="main" id="main-view">
+  <div class="empty-state" id="empty-state">
+    <h3>📏 DATA DIMENSI</h3>
+    <p>Tekan tombol + di pojok kanan bawah untuk input data baru</p>
   </div>
 </main>
+
+<!-- Form Input (hidden by default) -->
+<main class="main" id="form-view" style="display:none">
+  <div class="card">
+    <h2>INPUT DATA DIMENSI</h2>
+    <div class="form-row"><label>NOR</label><input id="f-nor" readonly></div>
+    <div class="form-row"><label>TANGGAL</label><input id="f-tgl" type="date"></div>
+    <div class="form-row"><label>OPERATOR</label><input id="f-op" value="DEDI" readonly></div>
+    <div class="form-row"><label>MESIN</label><input id="f-mesin" value="RENGG 031-F" readonly></div>
+    <div class="form-row"><label>NAMA PRODUK</label>
+      <select id="f-produk"><option value="">Pilih Produk</option></select>
+    </div>
+    <div class="form-row"><label>KPC PRODUK</label>
+      <div class="kpc-wrap">
+        <input id="f-kpc" type="text" placeholder="Isi manual atau scan QR...">
+        <button class="kpc-scan" onclick="scanQR()" title="Scan QR">⊞</button>
+      </div>
+    </div>
+    <div class="form-row"><label>PANJANG PRODUK (mm)</label><input id="f-pjg" type="number"></div>
+
+    <table class="dim-table">
+      <tr><th>32 ± 1</th><th>24 ± 1</th><th>10 ± 1</th><th>10 ± 1</th><th>3 ± 1</th><th>3 ± 1</th></tr>
+      <tr>
+        <td><input id="d32_1" type="number" step="0.01"></td>
+        <td><input id="d24_1" type="number" step="0.01"></td>
+        <td><input id="d10a_1" type="number" step="0.01"></td>
+        <td><input id="d10b_1" type="number" step="0.01"></td>
+        <td><input id="d3a_1" type="number" step="0.01"></td>
+        <td><input id="d3b_1" type="number" step="0.01"></td>
+      </tr>
+      <tr>
+        <td><input id="d32_2" type="number" step="0.01"></td>
+        <td><input id="d24_2" type="number" step="0.01"></td>
+        <td><input id="d10a_2" type="number" step="0.01"></td>
+        <td><input id="d10b_2" type="number" step="0.01"></td>
+        <td><input id="d3a_2" type="number" step="0.01"></td>
+        <td><input id="d3b_2" type="number" step="0.01"></td>
+      </tr>
+      <tr>
+        <td><input id="d32_3" type="number" step="0.01"></td>
+        <td><input id="d24_3" type="number" step="0.01"></td>
+        <td><input id="d10a_3" type="number" step="0.01"></td>
+        <td><input id="d10b_3" type="number" step="0.01"></td>
+        <td><input id="d3a_3" type="number" step="0.01"></td>
+        <td><input id="d3b_3" type="number" step="0.01"></td>
+      </tr>
+    </table>
+
+    <table class="extra-table">
+      <tr><th>L.B</th><th>BOW</th><th>CEMBER</th><th>TWIST</th><th>BERAT</th></tr>
+      <tr>
+        <td><input id="f-lb" type="number" step="0.01"></td>
+        <td><input id="f-bow" type="number" step="0.01"></td>
+        <td><input id="f-cember" type="number" step="0.01"></td>
+        <td><input id="f-twist" type="number" step="0.01"></td>
+        <td><input id="f-berat" type="number" step="0.01"></td>
+      </tr>
+    </table>
+
+    <button class="btn-simpan" id="btn-simpan" onclick="simpanData()" disabled>SIMPAN</button>
+  </div>
+</main>
+
+<!-- Floating Action Button -->
+<button class="fab" id="fab" onclick="tambahBaru()">+</button>
 
 <footer class="footer">EUP GUDANG TAIPA</footer>
 
@@ -111,122 +157,139 @@ function toggleSidebar(){
   document.getElementById('sidebar').classList.toggle('open');
   document.getElementById('overlay').classList.toggle('show');
 }
+
 function toast(m,t){
-  document.getElementById('status-box').innerHTML='<div class="status '+(t||'ok')+'">'+m+'</div>';
-  setTimeout(()=>document.getElementById('status-box').innerHTML='',3000);
-}
-function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
-
-async function loadMaster(){
-  const [op,ms,pr] = await Promise.all([
-    sb.from('operator').select('*'),
-    sb.from('mesin').select('*'),
-    sb.from('produk').select('*')
-  ]);
-  document.getElementById('f-op').innerHTML = '<option value="">-- Pilih --</option>' + (op.data||[]).map(r=>'<option value="'+r.id+'">'+esc(r.nama)+'</option>').join('');
-  document.getElementById('f-mesin').innerHTML = '<option value="">-- Pilih --</option>' + (ms.data||[]).map(r=>'<option value="'+r.id+'">'+esc(r.nama_mesin)+'</option>').join('');
-  document.getElementById('f-produk').innerHTML = '<option value="">-- Pilih --</option>' + (pr.data||[]).map(r=>'<option value="'+r.id+'">'+esc(r.nama_produk)+'</option>').join('');
+  const el = document.createElement('div');
+  el.className = 'status ' + (t||'ok');
+  el.textContent = m;
+  el.style.cssText = 'position:fixed;top:80px;left:50%;transform:translateX(-50%);z-index:2000;box-shadow:0 4px 12px rgba(0,0,0,.2)';
+  document.body.appendChild(el);
+  setTimeout(()=>el.remove(), 2500);
 }
 
-async function loadDimensi(){
-  document.getElementById('dimensi-table').innerHTML='Memuat...';
-  const {data,error} = await sb.from('dimensi').select('*, operator(nama), mesin(nama_mesin), produk(nama_produk)').order('no',{ascending:true});
-  if(error){ document.getElementById('dimensi-table').innerHTML='<div class="status err">'+error.message+'</div>'; return; }
-  let h='<table><tr><th>NO</th><th>Tanggal</th><th>Operator</th><th>Mesin</th><th>Produk</th><th>KPC</th><th>Panjang</th><th>32.1</th><th>24.1</th><th>32.2</th><th>24.2</th><th>32.3</th><th>24.3</th><th>Aksi</th></tr>';
-  (data||[]).forEach(r=>{
-    h+='<tr><td>'+r.no+'</td><td>'+r.tanggal+'</td><td>'+esc(r.operator?.nama||'-')+'</td><td>'+esc(r.mesin?.nama_mesin||'-')+'</td><td>'+esc(r.produk?.nama_produk||'-')+'</td><td>'+esc(r.kpc_produk||'-')+'</td><td>'+r.panjang_produk+'</td><td>'+r.dim_32_1+'</td><td>'+r.dim_24_1+'</td><td>'+r.dim_32_2+'</td><td>'+r.dim_24_2+'</td><td>'+r.dim_32_3+'</td><td>'+r.dim_24_3+'</td>'+
-      '<td><button class="ico" onclick="editDimensi(\''+r.id+'\')">✏️</button><button class="ico" onclick="hapusDimensi(\''+r.id+'\')">🗑️</button></td></tr>';
-  });
-  h+='</table>';
-  document.getElementById('dimensi-table').innerHTML=h;
+async function loadProduk(){
+  const {data} = await sb.from('produk').select('*');
+  const sel = document.getElementById('f-produk');
+  sel.innerHTML = '<option value="">Pilih Produk</option>' + (data||[]).map(r=>'<option value="'+r.nama_produk+'">'+r.nama_produk+'</option>').join('');
 }
 
-function ambilForm(){
-  return {
-    no: Number(document.getElementById('f-no').value)||null,
-    tanggal: document.getElementById('f-tgl').value||null,
-    operator_id: document.getElementById('f-op').value||null,
-    mesin_id: document.getElementById('f-mesin').value||null,
-    produk_id: document.getElementById('f-produk').value||null,
-    kpc_produk: document.getElementById('f-kpc').value||null,
-    panjang_produk: Number(document.getElementById('f-pjg').value)||null,
-    bulan: document.getElementById('f-bulan').value||null,
-    dim_32_1: Number(document.getElementById('f-d1a').value)||null,
-    dim_24_1: Number(document.getElementById('f-d1b').value)||null,
-    dim_32_2: Number(document.getElementById('f-d2a').value)||null,
-    dim_24_2: Number(document.getElementById('f-d2b').value)||null,
-    dim_32_3: Number(document.getElementById('f-d3a').value)||null,
-    dim_24_3: Number(document.getElementById('f-d3b').value)||null,
-    dim_32_4: Number(document.getElementById('f-d4a').value)||null,
-    dim_24_4: Number(document.getElementById('f-d4b').value)||null
-  };
+function genNOR(){
+  const now = new Date();
+  const d = String(now.getDate()).padStart(2,'0');
+  const m = String(now.getMonth()+1).padStart(2,'0');
+  const y = now.getFullYear();
+  return '00' + (Math.floor(Math.random()*90)+10);
 }
 
-async function simpanDimensi(){
-  const btn=document.getElementById('btn-save');
-  btn.disabled=true; btn.textContent='MENYIMPAN...';
-  const data=ambilForm();
-  if(!data.no || !data.tanggal){ toast('Isi NO dan TANGGAL dulu!','err'); btn.disabled=false; btn.textContent='💾 SIMPAN'; return; }
-  const editId=document.getElementById('edit-id').value;
-  const idBaru = editId || 'DM-'+Date.now();
-  const payload = Object.assign({id:idBaru}, data);
-  let res;
-  if(editId){
-    res = await sb.from('dimensi').update(payload).eq('id',editId);
-  } else {
-    res = await sb.from('dimensi').insert([payload]);
-  }
-  btn.disabled=false; btn.textContent='💾 SIMPAN';
-  if(res.error){ toast('Gagal: '+res.error.message,'err'); return; }
-  toast(editId?'✅ DIPERBARUI':'✅ TERSIMPAN','ok');
+function todayISO(){
+  const d = new Date();
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+
+function tambahBaru(){
+  document.getElementById('empty-state').style.display = 'none';
+  document.getElementById('form-view').style.display = 'block';
+  document.getElementById('fab').style.display = 'none';
   resetForm();
-  loadDimensi();
-}
-
-async function editDimensi(id){
-  const {data} = await sb.from('dimensi').select('*').eq('id',id).single();
-  if(!data) return;
-  document.getElementById('edit-id').value=id;
-  document.getElementById('f-no').value=data.no||'';
-  document.getElementById('f-tgl').value=data.tanggal||'';
-  document.getElementById('f-op').value=data.operator_id||'';
-  document.getElementById('f-mesin').value=data.mesin_id||'';
-  document.getElementById('f-produk').value=data.produk_id||'';
-  document.getElementById('f-kpc').value=data.kpc_produk||'';
-  document.getElementById('f-pjg').value=data.panjang_produk||'';
-  document.getElementById('f-bulan').value=data.bulan||'';
-  document.getElementById('f-d1a').value=data.dim_32_1||'';
-  document.getElementById('f-d1b').value=data.dim_24_1||'';
-  document.getElementById('f-d2a').value=data.dim_32_2||'';
-  document.getElementById('f-d2b').value=data.dim_24_2||'';
-  document.getElementById('f-d3a').value=data.dim_32_3||'';
-  document.getElementById('f-d3b').value=data.dim_24_3||'';
-  document.getElementById('f-d4a').value=data.dim_32_4||'';
-  document.getElementById('f-d4b').value=data.dim_24_4||'';
+  document.getElementById('f-nor').value = genNOR();
+  document.getElementById('f-tgl').value = todayISO();
   window.scrollTo(0,0);
-  toast('Mode EDIT aktif','ok');
-}
-
-async function hapusDimensi(id){
-  if(!confirm('Hapus baris ini?')) return;
-  const res = await sb.from('dimensi').delete().eq('id',id);
-  if(res.error){ toast('Gagal: '+res.error.message,'err'); return; }
-  toast('✅ DIHAPUS','ok');
-  loadDimensi();
 }
 
 function resetForm(){
-  document.getElementById('edit-id').value='';
-  ['f-no','f-tgl','f-op','f-mesin','f-produk','f-kpc','f-pjg','f-bulan','f-d1a','f-d1b','f-d2a','f-d2b','f-d3a','f-d3b','f-d4a','f-d4b'].forEach(id=>document.getElementById(id).value='');
+  ['f-tgl','f-produk','f-kpc','f-pjg','f-lb','f-bow','f-cember','f-twist','f-berat',
+   'd32_1','d32_2','d32_3','d24_1','d24_2','d24_3',
+   'd10a_1','d10a_2','d10a_3','d10b_1','d10b_2','d10b_3',
+   'd3a_1','d3a_2','d3a_3','d3b_1','d3b_2','d3b_3'].forEach(id=>{
+    const el = document.getElementById(id);
+    if(el) el.value = '';
+  });
+  document.getElementById('btn-simpan').disabled = true;
+  document.getElementById('btn-simpan').classList.remove('active');
+}
+
+// Enable tombol simpan kalau ada perubahan
+document.addEventListener('input', function(e){
+  if(e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT'){
+    const produk = document.getElementById('f-produk').value;
+    const kpc = document.getElementById('f-kpc').value;
+    const btn = document.getElementById('btn-simpan');
+    if(produk && kpc){
+      btn.disabled = false;
+      btn.classList.add('active');
+    } else {
+      btn.disabled = true;
+      btn.classList.remove('active');
+    }
+  }
+});
+
+async function simpanData(){
+  const produk = document.getElementById('f-produk').value;
+  const kpc = document.getElementById('f-kpc').value;
+  if(!produk || !kpc){ toast('Pilih produk dan isi KPC dulu!','err'); return; }
+  
+  const btn = document.getElementById('btn-simpan');
+  btn.disabled = true;
+  btn.textContent = 'MENYIMPAN...';
+  
+  const data = {
+    id: 'DM-'+Date.now(),
+    nor: document.getElementById('f-nor').value,
+    tanggal: document.getElementById('f-tgl').value,
+    operator: document.getElementById('f-op').value,
+    mesin: document.getElementById('f-mesin').value,
+    nama_produk: produk,
+    kpc_produk: kpc,
+    panjang_produk: Number(document.getElementById('f-pjg').value)||null,
+    dim_32_1: Number(document.getElementById('d32_1').value)||null,
+    dim_32_2: Number(document.getElementById('d32_2').value)||null,
+    dim_32_3: Number(document.getElementById('d32_3').value)||null,
+    dim_24_1: Number(document.getElementById('d24_1').value)||null,
+    dim_24_2: Number(document.getElementById('d24_2').value)||null,
+    dim_24_3: Number(document.getElementById('d24_3').value)||null,
+    dim_10a_1: Number(document.getElementById('d10a_1').value)||null,
+    dim_10a_2: Number(document.getElementById('d10a_2').value)||null,
+    dim_10a_3: Number(document.getElementById('d10a_3').value)||null,
+    dim_10b_1: Number(document.getElementById('d10b_1').value)||null,
+    dim_10b_2: Number(document.getElementById('d10b_2').value)||null,
+    dim_10b_3: Number(document.getElementById('d10b_3').value)||null,
+    dim_3a_1: Number(document.getElementById('d3a_1').value)||null,
+    dim_3a_2: Number(document.getElementById('d3a_2').value)||null,
+    dim_3a_3: Number(document.getElementById('d3a_3').value)||null,
+    dim_3b_1: Number(document.getElementById('d3b_1').value)||null,
+    dim_3b_2: Number(document.getElementById('d3b_2').value)||null,
+    dim_3b_3: Number(document.getElementById('d3b_3').value)||null,
+    lb: Number(document.getElementById('f-lb').value)||null,
+    bow: Number(document.getElementById('f-bow').value)||null,
+    cember: Number(document.getElementById('f-cember').value)||null,
+    twist: Number(document.getElementById('f-twist').value)||null,
+    berat: Number(document.getElementById('f-berat').value)||null
+  };
+  
+  const {error} = await sb.from('dimensi').insert([data]);
+  btn.textContent = 'SIMPAN';
+  
+  if(error){ toast('Gagal: '+error.message,'err'); btn.disabled=false; btn.classList.add('active'); return; }
+  
+  toast('✅ DATA TERSIMPAN','ok');
+  document.getElementById('form-view').style.display = 'none';
+  document.getElementById('empty-state').style.display = 'block';
+  document.getElementById('fab').style.display = 'block';
+}
+
+function scanQR(){
+  toast('📷 Fitur scan QR akan ditambahkan','ok');
+  // Nanti integrasi dengan library QR scanner
 }
 
 (async function init(){
   try{
-    const {count} = await sb.from('dimensi').select('*', {count:'exact',head:true});
-    toast('✅ Terhubung ke Supabase. Total dimensi: '+count,'ok');
+    const {count,error} = await sb.from('dimensi').select('*', {count:'exact',head:true});
+    if(error) throw error;
+    toast('✅ Terhubung ke Supabase','ok');
   }catch(e){ toast('❌ '+e.message,'err'); }
-  await loadMaster();
-  await loadDimensi();
+  await loadProduk();
 })();
 </script>
 </body>
