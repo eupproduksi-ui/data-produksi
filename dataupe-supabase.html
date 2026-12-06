@@ -7,6 +7,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
 body{background:#f4f6f9;min-height:100vh;padding-bottom:80px}
@@ -71,6 +72,21 @@ body{background:#f4f6f9;min-height:100vh;padding-bottom:80px}
 .qr-modal-content h3{color:#1155cc;margin-bottom:15px}
 #qr-reader{width:100%;border-radius:8px;overflow:hidden}
 .qr-close{position:absolute;top:10px;right:10px;background:#d32f2f;color:#fff;border:none;border-radius:50%;width:32px;height:32px;cursor:pointer;font-size:18px}
+
+/* ===== TOMBOL AKSI DETAIL ===== */
+.action-bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:15px;padding:12px;background:#f7f9fc;border-radius:8px;border:1px solid #e3e7ee}
+.act-btn{flex:1;min-width:110px;padding:10px 12px;border:none;border-radius:6px;font-weight:bold;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:all .2s}
+.act-btn.edit{background:#1155cc;color:#fff}.act-btn.edit:hover{background:#0d3f92}
+.act-btn.download{background:#2e7d32;color:#fff}.act-btn.download:hover{background:#1b5e20}
+.act-btn.fullscreen{background:#ed6c02;color:#fff}.act-btn.fullscreen:hover{background:#c75500}
+.act-btn.hapus{background:#d32f2f;color:#fff}.act-btn.hapus:hover{background:#9a0007}
+.act-btn:disabled{opacity:.5;cursor:not-allowed}
+
+/* Full screen modal */
+.fs-modal{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.85);z-index:3000;overflow-y:auto;padding:20px}
+.fs-modal.show{display:block}
+.fs-modal-content{max-width:1000px;margin:0 auto;background:#fff;border-radius:12px;padding:30px;position:relative}
+.fs-close{position:fixed;top:20px;right:20px;background:#d32f2f;color:#fff;border:none;border-radius:50%;width:50px;height:50px;cursor:pointer;font-size:24px;z-index:3001;box-shadow:0 4px 12px rgba(0,0,0,.3)}
 </style>
 </head>
 <body>
@@ -122,7 +138,7 @@ body{background:#f4f6f9;min-height:100vh;padding-bottom:80px}
     <div class="data-header">
       <div style="display:flex;align-items:center;gap:10px">
         <button class="back-btn" onclick="cancelForm()">◀</button>
-        <h2>INPUT DATA DIMENSI</h2>
+        <h2 id="form-title">INPUT DATA DIMENSI</h2>
       </div>
     </div>
     <div class="form-row"><label>NOR</label><input id="f-nor" readonly></div>
@@ -178,6 +194,7 @@ body{background:#f4f6f9;min-height:100vh;padding-bottom:80px}
     </table>
 
     <button class="btn-simpan" id="btn-simpan" onclick="simpanData()" disabled>SIMPAN</button>
+    <input type="hidden" id="edit-id">
   </div>
 </main>
 
@@ -188,6 +205,12 @@ body{background:#f4f6f9;min-height:100vh;padding-bottom:80px}
     <div id="qr-reader"></div>
     <div id="qr-result" style="margin-top:10px;font-weight:bold;color:#1155cc"></div>
   </div>
+</div>
+
+<!-- Full Screen Modal -->
+<div class="fs-modal" id="fs-modal">
+  <button class="fs-close" onclick="closeFullscreen()">✕</button>
+  <div class="fs-modal-content" id="fs-content"></div>
 </div>
 
 <button class="fab" id="fab" onclick="tambahBaru()">+</button>
@@ -222,19 +245,15 @@ function fmtTgl(s){if(!s)return '-';const m=s.match(/^(\d{4})-(\d{2})-(\d{2})/);
 function fmtTglShort(s){if(!s)return '-';const m=s.match(/^(\d{4})-(\d{2})-(\d{2})/);if(m)return m[3]+'/'+m[2]+'/'+m[1].slice(2);return s;}
 
 /* ===== AUTO DECIMAL dengan base ===== */
-/* Contoh: kolom data-base="32" -> ketik "67" jadi "32.67", ketik "5" jadi "32.05" */
 document.addEventListener('input', function(e){
   if(e.target.classList.contains('auto-dec')){
     const base = String(e.target.dataset.base || '');
     let digits = e.target.value.replace(/[^0-9]/g,'');
     if(!digits){ e.target.value=''; checkFormComplete(); return; }
-    // Hilangkan base dari depan kalau user paste nilai lengkap
     if(base && digits.indexOf(base) === 0 && digits.length > base.length){
       digits = digits.substring(base.length);
     }
-    // Ambil max 2 digit
     if(digits.length > 2) digits = digits.slice(-2);
-    // Pad dengan leading zero
     while(digits.length < 2) digits = '0' + digits;
     e.target.value = base + '.' + digits;
     checkFormComplete();
@@ -256,8 +275,18 @@ async function loadProduk(){
   document.getElementById('f-produk').innerHTML='<option value="">Pilih Produk</option>'+(data||[]).map(r=>'<option value="'+r.nama_produk+'">'+r.nama_produk+'</option>').join('');
 }
 function genNOR(){return '00'+(Math.floor(Math.random()*90)+10);}
-function tambahBaru(){showView('form');resetForm();document.getElementById('f-nor').value=genNOR();document.getElementById('f-tgl').value=todayISO();}
+
+function tambahBaru(){
+  document.getElementById('edit-id').value='';
+  document.getElementById('form-title').textContent='INPUT DATA DIMENSI';
+  document.getElementById('btn-simpan').textContent='SIMPAN';
+  showView('form');resetForm();
+  document.getElementById('f-nor').value=genNOR();
+  document.getElementById('f-tgl').value=todayISO();
+}
+
 function cancelForm(){showView('list');}
+
 function resetForm(){
   ['f-tgl','f-produk','f-kpc','f-pjg','f-lb','f-bow','f-cember','f-twist','f-berat'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
   document.querySelectorAll('.auto-dec').forEach(f=>f.value='');
@@ -265,36 +294,55 @@ function resetForm(){
   document.getElementById('btn-simpan').classList.remove('active');
 }
 
+/* Helper: ambil angka, 0 tetap terbaca */
+function numVal(id){
+  const el=document.getElementById(id);
+  if(!el) return null;
+  const v=String(el.value).trim();
+  if(v==='') return null;
+  const n=Number(v);
+  return isNaN(n)?null:n;
+}
+
 async function simpanData(){
   const produk=document.getElementById('f-produk').value, kpc=document.getElementById('f-kpc').value.trim();
   if(!produk||!kpc){toast('Pilih produk dan isi KPC dulu!','err');return;}
   const btn=document.getElementById('btn-simpan');
-  btn.disabled=true; btn.textContent='MENYIMPAN...';
-  const getDec=id=>{const el=document.getElementById(id);return el&&el.value?parseFloat(el.value):null;};
+  const editId=document.getElementById('edit-id').value;
+  btn.disabled=true; btn.textContent=editId?'MEMPERBARUI...':'MENYIMPAN...';
+  
   const data={
-    id:'DM-'+Date.now(),
     nor:document.getElementById('f-nor').value,
     tanggal:document.getElementById('f-tgl').value,
     operator:document.getElementById('f-op').value,
     mesin:document.getElementById('f-mesin').value,
     nama_produk:produk, kpc_produk:kpc,
-    panjang_produk:Number(document.getElementById('f-pjg').value)||null,
-    dim_32_1:getDec('d32_1'),dim_32_2:getDec('d32_2'),dim_32_3:getDec('d32_3'),
-    dim_24_1:getDec('d24_1'),dim_24_2:getDec('d24_2'),dim_24_3:getDec('d24_3'),
-    dim_10a_1:getDec('d10a_1'),dim_10a_2:getDec('d10a_2'),dim_10a_3:getDec('d10a_3'),
-    dim_10b_1:getDec('d10b_1'),dim_10b_2:getDec('d10b_2'),dim_10b_3:getDec('d10b_3'),
-    dim_3a_1:getDec('d3a_1'),dim_3a_2:getDec('d3a_2'),dim_3a_3:getDec('d3a_3'),
-    dim_3b_1:getDec('d3b_1'),dim_3b_2:getDec('d3b_2'),dim_3b_3:getDec('d3b_3'),
-    lb:Number(document.getElementById('f-lb').value)||null,
-    bow:Number(document.getElementById('f-bow').value)||null,
-    cember:Number(document.getElementById('f-cember').value)||null,
-    twist:Number(document.getElementById('f-twist').value)||null,
-    berat:Number(document.getElementById('f-berat').value)||null
+    panjang_produk:numVal('f-pjg'),
+    dim_32_1:numVal('d32_1'),dim_32_2:numVal('d32_2'),dim_32_3:numVal('d32_3'),
+    dim_24_1:numVal('d24_1'),dim_24_2:numVal('d24_2'),dim_24_3:numVal('d24_3'),
+    dim_10a_1:numVal('d10a_1'),dim_10a_2:numVal('d10a_2'),dim_10a_3:numVal('d10a_3'),
+    dim_10b_1:numVal('d10b_1'),dim_10b_2:numVal('d10b_2'),dim_10b_3:numVal('d10b_3'),
+    dim_3a_1:numVal('d3a_1'),dim_3a_2:numVal('d3a_2'),dim_3a_3:numVal('d3a_3'),
+    dim_3b_1:numVal('d3b_1'),dim_3b_2:numVal('d3b_2'),dim_3b_3:numVal('d3b_3'),
+    lb:numVal('f-lb'),
+    bow:numVal('f-bow'),
+    cember:numVal('f-cember'),
+    twist:numVal('f-twist'),
+    berat:numVal('f-berat')
   };
-  const {error}=await sb.from('dimensi').insert([data]);
+  
+  let res;
+  if(editId){
+    res = await sb.from('dimensi').update(data).eq('id',editId);
+  } else {
+    data.id = 'DM-'+Date.now();
+    res = await sb.from('dimensi').insert([data]);
+  }
+  
   btn.textContent='SIMPAN';
-  if(error){toast('Gagal: '+error.message,'err');btn.disabled=false;btn.classList.add('active');return;}
-  toast('✅ DATA TERSIMPAN','ok'); showView('list'); loadData();
+  if(res.error){toast('Gagal: '+res.error.message,'err');btn.disabled=false;btn.classList.add('active');return;}
+  toast(editId?'✅ DATA DIPERBARUI':'✅ DATA TERSIMPAN','ok');
+  showView('list'); loadData();
 }
 
 /* ===== QR SCANNER ===== */
@@ -343,6 +391,7 @@ async function loadData(){
   });
   c.innerHTML=html;
 }
+
 async function showDetail(id){
   const {data,error}=await sb.from('dimensi').select('*').eq('id',id).single();
   if(error||!data){toast('Data tidak ditemukan','err');return;}
@@ -359,25 +408,38 @@ function showGroupDetail(tanggal,mesin){
   });
   showView('detail');
 }
+
 function renderDetailCard(r){
-  let h='<div style="background:#fff;border:1px solid #e3e7ee;border-radius:8px;padding:20px;margin-bottom:20px">';
+  const z=v=>(v===null||v===undefined||v==='')?'0':v;
+  let h='<div class="detail-card" id="card-'+r.id+'" style="background:#fff;border:1px solid #e3e7ee;border-radius:8px;padding:20px;margin-bottom:20px">';
+  
+  // ===== ACTION BAR =====
+  h+='<div class="action-bar">';
+  h+='<button class="act-btn edit" onclick="editData(\''+r.id+'\')">✏️ EDIT</button>';
+  h+='<button class="act-btn download" onclick="downloadData(\''+r.id+'\')">📥 DOWNLOAD</button>';
+  h+='<button class="act-btn fullscreen" onclick="fullscreenData(\''+r.id+'\')">🔲 FULL SCREEN</button>';
+  h+='<button class="act-btn hapus" onclick="hapusData(\''+r.id+'\')">🗑️ HAPUS</button>';
+  h+='</div>';
+  
   h+='<div style="display:flex;gap:20px;align-items:center;margin-bottom:20px;flex-wrap:wrap">';
   h+='<div style="width:100px;height:100px;background:#fff;border:1px solid #e3e7ee;border-radius:6px;display:flex;align-items:center;justify-content:center;flex-shrink:0" id="qr-'+r.id+'"></div>';
   h+='<div style="font-weight:bold;font-size:18px;color:#1155cc">'+r.kpc_produk+'</div></div>';
   h+='<div style="display:grid;grid-template-columns:180px 1fr;gap:8px 15px;font-size:14px;margin-bottom:20px">';
+  h+='<div style="font-weight:bold;color:#112233">NOR</div><div>: '+r.nor+'</div>';
   h+='<div style="font-weight:bold;color:#112233">TANGGAL</div><div>: '+fmtTgl(r.tanggal)+'</div>';
   h+='<div style="font-weight:bold;color:#112233">OPERATOR</div><div>: '+r.operator+'</div>';
   h+='<div style="font-weight:bold;color:#112233">MESIN</div><div>: '+r.mesin+'</div>';
   h+='<div style="font-weight:bold;color:#112233">PRODUK</div><div>: '+r.nama_produk+'</div>';
   h+='<div style="font-weight:bold;color:#112233">PANJANG PRODUK</div><div>: '+r.panjang_produk+'</div></div>';
   h+='<table class="data-table"><tr><th>32 ± 1</th><th>24 ± 1</th><th>10 ± 1</th><th>10 ± 1</th><th>3 ± 1</th><th>3 ± 1</th></tr>';
-  h+='<tr><td>'+(r.dim_32_1??'-')+'</td><td>'+(r.dim_24_1??'-')+'</td><td>'+(r.dim_10a_1??'-')+'</td><td>'+(r.dim_10b_1??'-')+'</td><td>'+(r.dim_3a_1??'-')+'</td><td>'+(r.dim_3b_1??'-')+'</td></tr>';
-  h+='<tr><td>'+(r.dim_32_2??'-')+'</td><td>'+(r.dim_24_2??'-')+'</td><td>'+(r.dim_10a_2??'-')+'</td><td>'+(r.dim_10b_2??'-')+'</td><td>'+(r.dim_3a_2??'-')+'</td><td>'+(r.dim_3b_2??'-')+'</td></tr>';
-  h+='<tr><td>'+(r.dim_32_3??'-')+'</td><td>'+(r.dim_24_3??'-')+'</td><td>'+(r.dim_10a_3??'-')+'</td><td>'+(r.dim_10b_3??'-')+'</td><td>'+(r.dim_3a_3??'-')+'</td><td>'+(r.dim_3b_3??'-')+'</td></tr></table>';
+  h+='<tr><td>'+z(r.dim_32_1)+'</td><td>'+z(r.dim_24_1)+'</td><td>'+z(r.dim_10a_1)+'</td><td>'+z(r.dim_10b_1)+'</td><td>'+z(r.dim_3a_1)+'</td><td>'+z(r.dim_3b_1)+'</td></tr>';
+  h+='<tr><td>'+z(r.dim_32_2)+'</td><td>'+z(r.dim_24_2)+'</td><td>'+z(r.dim_10a_2)+'</td><td>'+z(r.dim_10b_2)+'</td><td>'+z(r.dim_3a_2)+'</td><td>'+z(r.dim_3b_2)+'</td></tr>';
+  h+='<tr><td>'+z(r.dim_32_3)+'</td><td>'+z(r.dim_24_3)+'</td><td>'+z(r.dim_10a_3)+'</td><td>'+z(r.dim_10b_3)+'</td><td>'+z(r.dim_3a_3)+'</td><td>'+z(r.dim_3b_3)+'</td></tr></table>';
   h+='<table class="data-table" style="margin-top:10px"><tr><th>L.B</th><th>BOW</th><th>CEMBER</th><th>TWIST</th><th>BERAT</th></tr>';
-  h+='<tr><td>'+(r.lb??'-')+'</td><td>'+(r.bow??'-')+'</td><td>'+(r.cember??'-')+'</td><td>'+(r.twist??'-')+'</td><td>'+(r.berat??'-')+'</td></tr></table></div>';
+  h+='<tr><td>'+z(r.lb)+'</td><td>'+z(r.bow)+'</td><td>'+z(r.cember)+'</td><td>'+z(r.twist)+'</td><td>'+z(r.berat)+'</td></tr></table></div>';
   return h;
 }
+
 function renderDetail(r){
   document.getElementById('detail-title').textContent='DATA DIMENSI '+r.mesin+' '+fmtTglShort(r.tanggal);
   document.getElementById('detail-date-btn').textContent='📅 '+fmtTgl(r.tanggal);
@@ -385,6 +447,144 @@ function renderDetail(r){
   setTimeout(()=>{const q=document.getElementById('qr-'+r.id);if(q&&r.kpc_produk)new QRCode(q,{text:r.kpc_produk,width:90,height:90});},100);
 }
 function backToList(){showView('list');}
+
+/* ===== FITUR BARU: EDIT, HAPUS, DOWNLOAD, FULLSCREEN ===== */
+
+async function editData(id){
+  const {data,error}=await sb.from('dimensi').select('*').eq('id',id).single();
+  if(error||!data){toast('Data tidak ditemukan','err');return;}
+  
+  document.getElementById('edit-id').value=data.id;
+  document.getElementById('form-title').textContent='✏️ EDIT DATA DIMENSI';
+  document.getElementById('btn-simpan').textContent='UPDATE';
+  
+  showView('form');
+  document.getElementById('f-nor').value=data.nor||'';
+  document.getElementById('f-tgl').value=data.tanggal||'';
+  document.getElementById('f-op').value=data.operator||'';
+  document.getElementById('f-mesin').value=data.mesin||'';
+  document.getElementById('f-produk').value=data.nama_produk||'';
+  document.getElementById('f-kpc').value=data.kpc_produk||'';
+  document.getElementById('f-pjg').value=data.panjang_produk||'';
+  
+  const dimMap={
+    d32_1:'dim_32_1',d32_2:'dim_32_2',d32_3:'dim_32_3',
+    d24_1:'dim_24_1',d24_2:'dim_24_2',d24_3:'dim_24_3',
+    d10a_1:'dim_10a_1',d10a_2:'dim_10a_2',d10a_3:'dim_10a_3',
+    d10b_1:'dim_10b_1',d10b_2:'dim_10b_2',d10b_3:'dim_10b_3',
+    d3a_1:'dim_3a_1',d3a_2:'dim_3a_2',d3a_3:'dim_3a_3',
+    d3b_1:'dim_3b_1',d3b_2:'dim_3b_2',d3b_3:'dim_3b_3'
+  };
+  Object.keys(dimMap).forEach(k=>{
+    const el=document.getElementById(k);
+    if(el){
+      const v=data[dimMap[k]];
+      el.value = (v!==null && v!==undefined) ? Number(v).toFixed(2) : '';
+    }
+  });
+  
+  document.getElementById('f-lb').value=data.lb||'';
+  document.getElementById('f-bow').value=data.bow||'';
+  document.getElementById('f-cember').value=data.cember||'';
+  document.getElementById('f-twist').value=data.twist||'';
+  document.getElementById('f-berat').value=data.berat||'';
+  
+  setTimeout(checkFormComplete, 100);
+  toast('Mode EDIT aktif','ok');
+}
+
+async function hapusData(id){
+  if(!confirm('Hapus data ini? Tindakan tidak bisa dibatalkan.')) return;
+  const {error}=await sb.from('dimensi').delete().eq('id',id);
+  if(error){toast('Gagal hapus: '+error.message,'err');return;}
+  toast('✅ DATA DIHAPUS','ok');
+  backToList();
+  loadData();
+}
+
+async function downloadData(id){
+  const card=document.getElementById('card-'+id);
+  if(!card){toast('Card tidak ditemukan','err');return;}
+  toast('⏳ Membuat gambar...','ok');
+  
+  try{
+    // Clone card agar tidak terpengaruh tombol aksi
+    const clone=card.cloneNode(true);
+    const actionBar=clone.querySelector('.action-bar');
+    if(actionBar) actionBar.remove();
+    
+    const container=document.createElement('div');
+    container.style.cssText='position:fixed;top:-9999px;left:-9999px;background:#fff;padding:20px;';
+    container.appendChild(clone);
+    document.body.appendChild(container);
+    
+    // Regenerate QR di clone
+    const qrEl=clone.querySelector('[id^="qr-"]');
+    if(qrEl){
+      const {data}=await sb.from('dimensi').select('*').eq('id',id).single();
+      if(data && data.kpc_produk){
+        new QRCode(qrEl,{text:data.kpc_produk,width:90,height:90});
+        await new Promise(r=>setTimeout(r,300));
+      }
+    }
+    
+    const canvas=await html2canvas(clone,{
+      scale:2,
+      backgroundColor:'#ffffff',
+      useCORS:true,
+      logging:false
+    });
+    
+    document.body.removeChild(container);
+    
+    const link=document.createElement('a');
+    link.download='dimensi-'+id+'.png';
+    link.href=canvas.toDataURL('image/png');
+    link.click();
+    toast('✅ Gambar terunduh','ok');
+  }catch(e){
+    toast('❌ Gagal: '+e.message,'err');
+  }
+}
+
+async function fullscreenData(id){
+  const {data,error}=await sb.from('dimensi').select('*').eq('id',id).single();
+  if(error||!data){toast('Data tidak ditemukan','err');return;}
+  
+  const z=v=>(v===null||v===undefined||v==='')?'0':v;
+  let h='<div id="fs-card" style="background:#fff;border:1px solid #e3e7ee;border-radius:8px;padding:30px">';
+  h+='<h2 style="color:#1155cc;margin-bottom:20px;text-align:center;border-bottom:2px solid #1155cc;padding-bottom:10px">DATA DIMENSI</h2>';
+  h+='<div style="display:flex;gap:20px;align-items:center;margin-bottom:20px;flex-wrap:wrap">';
+  h+='<div style="width:120px;height:120px;background:#fff;border:1px solid #e3e7ee;border-radius:6px;display:flex;align-items:center;justify-content:center;flex-shrink:0" id="qr-fs"></div>';
+  h+='<div style="font-weight:bold;font-size:22px;color:#1155cc">'+data.kpc_produk+'</div></div>';
+  h+='<div style="display:grid;grid-template-columns:200px 1fr;gap:10px 15px;font-size:16px;margin-bottom:20px">';
+  h+='<div style="font-weight:bold;color:#112233">NOR</div><div>: '+data.nor+'</div>';
+  h+='<div style="font-weight:bold;color:#112233">TANGGAL</div><div>: '+fmtTgl(data.tanggal)+'</div>';
+  h+='<div style="font-weight:bold;color:#112233">OPERATOR</div><div>: '+data.operator+'</div>';
+  h+='<div style="font-weight:bold;color:#112233">MESIN</div><div>: '+data.mesin+'</div>';
+  h+='<div style="font-weight:bold;color:#112233">PRODUK</div><div>: '+data.nama_produk+'</div>';
+  h+='<div style="font-weight:bold;color:#112233">PANJANG PRODUK</div><div>: '+data.panjang_produk+'</div></div>';
+  h+='<table class="data-table" style="font-size:16px"><tr><th style="font-size:14px">32 ± 1</th><th style="font-size:14px">24 ± 1</th><th style="font-size:14px">10 ± 1</th><th style="font-size:14px">10 ± 1</th><th style="font-size:14px">3 ± 1</th><th style="font-size:14px">3 ± 1</th></tr>';
+  h+='<tr><td>'+z(data.dim_32_1)+'</td><td>'+z(data.dim_24_1)+'</td><td>'+z(data.dim_10a_1)+'</td><td>'+z(data.dim_10b_1)+'</td><td>'+z(data.dim_3a_1)+'</td><td>'+z(data.dim_3b_1)+'</td></tr>';
+  h+='<tr><td>'+z(data.dim_32_2)+'</td><td>'+z(data.dim_24_2)+'</td><td>'+z(data.dim_10a_2)+'</td><td>'+z(data.dim_10b_2)+'</td><td>'+z(data.dim_3a_2)+'</td><td>'+z(data.dim_3b_2)+'</td></tr>';
+  h+='<tr><td>'+z(data.dim_32_3)+'</td><td>'+z(data.dim_24_3)+'</td><td>'+z(data.dim_10a_3)+'</td><td>'+z(data.dim_10b_3)+'</td><td>'+z(data.dim_3a_3)+'</td><td>'+z(data.dim_3b_3)+'</td></tr></table>';
+  h+='<table class="data-table" style="margin-top:10px;font-size:16px"><tr><th style="font-size:14px">L.B</th><th style="font-size:14px">BOW</th><th style="font-size:14px">CEMBER</th><th style="font-size:14px">TWIST</th><th style="font-size:14px">BERAT</th></tr>';
+  h+='<tr><td>'+z(data.lb)+'</td><td>'+z(data.bow)+'</td><td>'+z(data.cember)+'</td><td>'+z(data.twist)+'</td><td>'+z(data.berat)+'</td></tr></table></div>';
+  
+  document.getElementById('fs-content').innerHTML=h;
+  document.getElementById('fs-modal').classList.add('show');
+  document.body.style.overflow='hidden';
+  
+  setTimeout(()=>{
+    const q=document.getElementById('qr-fs');
+    if(q && data.kpc_produk) new QRCode(q,{text:data.kpc_produk,width:110,height:110});
+  },100);
+}
+
+function closeFullscreen(){
+  document.getElementById('fs-modal').classList.remove('show');
+  document.body.style.overflow='';
+}
 
 (async function init(){
   try{const {count,error}=await sb.from('dimensi').select('*',{count:'exact',head:true});if(error)throw error;toast('✅ Terhubung. Total: '+count,'ok');}
