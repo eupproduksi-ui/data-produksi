@@ -55,23 +55,16 @@ body{background:#f4f6f9;min-height:100vh;padding-bottom:80px}
 .empty-state{text-align:center;padding:60px 20px;color:#888}
 .empty-state h3{font-size:20px;margin-bottom:10px;color:#1155cc}
 .footer{text-align:center;padding:20px;color:#666;font-size:12px;font-weight:bold;letter-spacing:1px}
-/* View data */
 .data-header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:15px}
 .data-header h2{color:#1155cc;font-size:16px}
 .data-header .btn-group{display:flex;gap:8px}
 .btn-outline{background:#fff;color:#1155cc;border:1px solid #1155cc;padding:8px 14px;border-radius:6px;cursor:pointer;font-weight:bold;font-size:13px}
 .btn-outline:hover{background:#e8f0fe}
-.data-info{display:flex;gap:20px;flex-wrap:wrap;margin:15px 0;padding:15px;background:#f7f9fc;border-radius:8px}
-.data-info .qr-box{width:100px;height:100px;background:#fff;border:1px solid #e3e7ee;border-radius:6px;display:flex;align-items:center;justify-content:center}
-.data-info .info-box{flex:1}
-.data-info .info-row{margin-bottom:6px;font-size:14px}
-.data-info .info-row b{color:#112233;display:inline-block;width:140px}
+.back-btn{background:#fff;border:1px solid #1155cc;color:#1155cc;border-radius:6px;width:36px;height:36px;cursor:pointer;font-size:18px}
 .data-table{width:100%;border-collapse:collapse;margin-top:10px}
 .data-table th{background:#1155cc;color:#fff;padding:10px;border:1px solid #0d3f92;font-size:13px;font-weight:bold}
 .data-table td{padding:10px;border:1px solid #e3e7ee;text-align:center;font-size:14px;font-weight:bold}
 .data-table tr:nth-child(even){background:#f7f9fc}
-.back-btn{background:#fff;border:1px solid #1155cc;color:#1155cc;border-radius:6px;width:36px;height:36px;cursor:pointer;font-size:18px}
-/* QR Scanner Modal */
 .qr-modal{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.8);z-index:2000;align-items:center;justify-content:center}
 .qr-modal.show{display:flex}
 .qr-modal-content{background:#fff;padding:20px;border-radius:12px;max-width:500px;width:90%;position:relative}
@@ -98,20 +91,16 @@ body{background:#f4f6f9;min-height:100vh;padding-bottom:80px}
 </nav>
 <div class="overlay" id="overlay" onclick="toggleSidebar()"></div>
 
-<!-- VIEW: List Data (default) -->
 <main class="main" id="view-list">
   <div class="card">
     <div class="data-header">
       <h2>📋 DATA DIMENSI</h2>
-      <div class="btn-group">
-        <button class="btn-outline" onclick="loadData()">🔄 REFRESH</button>
-      </div>
+      <div class="btn-group"><button class="btn-outline" onclick="loadData()">🔄 REFRESH</button></div>
     </div>
     <div id="data-list"></div>
   </div>
 </main>
 
-<!-- VIEW: Detail Data -->
 <main class="main" id="view-detail" style="display:none">
   <div class="card">
     <div class="data-header">
@@ -128,7 +117,6 @@ body{background:#f4f6f9;min-height:100vh;padding-bottom:80px}
   </div>
 </main>
 
-<!-- VIEW: Form Input -->
 <main class="main" id="view-form" style="display:none">
   <div class="card">
     <div class="data-header">
@@ -141,9 +129,7 @@ body{background:#f4f6f9;min-height:100vh;padding-bottom:80px}
     <div class="form-row"><label>TANGGAL</label><input id="f-tgl" type="date"></div>
     <div class="form-row"><label>OPERATOR</label><input id="f-op" value="DEDI" readonly></div>
     <div class="form-row"><label>MESIN</label><input id="f-mesin" value="RENGG 031-F" readonly></div>
-    <div class="form-row"><label>NAMA PRODUK</label>
-      <select id="f-produk"><option value="">Pilih Produk</option></select>
-    </div>
+    <div class="form-row"><label>NAMA PRODUK</label><select id="f-produk"><option value="">Pilih Produk</option></select></div>
     <div class="form-row"><label>KPC PRODUK</label>
       <div class="kpc-wrap">
         <input id="f-kpc" type="text" placeholder="Isi manual atau scan QR...">
@@ -155,28 +141,28 @@ body{background:#f4f6f9;min-height:100vh;padding-bottom:80px}
     <table class="dim-table">
       <tr><th>32 ± 1</th><th>24 ± 1</th><th>10 ± 1</th><th>10 ± 1</th><th>3 ± 1</th><th>3 ± 1</th></tr>
       <tr>
-        <td><input class="auto-dec" data-col="d32_1" type="text" inputmode="decimal"></td>
-        <td><input class="auto-dec" data-col="d24_1" type="text" inputmode="decimal"></td>
-        <td><input class="auto-dec" data-col="d10a_1" type="text" inputmode="decimal"></td>
-        <td><input class="auto-dec" data-col="d10b_1" type="text" inputmode="decimal"></td>
-        <td><input class="auto-dec" data-col="d3a_1" type="text" inputmode="decimal"></td>
-        <td><input class="auto-dec" data-col="d3b_1" type="text" inputmode="decimal"></td>
+        <td><input id="d32_1" class="auto-dec" type="text" inputmode="decimal"></td>
+        <td><input id="d24_1" class="auto-dec" type="text" inputmode="decimal"></td>
+        <td><input id="d10a_1" class="auto-dec" type="text" inputmode="decimal"></td>
+        <td><input id="d10b_1" class="auto-dec" type="text" inputmode="decimal"></td>
+        <td><input id="d3a_1" class="auto-dec" type="text" inputmode="decimal"></td>
+        <td><input id="d3b_1" class="auto-dec" type="text" inputmode="decimal"></td>
       </tr>
       <tr>
-        <td><input class="auto-dec" data-col="d32_2" type="text" inputmode="decimal"></td>
-        <td><input class="auto-dec" data-col="d24_2" type="text" inputmode="decimal"></td>
-        <td><input class="auto-dec" data-col="d10a_2" type="text" inputmode="decimal"></td>
-        <td><input class="auto-dec" data-col="d10b_2" type="text" inputmode="decimal"></td>
-        <td><input class="auto-dec" data-col="d3a_2" type="text" inputmode="decimal"></td>
-        <td><input class="auto-dec" data-col="d3b_2" type="text" inputmode="decimal"></td>
+        <td><input id="d32_2" class="auto-dec" type="text" inputmode="decimal"></td>
+        <td><input id="d24_2" class="auto-dec" type="text" inputmode="decimal"></td>
+        <td><input id="d10a_2" class="auto-dec" type="text" inputmode="decimal"></td>
+        <td><input id="d10b_2" class="auto-dec" type="text" inputmode="decimal"></td>
+        <td><input id="d3a_2" class="auto-dec" type="text" inputmode="decimal"></td>
+        <td><input id="d3b_2" class="auto-dec" type="text" inputmode="decimal"></td>
       </tr>
       <tr>
-        <td><input class="auto-dec" data-col="d32_3" type="text" inputmode="decimal"></td>
-        <td><input class="auto-dec" data-col="d24_3" type="text" inputmode="decimal"></td>
-        <td><input class="auto-dec" data-col="d10a_3" type="text" inputmode="decimal"></td>
-        <td><input class="auto-dec" data-col="d10b_3" type="text" inputmode="decimal"></td>
-        <td><input class="auto-dec" data-col="d3a_3" type="text" inputmode="decimal"></td>
-        <td><input class="auto-dec" data-col="d3b_3" type="text" inputmode="decimal"></td>
+        <td><input id="d32_3" class="auto-dec" type="text" inputmode="decimal"></td>
+        <td><input id="d24_3" class="auto-dec" type="text" inputmode="decimal"></td>
+        <td><input id="d10a_3" class="auto-dec" type="text" inputmode="decimal"></td>
+        <td><input id="d10b_3" class="auto-dec" type="text" inputmode="decimal"></td>
+        <td><input id="d3a_3" class="auto-dec" type="text" inputmode="decimal"></td>
+        <td><input id="d3b_3" class="auto-dec" type="text" inputmode="decimal"></td>
       </tr>
     </table>
 
@@ -195,7 +181,6 @@ body{background:#f4f6f9;min-height:100vh;padding-bottom:80px}
   </div>
 </main>
 
-<!-- QR Scanner Modal -->
 <div class="qr-modal" id="qr-modal">
   <div class="qr-modal-content">
     <button class="qr-close" onclick="closeQRScanner()">✕</button>
@@ -206,7 +191,6 @@ body{background:#f4f6f9;min-height:100vh;padding-bottom:80px}
 </div>
 
 <button class="fab" id="fab" onclick="tambahBaru()">+</button>
-
 <footer class="footer">EUP GUDANG TAIPA</footer>
 
 <script>
@@ -215,338 +199,188 @@ const SUPABASE_KEY = 'sb_publishable_cmk5cFjdhUZiBaE8kZFvxg_aFRGCr2s';
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 let html5QrCode = null;
+let isScanning = false;
 
 function toggleSidebar(){
   document.getElementById('sidebar').classList.toggle('open');
   document.getElementById('overlay').classList.toggle('show');
 }
-
 function toast(m,t){
-  const el = document.createElement('div');
-  el.className = 'status ' + (t||'ok');
-  el.textContent = m;
-  el.style.cssText = 'position:fixed;top:80px;left:50%;transform:translateX(-50%);z-index:2000;box-shadow:0 4px 12px rgba(0,0,0,.2)';
-  document.body.appendChild(el);
-  setTimeout(()=>el.remove(), 2500);
+  const el=document.createElement('div');
+  el.className='status '+(t||'ok'); el.textContent=m;
+  el.style.cssText='position:fixed;top:80px;left:50%;transform:translateX(-50%);z-index:2000;box-shadow:0 4px 12px rgba(0,0,0,.2)';
+  document.body.appendChild(el); setTimeout(()=>el.remove(),2500);
 }
-
 function showView(name){
   ['view-list','view-detail','view-form'].forEach(v=>document.getElementById(v).style.display='none');
   document.getElementById('view-'+name).style.display='block';
-  document.getElementById('fab').style.display = (name==='list')?'block':'none';
+  document.getElementById('fab').style.display=(name==='list')?'block':'none';
   window.scrollTo(0,0);
 }
+function todayISO(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function fmtTgl(s){if(!s)return '-';const m=s.match(/^(\d{4})-(\d{2})-(\d{2})/);if(m)return m[3]+'/'+m[2]+'/'+m[1];return s;}
+function fmtTglShort(s){if(!s)return '-';const m=s.match(/^(\d{4})-(\d{2})-(\d{2})/);if(m)return m[3]+'/'+m[2]+'/'+m[1].slice(2);return s;}
 
-function todayISO(){
-  const d = new Date();
-  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-}
-
-function fmtTgl(s){
-  if(!s) return '-';
-  const m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
-  if(m) return m[3]+'/'+m[2]+'/'+m[1];
-  return s;
-}
-
-function fmtTglShort(s){
-  if(!s) return '-';
-  const m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
-  if(m) return m[3]+'/'+m[2]+'/'+m[1].slice(2);
-  return s;
-}
-
-// Auto-decimal: ketik "3267" → "32.67", ketik "67" → "0.67"
+/* ===== AUTO DECIMAL: selalu bagi 100 ===== */
 document.addEventListener('input', function(e){
   if(e.target.classList.contains('auto-dec')){
-    let raw = e.target.value.replace(/[^0-9]/g,'');
-    if(raw===''){ e.target.value=''; return; }
-    // Jika user ketik 2 digit atau kurang, anggap desimal saja (0.XX)
-    // Jika 3+ digit, bagi 100
-    let num = parseInt(raw);
-    let result;
-    if(raw.length <= 2){
-      result = (num/100).toFixed(2);
-    } else {
-      result = (num/100).toFixed(2);
-    }
-    e.target.value = result;
-    e.target.dataset.raw = result;
+    let raw=e.target.value.replace(/[^0-9]/g,'');
+    if(raw===''){e.target.value='';checkFormComplete();return;}
+    e.target.value=(parseInt(raw)/100).toFixed(2);
     checkFormComplete();
-  } else if(e.target.tagName==='INPUT' || e.target.tagName==='SELECT'){
+  } else if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT'){
     checkFormComplete();
   }
 });
 
 function checkFormComplete(){
-  const produk = document.getElementById('f-produk').value;
-  const kpc = document.getElementById('f-kpc').value.trim();
-  const pjg = document.getElementById('f-pjg').value;
-  const lb = document.getElementById('f-lb').value;
-  const bow = document.getElementById('f-bow').value;
-  const cember = document.getElementById('f-cember').value;
-  const twist = document.getElementById('f-twist').value;
-  const berat = document.getElementById('f-berat').value;
-  
-  // Cek semua auto-dec fields
-  const decFields = document.querySelectorAll('.auto-dec');
-  let allDecFilled = true;
-  decFields.forEach(f=>{ if(!f.value) allDecFilled=false; });
-  
-  const allFilled = produk && kpc && pjg && lb && bow && cember && twist && berat && allDecFilled;
-  const btn = document.getElementById('btn-simpan');
-  if(allFilled){
-    btn.disabled = false;
-    btn.classList.add('active');
-  } else {
-    btn.disabled = true;
-    btn.classList.remove('active');
-  }
+  const need=['f-produk','f-kpc','f-pjg','f-lb','f-bow','f-cember','f-twist','f-berat'];
+  let ok=need.every(id=>document.getElementById(id).value.trim()!=='');
+  document.querySelectorAll('.auto-dec').forEach(f=>{if(!f.value)ok=false;});
+  const btn=document.getElementById('btn-simpan');
+  btn.disabled=!ok; btn.classList.toggle('active',ok);
 }
 
 async function loadProduk(){
-  const {data,error} = await sb.from('produk').select('*');
-  if(error){ console.error('Produk error:',error); return; }
-  const sel = document.getElementById('f-produk');
-  sel.innerHTML = '<option value="">Pilih Produk</option>' + (data||[]).map(r=>'<option value="'+r.nama_produk+'">'+r.nama_produk+'</option>').join('');
+  const {data}=await sb.from('produk').select('*');
+  document.getElementById('f-produk').innerHTML='<option value="">Pilih Produk</option>'+(data||[]).map(r=>'<option value="'+r.nama_produk+'">'+r.nama_produk+'</option>').join('');
 }
-
-function genNOR(){
-  return '00' + (Math.floor(Math.random()*90)+10);
-}
-
-function tambahBaru(){
-  showView('form');
-  resetForm();
-  document.getElementById('f-nor').value = genNOR();
-  document.getElementById('f-tgl').value = todayISO();
-}
-
-function cancelForm(){
-  showView('list');
-}
-
+function genNOR(){return '00'+(Math.floor(Math.random()*90)+10);}
+function tambahBaru(){showView('form');resetForm();document.getElementById('f-nor').value=genNOR();document.getElementById('f-tgl').value=todayISO();}
+function cancelForm(){showView('list');}
 function resetForm(){
-  ['f-tgl','f-produk','f-kpc','f-pjg','f-lb','f-bow','f-cember','f-twist','f-berat'].forEach(id=>{
-    const el = document.getElementById(id);
-    if(el) el.value = '';
-  });
-  document.querySelectorAll('.auto-dec').forEach(f=>{ f.value=''; f.dataset.raw=''; });
-  document.getElementById('btn-simpan').disabled = true;
+  ['f-tgl','f-produk','f-kpc','f-pjg','f-lb','f-bow','f-cember','f-twist','f-berat'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+  document.querySelectorAll('.auto-dec').forEach(f=>f.value='');
+  document.getElementById('btn-simpan').disabled=true;
   document.getElementById('btn-simpan').classList.remove('active');
 }
 
 async function simpanData(){
-  const produk = document.getElementById('f-produk').value;
-  const kpc = document.getElementById('f-kpc').value.trim();
-  if(!produk || !kpc){ toast('Pilih produk dan isi KPC dulu!','err'); return; }
-  
-  const btn = document.getElementById('btn-simpan');
-  btn.disabled = true;
-  btn.textContent = 'MENYIMPAN...';
-  
-  const getDec = (id) => {
-    const el = document.getElementById(id);
-    return el && el.value ? parseFloat(el.value) : null;
+  const produk=document.getElementById('f-produk').value, kpc=document.getElementById('f-kpc').value.trim();
+  if(!produk||!kpc){toast('Pilih produk dan isi KPC dulu!','err');return;}
+  const btn=document.getElementById('btn-simpan');
+  btn.disabled=true; btn.textContent='MENYIMPAN...';
+  const getDec=id=>{const el=document.getElementById(id);return el&&el.value?parseFloat(el.value):null;};
+  const data={
+    id:'DM-'+Date.now(),
+    nor:document.getElementById('f-nor').value,
+    tanggal:document.getElementById('f-tgl').value,
+    operator:document.getElementById('f-op').value,
+    mesin:document.getElementById('f-mesin').value,
+    nama_produk:produk, kpc_produk:kpc,
+    panjang_produk:Number(document.getElementById('f-pjg').value)||null,
+    dim_32_1:getDec('d32_1'),dim_32_2:getDec('d32_2'),dim_32_3:getDec('d32_3'),
+    dim_24_1:getDec('d24_1'),dim_24_2:getDec('d24_2'),dim_24_3:getDec('d24_3'),
+    dim_10a_1:getDec('d10a_1'),dim_10a_2:getDec('d10a_2'),dim_10a_3:getDec('d10a_3'),
+    dim_10b_1:getDec('d10b_1'),dim_10b_2:getDec('d10b_2'),dim_10b_3:getDec('d10b_3'),
+    dim_3a_1:getDec('d3a_1'),dim_3a_2:getDec('d3a_2'),dim_3a_3:getDec('d3a_3'),
+    dim_3b_1:getDec('d3b_1'),dim_3b_2:getDec('d3b_2'),dim_3b_3:getDec('d3b_3'),
+    lb:Number(document.getElementById('f-lb').value)||null,
+    bow:Number(document.getElementById('f-bow').value)||null,
+    cember:Number(document.getElementById('f-cember').value)||null,
+    twist:Number(document.getElementById('f-twist').value)||null,
+    berat:Number(document.getElementById('f-berat').value)||null
   };
-  
-  const data = {
-    id: 'DM-'+Date.now(),
-    nor: document.getElementById('f-nor').value,
-    tanggal: document.getElementById('f-tgl').value,
-    operator: document.getElementById('f-op').value,
-    mesin: document.getElementById('f-mesin').value,
-    nama_produk: produk,
-    kpc_produk: kpc,
-    panjang_produk: Number(document.getElementById('f-pjg').value)||null,
-    dim_32_1: getDec('d32_1'), dim_32_2: getDec('d32_2'), dim_32_3: getDec('d32_3'),
-    dim_24_1: getDec('d24_1'), dim_24_2: getDec('d24_2'), dim_24_3: getDec('d24_3'),
-    dim_10a_1: getDec('d10a_1'), dim_10a_2: getDec('d10a_2'), dim_10a_3: getDec('d10a_3'),
-    dim_10b_1: getDec('d10b_1'), dim_10b_2: getDec('d10b_2'), dim_10b_3: getDec('d10b_3'),
-    dim_3a_1: getDec('d3a_1'), dim_3a_2: getDec('d3a_2'), dim_3a_3: getDec('d3a_3'),
-    dim_3b_1: getDec('d3b_1'), dim_3b_2: getDec('d3b_2'), dim_3b_3: getDec('d3b_3'),
-    lb: Number(document.getElementById('f-lb').value)||null,
-    bow: Number(document.getElementById('f-bow').value)||null,
-    cember: Number(document.getElementById('f-cember').value)||null,
-    twist: Number(document.getElementById('f-twist').value)||null,
-    berat: Number(document.getElementById('f-berat').value)||null
-  };
-  
-  const {error} = await sb.from('dimensi').insert([data]);
-  btn.textContent = 'SIMPAN';
-  
-  if(error){ 
-    toast('Gagal: '+error.message,'err'); 
-    btn.disabled = false;
-    btn.classList.add('active');
-    return; 
-  }
-  
-  toast('✅ DATA TERSIMPAN','ok');
-  showView('list');
-  loadData();
+  const {error}=await sb.from('dimensi').insert([data]);
+  btn.textContent='SIMPAN';
+  if(error){toast('Gagal: '+error.message,'err');btn.disabled=false;btn.classList.add('active');return;}
+  toast('✅ DATA TERSIMPAN','ok'); showView('list'); loadData();
 }
 
-// QR Scanner
+/* ===== QR SCANNER (fix: bisa ditekan berkali-kali) ===== */
 function openQRScanner(){
   document.getElementById('qr-modal').classList.add('show');
-  document.getElementById('qr-result').textContent = '';
-  
-  if(html5QrCode){
-    html5QrCode.stop().catch(()=>{});
-    html5QrCode.clear();
-  }
-  
-  html5QrCode = new Html5Qrcode("qr-reader");
-  html5QrCode.start(
-    { facingMode: "environment" },
-    { fps: 10, qrbox: { width: 250, height: 250 } },
-    (decodedText) => {
-      document.getElementById('f-kpc').value = decodedText;
-      document.getElementById('qr-result').textContent = '✅ Terdeteksi: '+decodedText;
-      setTimeout(()=>{
-        closeQRScanner();
-        checkFormComplete();
-      }, 800);
-    },
-    (errorMessage) => {}
-  ).catch(err => {
-    document.getElementById('qr-result').textContent = '❌ Kamera gagal: '+err;
-  });
+  document.getElementById('qr-result').textContent='';
+  if(isScanning) return; // sudah jalan, jangan double-start
+  // destroy instance lama dengan benar
+  if(html5QrCode){ try{html5QrCode.clear();}catch(e){} html5QrCode=null; }
+  setTimeout(()=>{
+    html5QrCode=new Html5Qrcode("qr-reader");
+    html5QrCode.start({facingMode:"environment"},{fps:10,qrbox:{width:250,height:250}},
+      (txt)=>{
+        document.getElementById('f-kpc').value=txt;
+        document.getElementById('qr-result').textContent='✅ Terdeteksi: '+txt;
+        setTimeout(()=>{closeQRScanner();checkFormComplete();},600);
+      },
+      ()=>{}
+    ).then(()=>{isScanning=true;}).catch(err=>{
+      document.getElementById('qr-result').textContent='❌ Kamera gagal: '+err;
+    });
+  },350);
 }
-
 function closeQRScanner(){
   document.getElementById('qr-modal').classList.remove('show');
-  if(html5QrCode){
-    html5QrCode.stop().catch(()=>{});
-  }
+  if(html5QrCode&&isScanning){
+    html5QrCode.stop().then(()=>{isScanning=false;try{html5QrCode.clear();}catch(e){}html5QrCode=null;}).catch(()=>{isScanning=false;html5QrCode=null;});
+  } else {isScanning=false;}
 }
 
-// Load & Display Data
+/* ===== LOAD & DISPLAY ===== */
 async function loadData(){
-  const container = document.getElementById('data-list');
-  container.innerHTML = '<div style="text-align:center;padding:30px;color:#888">Memuat...</div>';
-  
-  const {data,error} = await sb.from('dimensi').select('*').order('tanggal',{ascending:false}).order('nor',{ascending:true});
-  
-  if(error){ 
-    container.innerHTML = '<div class="status err">'+error.message+'</div>'; 
-    return; 
-  }
-  
-  if(!data || data.length===0){
-    container.innerHTML = '<div class="empty-state"><h3>Belum ada data</h3><p>Tekan tombol + untuk input data pertama</p></div>';
-    return;
-  }
-  
-  // Group by tanggal+mesin
-  const groups = {};
-  data.forEach(r=>{
-    const key = r.tanggal+'|'+r.mesin;
-    if(!groups[key]) groups[key] = {tanggal:r.tanggal, mesin:r.mesin, items:[]};
-    groups[key].items.push(r);
-  });
-  
-  let html = '';
+  const c=document.getElementById('data-list');
+  c.innerHTML='<div style="text-align:center;padding:30px;color:#888">Memuat...</div>';
+  const {data,error}=await sb.from('dimensi').select('*').order('tanggal',{ascending:false}).order('nor',{ascending:true});
+  if(error){c.innerHTML='<div class="status err">'+error.message+'</div>';return;}
+  if(!data||!data.length){c.innerHTML='<div class="empty-state"><h3>Belum ada data</h3><p>Tekan tombol + untuk input data pertama</p></div>';return;}
+  const groups={};
+  data.forEach(r=>{const k=r.tanggal+'|'+r.mesin;if(!groups[k])groups[k]={tanggal:r.tanggal,mesin:r.mesin,items:[]};groups[k].items.push(r);});
+  let html='';
   Object.values(groups).forEach(g=>{
-    const tgl = fmtTglShort(g.tanggal);
-    html += '<div style="margin-bottom:20px">';
-    html += '<div style="background:#1155cc;color:#fff;padding:10px 14px;border-radius:6px;margin-bottom:10px;font-weight:bold;cursor:pointer" onclick="showGroupDetail(\''+g.tanggal+'\',\''+g.mesin+'\')">';
-    html += '📅 '+tgl+' — '+g.mesin+' ('+g.items.length+' data)';
-    html += '</div>';
+    html+='<div style="margin-bottom:20px"><div style="background:#1155cc;color:#fff;padding:10px 14px;border-radius:6px;margin-bottom:10px;font-weight:bold;cursor:pointer" onclick="showGroupDetail(\''+g.tanggal+'\',\''+g.mesin+'\')">📅 '+fmtTglShort(g.tanggal)+' — '+g.mesin+' ('+g.items.length+' data)</div>';
     g.items.forEach(r=>{
-      html += '<div style="background:#fff;border:1px solid #e3e7ee;border-radius:6px;padding:12px;margin-bottom:8px;cursor:pointer;display:flex;justify-content:space-between;align-items:center" onclick="showDetail(\''+r.id+'\')">';
-      html += '<div><b>'+r.nor+'</b> — '+r.nama_produk+'<br><small style="color:#666">KPC: '+r.kpc_produk+'</small></div>';
-      html += '<div style="color:#1155cc">▶</div>';
-      html += '</div>';
+      html+='<div style="background:#fff;border:1px solid #e3e7ee;border-radius:6px;padding:12px;margin-bottom:8px;cursor:pointer;display:flex;justify-content:space-between;align-items:center" onclick="showDetail(\''+r.id+'\')"><div><b>'+r.nor+'</b> — '+r.nama_produk+'<br><small style="color:#666">KPC: '+r.kpc_produk+'</small></div><div style="color:#1155cc">▶</div></div>';
     });
-    html += '</div>';
+    html+='</div>';
   });
-  
-  container.innerHTML = html;
+  c.innerHTML=html;
 }
-
 async function showDetail(id){
-  const {data,error} = await sb.from('dimensi').select('*').eq('id',id).single();
-  if(error || !data){ toast('Data tidak ditemukan','err'); return; }
-  renderDetail(data);
-  showView('detail');
+  const {data,error}=await sb.from('dimensi').select('*').eq('id',id).single();
+  if(error||!data){toast('Data tidak ditemukan','err');return;}
+  renderDetail(data); showView('detail');
 }
-
 function showGroupDetail(tanggal,mesin){
-  document.getElementById('detail-title').textContent = 'DATA DIMENSI '+mesin+' '+fmtTglShort(tanggal);
-  document.getElementById('detail-date-btn').textContent = '📅 '+fmtTgl(tanggal);
-  
+  document.getElementById('detail-title').textContent='DATA DIMENSI '+mesin+' '+fmtTglShort(tanggal);
+  document.getElementById('detail-date-btn').textContent='📅 '+fmtTgl(tanggal);
   sb.from('dimensi').select('*').eq('tanggal',tanggal).eq('mesin',mesin).order('nor',{ascending:true}).then(({data})=>{
-    if(!data || data.length===0){
-      document.getElementById('detail-content').innerHTML = '<div class="empty-state">Tidak ada data</div>';
-      return;
-    }
-    let html = '';
-    data.forEach(r=>{ html += renderDetailCard(r); });
-    document.getElementById('detail-content').innerHTML = html;
-    // Generate QR for each
-    data.forEach(r=>{
-      const qrEl = document.getElementById('qr-'+r.id);
-      if(qrEl && r.kpc_produk){
-        new QRCode(qrEl, {text:r.kpc_produk, width:90, height:90});
-      }
-    });
+    if(!data||!data.length){document.getElementById('detail-content').innerHTML='<div class="empty-state">Tidak ada data</div>';return;}
+    let html=''; data.forEach(r=>html+=renderDetailCard(r));
+    document.getElementById('detail-content').innerHTML=html;
+    data.forEach(r=>{const q=document.getElementById('qr-'+r.id);if(q&&r.kpc_produk)new QRCode(q,{text:r.kpc_produk,width:90,height:90});});
   });
   showView('detail');
 }
-
 function renderDetailCard(r){
-  let h = '<div style="background:#fff;border:1px solid #e3e7ee;border-radius:8px;padding:15px;margin-bottom:15px">';
-  h += '<div style="display:flex;gap:15px;align-items:flex-start;margin-bottom:15px;flex-wrap:wrap">';
-  h += '<div class="qr-box" id="qr-'+r.id+'"></div>';
-  h += '<div class="info-box" style="flex:1">';
-  h += '<div style="font-weight:bold;font-size:16px;color:#1155cc;margin-bottom:8px">'+r.kpc_produk+'</div>';
-  h += '<div class="info-row"><b>TANGGAL</b>: '+fmtTgl(r.tanggal)+'</div>';
-  h += '<div class="info-row"><b>OPERATOR</b>: '+r.operator+'</div>';
-  h += '<div class="info-row"><b>MESIN</b>: '+r.mesin+'</div>';
-  h += '<div class="info-row"><b>PRODUK</b>: '+r.nama_produk+'</div>';
-  h += '<div class="info-row"><b>PANJANG PRODUK</b>: '+r.panjang_produk+'</div>';
-  h += '</div></div>';
-  
-  h += '<table class="data-table"><tr><th>32 ± 1</th><th>24 ± 1</th><th>10 ± 1</th><th>10 ± 1</th><th>3 ± 1</th><th>3 ± 1</th></tr>';
-  h += '<tr><td>'+(r.dim_32_1||'-')+'</td><td>'+(r.dim_24_1||'-')+'</td><td>'+(r.dim_10a_1||'-')+'</td><td>'+(r.dim_10b_1||'-')+'</td><td>'+(r.dim_3a_1||'-')+'</td><td>'+(r.dim_3b_1||'-')+'</td></tr>';
-  h += '<tr><td>'+(r.dim_32_2||'-')+'</td><td>'+(r.dim_24_2||'-')+'</td><td>'+(r.dim_10a_2||'-')+'</td><td>'+(r.dim_10b_2||'-')+'</td><td>'+(r.dim_3a_2||'-')+'</td><td>'+(r.dim_3b_2||'-')+'</td></tr>';
-  h += '<tr><td>'+(r.dim_32_3||'-')+'</td><td>'+(r.dim_24_3||'-')+'</td><td>'+(r.dim_10a_3||'-')+'</td><td>'+(r.dim_10b_3||'-')+'</td><td>'+(r.dim_3a_3||'-')+'</td><td>'+(r.dim_3b_3||'-')+'</td></tr>';
-  h += '</table>';
-  
-  h += '<table class="data-table" style="margin-top:10px"><tr><th>L.B</th><th>BOW</th><th>CEMBER</th><th>TWIST</th><th>BERAT</th></tr>';
-  h += '<tr><td>'+(r.lb||'-')+'</td><td>'+(r.bow||'-')+'</td><td>'+(r.cember||'-')+'</td><td>'+(r.twist||'-')+'</td><td>'+(r.berat||'-')+'</td></tr>';
-  h += '</table>';
-  
-  h += '</div>';
+  let h='<div style="background:#fff;border:1px solid #e3e7ee;border-radius:8px;padding:20px;margin-bottom:20px">';
+  h+='<div style="display:flex;gap:20px;align-items:center;margin-bottom:20px;flex-wrap:wrap">';
+  h+='<div style="width:100px;height:100px;background:#fff;border:1px solid #e3e7ee;border-radius:6px;display:flex;align-items:center;justify-content:center;flex-shrink:0" id="qr-'+r.id+'"></div>';
+  h+='<div style="font-weight:bold;font-size:18px;color:#1155cc">'+r.kpc_produk+'</div></div>';
+  h+='<div style="display:grid;grid-template-columns:180px 1fr;gap:8px 15px;font-size:14px;margin-bottom:20px">';
+  h+='<div style="font-weight:bold;color:#112233">TANGGAL</div><div>: '+fmtTgl(r.tanggal)+'</div>';
+  h+='<div style="font-weight:bold;color:#112233">OPERATOR</div><div>: '+r.operator+'</div>';
+  h+='<div style="font-weight:bold;color:#112233">MESIN</div><div>: '+r.mesin+'</div>';
+  h+='<div style="font-weight:bold;color:#112233">PRODUK</div><div>: '+r.nama_produk+'</div>';
+  h+='<div style="font-weight:bold;color:#112233">PANJANG PRODUK</div><div>: '+r.panjang_produk+'</div></div>';
+  h+='<table class="data-table"><tr><th>32 ± 1</th><th>24 ± 1</th><th>10 ± 1</th><th>10 ± 1</th><th>3 ± 1</th><th>3 ± 1</th></tr>';
+  h+='<tr><td>'+(r.dim_32_1??'-')+'</td><td>'+(r.dim_24_1??'-')+'</td><td>'+(r.dim_10a_1??'-')+'</td><td>'+(r.dim_10b_1??'-')+'</td><td>'+(r.dim_3a_1??'-')+'</td><td>'+(r.dim_3b_1??'-')+'</td></tr>';
+  h+='<tr><td>'+(r.dim_32_2??'-')+'</td><td>'+(r.dim_24_2??'-')+'</td><td>'+(r.dim_10a_2??'-')+'</td><td>'+(r.dim_10b_2??'-')+'</td><td>'+(r.dim_3a_2??'-')+'</td><td>'+(r.dim_3b_2??'-')+'</td></tr>';
+  h+='<tr><td>'+(r.dim_32_3??'-')+'</td><td>'+(r.dim_24_3??'-')+'</td><td>'+(r.dim_10a_3??'-')+'</td><td>'+(r.dim_10b_3??'-')+'</td><td>'+(r.dim_3a_3??'-')+'</td><td>'+(r.dim_3b_3??'-')+'</td></tr></table>';
+  h+='<table class="data-table" style="margin-top:10px"><tr><th>L.B</th><th>BOW</th><th>CEMBER</th><th>TWIST</th><th>BERAT</th></tr>';
+  h+='<tr><td>'+(r.lb??'-')+'</td><td>'+(r.bow??'-')+'</td><td>'+(r.cember??'-')+'</td><td>'+(r.twist??'-')+'</td><td>'+(r.berat??'-')+'</td></tr></table></div>';
   return h;
 }
-
 function renderDetail(r){
-  document.getElementById('detail-title').textContent = 'DATA DIMENSI '+r.mesin+' '+fmtTglShort(r.tanggal);
-  document.getElementById('detail-date-btn').textContent = '📅 '+fmtTgl(r.tanggal);
-  document.getElementById('detail-content').innerHTML = renderDetailCard(r);
-  setTimeout(()=>{
-    const qrEl = document.getElementById('qr-'+r.id);
-    if(qrEl && r.kpc_produk){
-      new QRCode(qrEl, {text:r.kpc_produk, width:90, height:90});
-    }
-  }, 100);
+  document.getElementById('detail-title').textContent='DATA DIMENSI '+r.mesin+' '+fmtTglShort(r.tanggal);
+  document.getElementById('detail-date-btn').textContent='📅 '+fmtTgl(r.tanggal);
+  document.getElementById('detail-content').innerHTML=renderDetailCard(r);
+  setTimeout(()=>{const q=document.getElementById('qr-'+r.id);if(q&&r.kpc_produk)new QRCode(q,{text:r.kpc_produk,width:90,height:90});},100);
 }
-
-function backToList(){
-  showView('list');
-}
+function backToList(){showView('list');}
 
 (async function init(){
-  try{
-    const {count,error} = await sb.from('dimensi').select('*', {count:'exact',head:true});
-    if(error) throw error;
-    toast('✅ Terhubung. Total: '+count,'ok');
-  }catch(e){ toast('❌ '+e.message,'err'); }
-  await loadProduk();
-  await loadData();
+  try{const {count,error}=await sb.from('dimensi').select('*',{count:'exact',head:true});if(error)throw error;toast('✅ Terhubung. Total: '+count,'ok');}
+  catch(e){toast('❌ '+e.message,'err');}
+  await loadProduk(); await loadData();
 })();
 </script>
 </body>
