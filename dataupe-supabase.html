@@ -141,28 +141,28 @@ body{background:#f4f6f9;min-height:100vh;padding-bottom:80px}
     <table class="dim-table">
       <tr><th>32 ± 1</th><th>24 ± 1</th><th>10 ± 1</th><th>10 ± 1</th><th>3 ± 1</th><th>3 ± 1</th></tr>
       <tr>
-        <td><input id="d32_1" class="auto-dec" type="text" inputmode="decimal"></td>
-        <td><input id="d24_1" class="auto-dec" type="text" inputmode="decimal"></td>
-        <td><input id="d10a_1" class="auto-dec" type="text" inputmode="decimal"></td>
-        <td><input id="d10b_1" class="auto-dec" type="text" inputmode="decimal"></td>
-        <td><input id="d3a_1" class="auto-dec" type="text" inputmode="decimal"></td>
-        <td><input id="d3b_1" class="auto-dec" type="text" inputmode="decimal"></td>
+        <td><input id="d32_1" class="auto-dec" data-base="32" type="text" inputmode="decimal"></td>
+        <td><input id="d24_1" class="auto-dec" data-base="24" type="text" inputmode="decimal"></td>
+        <td><input id="d10a_1" class="auto-dec" data-base="10" type="text" inputmode="decimal"></td>
+        <td><input id="d10b_1" class="auto-dec" data-base="10" type="text" inputmode="decimal"></td>
+        <td><input id="d3a_1" class="auto-dec" data-base="3" type="text" inputmode="decimal"></td>
+        <td><input id="d3b_1" class="auto-dec" data-base="3" type="text" inputmode="decimal"></td>
       </tr>
       <tr>
-        <td><input id="d32_2" class="auto-dec" type="text" inputmode="decimal"></td>
-        <td><input id="d24_2" class="auto-dec" type="text" inputmode="decimal"></td>
-        <td><input id="d10a_2" class="auto-dec" type="text" inputmode="decimal"></td>
-        <td><input id="d10b_2" class="auto-dec" type="text" inputmode="decimal"></td>
-        <td><input id="d3a_2" class="auto-dec" type="text" inputmode="decimal"></td>
-        <td><input id="d3b_2" class="auto-dec" type="text" inputmode="decimal"></td>
+        <td><input id="d32_2" class="auto-dec" data-base="32" type="text" inputmode="decimal"></td>
+        <td><input id="d24_2" class="auto-dec" data-base="24" type="text" inputmode="decimal"></td>
+        <td><input id="d10a_2" class="auto-dec" data-base="10" type="text" inputmode="decimal"></td>
+        <td><input id="d10b_2" class="auto-dec" data-base="10" type="text" inputmode="decimal"></td>
+        <td><input id="d3a_2" class="auto-dec" data-base="3" type="text" inputmode="decimal"></td>
+        <td><input id="d3b_2" class="auto-dec" data-base="3" type="text" inputmode="decimal"></td>
       </tr>
       <tr>
-        <td><input id="d32_3" class="auto-dec" type="text" inputmode="decimal"></td>
-        <td><input id="d24_3" class="auto-dec" type="text" inputmode="decimal"></td>
-        <td><input id="d10a_3" class="auto-dec" type="text" inputmode="decimal"></td>
-        <td><input id="d10b_3" class="auto-dec" type="text" inputmode="decimal"></td>
-        <td><input id="d3a_3" class="auto-dec" type="text" inputmode="decimal"></td>
-        <td><input id="d3b_3" class="auto-dec" type="text" inputmode="decimal"></td>
+        <td><input id="d32_3" class="auto-dec" data-base="32" type="text" inputmode="decimal"></td>
+        <td><input id="d24_3" class="auto-dec" data-base="24" type="text" inputmode="decimal"></td>
+        <td><input id="d10a_3" class="auto-dec" data-base="10" type="text" inputmode="decimal"></td>
+        <td><input id="d10b_3" class="auto-dec" data-base="10" type="text" inputmode="decimal"></td>
+        <td><input id="d3a_3" class="auto-dec" data-base="3" type="text" inputmode="decimal"></td>
+        <td><input id="d3b_3" class="auto-dec" data-base="3" type="text" inputmode="decimal"></td>
       </tr>
     </table>
 
@@ -221,12 +221,22 @@ function todayISO(){const d=new Date();return d.getFullYear()+'-'+String(d.getMo
 function fmtTgl(s){if(!s)return '-';const m=s.match(/^(\d{4})-(\d{2})-(\d{2})/);if(m)return m[3]+'/'+m[2]+'/'+m[1];return s;}
 function fmtTglShort(s){if(!s)return '-';const m=s.match(/^(\d{4})-(\d{2})-(\d{2})/);if(m)return m[3]+'/'+m[2]+'/'+m[1].slice(2);return s;}
 
-/* ===== AUTO DECIMAL: selalu bagi 100 ===== */
+/* ===== AUTO DECIMAL dengan base ===== */
+/* Contoh: kolom data-base="32" -> ketik "67" jadi "32.67", ketik "5" jadi "32.05" */
 document.addEventListener('input', function(e){
   if(e.target.classList.contains('auto-dec')){
-    let raw=e.target.value.replace(/[^0-9]/g,'');
-    if(raw===''){e.target.value='';checkFormComplete();return;}
-    e.target.value=(parseInt(raw)/100).toFixed(2);
+    const base = String(e.target.dataset.base || '');
+    let digits = e.target.value.replace(/[^0-9]/g,'');
+    if(!digits){ e.target.value=''; checkFormComplete(); return; }
+    // Hilangkan base dari depan kalau user paste nilai lengkap
+    if(base && digits.indexOf(base) === 0 && digits.length > base.length){
+      digits = digits.substring(base.length);
+    }
+    // Ambil max 2 digit
+    if(digits.length > 2) digits = digits.slice(-2);
+    // Pad dengan leading zero
+    while(digits.length < 2) digits = '0' + digits;
+    e.target.value = base + '.' + digits;
     checkFormComplete();
   } else if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT'){
     checkFormComplete();
@@ -287,12 +297,11 @@ async function simpanData(){
   toast('✅ DATA TERSIMPAN','ok'); showView('list'); loadData();
 }
 
-/* ===== QR SCANNER (fix: bisa ditekan berkali-kali) ===== */
+/* ===== QR SCANNER ===== */
 function openQRScanner(){
   document.getElementById('qr-modal').classList.add('show');
   document.getElementById('qr-result').textContent='';
-  if(isScanning) return; // sudah jalan, jangan double-start
-  // destroy instance lama dengan benar
+  if(isScanning) return;
   if(html5QrCode){ try{html5QrCode.clear();}catch(e){} html5QrCode=null; }
   setTimeout(()=>{
     html5QrCode=new Html5Qrcode("qr-reader");
