@@ -6,6 +6,7 @@
 <title>Buku Produksi</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;font-family:'Arial',Helvetica,sans-serif!important;font-size:14px!important;font-weight:bold!important;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 .hidden{display:none!important}
@@ -24,9 +25,9 @@ body{background:#f4f6f9}
 .fp-delbtn:hover{background:#ffcdd2;transform:scale(1.1)}
 .fp-delbtn:active{transform:scale(.95)}
 .fp-delbtn svg{width:18px;height:18px;fill:#d32f2f}
-.fp-scanicon{flex:0 0 auto;width:46px;height:46px;padding:0;border:1px solid #d9dee8;border-radius:8px;background:#fff;color:#1155cc;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;margin-left:8px}
-.fp-scanicon:active{transform:scale(.95);background:#e8eefb}
-.fp-scanicon svg{width:24px;height:24px;fill:currentColor}
+/* ===== TOMBOL SCAN = SAMA DENGAN DIMENSI ===== */
+.kpc-scan{flex:0 0 auto;background:#1155cc;color:#fff;border:none;border-radius:6px;width:44px;height:44px;cursor:pointer;font-size:20px;display:flex;align-items:center;justify-content:center;margin-left:8px}
+.kpc-scan:active{transform:scale(.95);background:#0d3f92}
 .fp-crumb{display:flex;align-items:center;gap:12px;margin-bottom:14px;position:sticky;top:0;z-index:30;flex-wrap:wrap}
 .fp-crumb button{background:#fff;border:1px solid #dfe4ec;border-radius:8px;padding:8px 14px;color:#1155cc;cursor:pointer}
 .fp-crumb span{color:#1155cc;letter-spacing:1px;text-transform:uppercase;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -107,6 +108,13 @@ body.fp-nofab .fp-fab{display:none!important}
 .fp-fs-inner{max-width:900px;margin:0 auto;padding-bottom:40px}
 .fp-fs-close{position:fixed;top:12px;right:12px;background:#fff;border:1px solid #dfe4ec;border-radius:50%;width:44px;height:44px;color:#1155cc;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.15);z-index:10000;display:flex;align-items:center;justify-content:center}
 .fp-fs-close:active{background:#e8eefb}
+/* ===== MODAL SCAN = SAMA DENGAN DIMENSI ===== */
+.qr-modal{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.8);z-index:2000;align-items:center;justify-content:center}
+.qr-modal.show{display:flex}
+.qr-modal-content{background:#fff;padding:20px;border-radius:0;max-width:500px;width:90%;position:relative}
+.qr-modal-content h3{color:#1155cc;margin-bottom:15px}
+#qr-reader{width:100%;border-radius:0;overflow:hidden}
+.qr-close{position:absolute;top:10px;right:10px;background:#d32f2f;color:#fff;border:none;border-radius:50%;width:32px;height:32px;cursor:pointer;font-size:18px}
 @media(max-width:700px){
 .fp-frow{flex-wrap:nowrap;gap:10px}
 .fp-frow label{width:110px;min-width:110px;margin-bottom:0;white-space:nowrap}
@@ -122,7 +130,7 @@ body.fp-nofab .fp-fab{display:none!important}
 #fp-view-form .fp-frow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin-bottom:12px}
 #fp-view-form .fp-frow>label{flex:0 0 100%;width:auto;min-width:0;white-space:normal;margin:0}
 #fp-view-form .fp-frow>input,#fp-view-form .fp-frow>select{flex:1 1 auto;min-width:0;width:auto}
-#fp-view-form .fp-frow>.fp-scanicon{flex:0 0 auto;margin-left:0}
+#fp-view-form .fp-frow>.kpc-scan{flex:0 0 auto;margin-left:0}
 #fp-view-form .fp-frow>.fp-estimasi{flex:0 0 100%;margin-left:0;margin-top:2px}
 .fp-crumb{gap:8px}
 .fp-crumb button{padding:6px 10px;font-size:12px!important}
@@ -150,7 +158,6 @@ body.fp-nofab .fp-fab{display:none!important}
       <svg viewBox="0 0 24 24" fill="#1155cc"><path d="M19 3h-1V1h-2v2H8V1H6v2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V8h14v11z"/></svg><span id="fp-cal-label">PILIH TANGGAL</span>
       <input type="date" id="fp-cal-input" onclick="fpCalClick(event)" onchange="fpCalPick(this.value)" style="position:absolute;left:0;top:0;width:100%;height:100%;opacity:0;border:0;padding:0;margin:0;cursor:pointer">
     </button>
-    <button id="fp-btn-add" class="fp-btn-md" style="display:none" onclick="fpOpenForm()">+ADD</button>
     <button id="fp-btn-refresh" class="fp-btn-refresh" onclick="fpRefreshCurrent()">&#8635; REFRESH</button>
   </span>
 </div>
@@ -169,9 +176,7 @@ body.fp-nofab .fp-fab{display:none!important}
     <div class="fp-frow">
       <label>KPC</label>
       <input id="fp-kpc" placeholder="Isi manual / scan QR" oninput="fpDraftSave()">
-      <button type="button" class="fp-scanicon" onclick="fpOpenScan()" title="Scan QR KPC">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h8v8H3V3zm2 2v4h4V5H5z"/><path d="M13 3h8v8h-8V3zm2 2v4h4V5h-4z"/><path d="M3 13h8v8H3v-8zm2 2v4h4v-4H5z"/><path d="M13 13h3v3h-3z"/><path d="M18 13h3v3h-3z"/><path d="M13 18h3v3h-3z"/><path d="M18 18h3v3h-3z"/></svg>
-      </button>
+      <button type="button" class="kpc-scan" onclick="fpOpenScan()" title="Scan QR">⊞</button>
     </div>
     <div class="fp-frow"><label>PANJANG COIL</label><input id="fp-coil" type="text" inputmode="numeric" oninput="fpSetNum1(this,'coil')" onchange="fpSetNum1(this,'coil')"><span id="fp-estimasi" class="fp-estimasi"></span></div>
     <div id="fp-summary"></div>
@@ -214,37 +219,13 @@ body.fp-nofab .fp-fab{display:none!important}
 
 <div id="fp-fs-modal" class="fp-fs-modal"><button class="fp-fs-close" onclick="fpCloseFS()" title="Tutup">&#10005;</button><div id="fp-fs-inner" class="fp-fs-inner"></div></div>
 
-<div id="fp-scan-modal" class="fp-modal hidden">
-  <div class="fp-modal-box" style="width:520px;padding:0;overflow:hidden">
-    <div style="display:flex;align-items:center;justify-content:space-between;padding:14px 16px;background:#fff;border-bottom:1px solid #e3e7ee">
-      <div style="font-weight:bold;color:#112233;letter-spacing:.5px">Add KPC</div>
-      <button style="background:#eee;border:none;border-radius:50%;width:36px;height:36px;cursor:pointer" onclick="fpCloseScan()">&#10005;</button>
-    </div>
-    <div style="padding:12px">
-      <div style="position:relative;background:#000;border-radius:8px;overflow:hidden">
-        <video id="fp-scan-video" playsinline autoplay muted style="width:100%;max-height:52vh;display:block;object-fit:cover"></video>
-        <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none">
-          <div style="position:relative;width:64%;max-width:300px;aspect-ratio:1/1;background:rgba(255,255,255,.06);box-shadow:0 0 0 9999px rgba(0,0,0,.35)">
-            <span style="position:absolute;width:34px;height:34px;border:0 solid #fff;top:0;left:0;border-top-width:5px;border-left-width:5px"></span>
-            <span style="position:absolute;width:34px;height:34px;border:0 solid #fff;top:0;right:0;border-top-width:5px;border-right-width:5px"></span>
-            <span style="position:absolute;width:34px;height:34px;border:0 solid #fff;bottom:0;left:0;border-bottom-width:5px;border-left-width:5px"></span>
-            <span style="position:absolute;width:34px;height:34px;border:0 solid #fff;bottom:0;right:0;border-bottom-width:5px;border-right-width:5px"></span>
-          </div>
-        </div>
-      </div>
-      <div style="display:flex;align-items:center;gap:10px;margin-top:12px">
-        <input id="fp-scan-zoom" type="range" min="1" max="3" step="0.1" value="1" oninput="fpZoomChange(this)" style="flex:1">
-        <span id="fp-scan-zoomlbl" style="font-weight:bold;color:#333;white-space:nowrap">1x zoom</span>
-      </div>
-      <div style="display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap">
-        <span style="font-weight:bold;color:#333;white-space:nowrap">Select Camera (<span id="fp-scan-camcount">0</span>)</span>
-        <select id="fp-scan-cams" onchange="fpCamChange()" style="flex:1;min-width:140px;padding:8px;border:1px solid #cfd6e0;border-radius:6px;font-weight:bold"></select>
-        <button type="button" onclick="fpCloseScan()" style="background:none;border:none;color:#1155cc;font-weight:bold;cursor:pointer;white-space:nowrap">Stop Scanning</button>
-      </div>
-      <div style="display:flex;justify-content:flex-end;margin-top:10px">
-        <button type="button" onclick="fpToggleTorch()" title="Lampu senter" style="width:44px;height:44px;border-radius:10px;background:#2196f3;color:#fff;cursor:pointer">&#128294;</button>
-      </div>
-    </div>
+<!-- MODAL SCAN = SAMA PERSIS DENGAN DIMENSI -->
+<div class="qr-modal" id="qr-modal">
+  <div class="qr-modal-content">
+    <button class="qr-close" onclick="fpCloseScan()">✕</button>
+    <h3>Add KPC</h3>
+    <div id="qr-reader"></div>
+    <div id="qr-result" style="margin-top:10px;font-weight:bold;color:#1155cc"></div>
   </div>
 </div>
 
@@ -267,6 +248,7 @@ var fpMESIN=null,fpKEY=null,fpROWS=[],fpDATA={},fpCOIL="";
 var fpCARDS=[],fpEDIT=null,fpPRINTCARD=null,fpPRINTCOLS={};
 var fpCACHE={},fpGEN=0,fpDLCACHE={},fpDLBusy=false,fpROWEDIT=-1;
 var FP_LS="EUP_FP_",fpLOADING=false,fpRESIZE_BOUND=false,fpAutoRefreshBound=false,fpToastTimer=null;
+var html5QrCode=null,isScanning=false;
 
 function fpEl(id){return document.getElementById(id)}
 function fpIsRengg(m){return String(m||'').toUpperCase().indexOf('RENG')===0}
@@ -277,15 +259,14 @@ function fpFmt(n){return Number(n||0).toLocaleString('id-ID')}
 function fpEsc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
 function fpToday(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
 function fpDispDate(k){return String(k).split('-').reverse().join('/')}
-function fpBulanKey(k){var m=String(k).match(/^(\d{4})-(\d{2})-(\d{2})/);return m?BULAN[(+m[2])-1]+' '+m[1]:''}
 
 function fpToast(msg,type){fpLOADING=false;var t=fpEl('fp-toast');if(!t)return;t.textContent=msg;t.className='fp-toast '+(type==='err'?'fp-toast-err':'fp-toast-ok');if(fpToastTimer){clearTimeout(fpToastTimer)}fpToastTimer=setTimeout(function(){t.className='fp-toast hidden';fpToastTimer=null},type==='err'?4000:2200)}
-function fpLoadingToast(on){if(on){fpLOADING=true;var t=fpEl('fp-toast');if(t){t.textContent='Memuat data…';t.className='fp-toast fp-toast-ok'}if(fpToastTimer){clearTimeout(fpToastTimer);fpToastTimer=null}}else if(fpLOADING){fpLOADING=false;var t2=fpEl('fp-toast');if(t2)t2.className='fp-toast hidden';if(fpToastTimer){clearTimeout(fpToastTimer);fpToastTimer=null}}}
+/* ===== NOTIF "MEMUAT" DIHILANGKAN ===== */
+function fpLoadingToast(on){}
 function fpShowErr(msg){fpEl('fp-errtxt').textContent=msg;fpEl('fp-errbar').classList.remove('hidden');fpLoadingToast(false)}
 function fpHideErr(){fpEl('fp-errbar').classList.add('hidden')}
 function fpRetry(){fpHideErr();if(fpMESIN){if(!fpEl('fp-view-detail').classList.contains('hidden')&&fpKEY)fpOpenDetail(fpKEY);else if(!fpEl('fp-view-tanggal').classList.contains('hidden'))fpGoTanggal();else fpGoHariIni()}}
 
-/* ===== BACKEND SUPABASE ===== */
 async function fpNextNo(mesin,iso){if(!iso)return 1;var r=await sb.from(TABEL).select('nor').eq('mesin',mesin).eq('tanggal',iso);var mx=0;(r.data||[]).forEach(function(x){var n=Number(x.nor)||0;if(n>mx)mx=n});return mx+1}
 async function fpListTanggal(mesin){var r=await sb.from(TABEL).select('tanggal,inputan').eq('mesin',mesin);if(r.error)throw r.error;var map={};(r.data||[]).forEach(function(x){var k=x.tanggal;if(!map[k])map[k]=0;map[k]+=Number(x.inputan)||0});return Object.keys(map).sort(function(a,b){return b.localeCompare(a)}).map(function(k){var m=k.match(/^(\d{4})-(\d{2})-(\d{2})/);return{bulan:m?BULAN[(+m[2])-1]+' '+m[1]:'',key:k,tgl:m?m[3]+'/'+m[2]:'',total:map[k]}})}
 async function fpDetail(mesin,key){var r=await sb.from(TABEL).select('*').eq('mesin',mesin).eq('tanggal',key).order('id',{ascending:true});if(r.error)throw r.error;var g={};(r.data||[]).forEach(function(x){var n=Number(x.nor);if(!g[n])g[n]={no:n,tanggal:x.tanggal,operator:x.operator,mesin:x.mesin,produk:x.produk,kpc:x.kpc,panjangCoil:x.panjang_coil,inputs:[]};g[n].inputs.push({inputan:x.inputan,prime:x.prime,rijekCoil:x.rijek_coil,rijekMesin:x.rijek_mesin,scrap:x.scrap,nonPrime:x.non_prime})});var cards=Object.values(g).sort(function(a,b){return a.no-b.no});cards.forEach(function(c){var t=fpTotals(c.inputs);c.total=t.t;c.totalMax=t.tm;c.totalPot=t.tp});return{cards:cards}}
@@ -293,20 +274,17 @@ async function fpSimpanPaket(p,no){var ts=Date.now(),grup='GR-'+ts;var rows=p.ro
 async function fpUpdatePaket(p,no){await sb.from(TABEL).delete().eq('mesin',p.mesin).eq('tanggal',p.tanggal).eq('nor',no);return fpSimpanPaket(p,no)}
 async function fpHapusPaket(mesin,key,no){var r=await sb.from(TABEL).delete().eq('mesin',mesin).eq('tanggal',key).eq('nor',no);if(r.error)throw r.error;return{ok:true}}
 
-/* ===== QR ===== */
 function fpMakeQr(text,px){if(typeof qrcode==='undefined')return null;try{var qr=qrcode(0,'M');qr.addData(text);qr.make();var n=qr.getModuleCount(),quiet=2,total=n+quiet*2,scale=Math.max(1,Math.floor(px/total));var cv=document.createElement('canvas');cv.width=total*scale;cv.height=total*scale;var x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);x.fillStyle='#000';for(var r=0;r<n;r++)for(var c=0;c<n;c++)if(qr.isDark(r,c))x.fillRect((c+quiet)*scale,(r+quiet)*scale,scale,scale);return cv}catch(e){return null}}
 function fpQrDrawable(c,px,cb){if(c._qrcv){cb(c._qrcv);return}var cv=fpMakeQr(c.kpc,px);if(cv){c._qrcv=cv;cb(cv);return}var im=new Image();im.crossOrigin='anonymous';im.onload=function(){cb(im)};im.onerror=function(){cb(null)};im.src='https://api.qrserver.com/v1/create-qr-code/?size='+px+'x'+px+'&data='+encodeURIComponent(c.kpc)}
 
-/* ===== NAV ===== */
 function fpUpdateRefreshBtn(){var b=fpEl('fp-btn-refresh');if(!b)return;var d=!fpEl('fp-view-detail').classList.contains('hidden')&&fpMESIN,t=!fpEl('fp-view-tanggal').classList.contains('hidden')&&fpMESIN;b.className='fp-btn-refresh'+((d||t)?' show':'')}
 function fpUpdateCalLabel(){var el=fpEl('fp-cal-label');if(!el)return;var d=!fpEl('fp-view-detail').classList.contains('hidden');el.textContent=d?fpDispDate(fpKEY||fpToday()):'PILIH TANGGAL'}
 function fpCrumbDetail(key,tot){var base='DATA PRODUKSI '+fpEsc(fpMESIN)+' <span class="fp-crumb-date">'+fpEsc(fpDispDate(key))+'</span>';var has=(tot!==null&&tot!==undefined);fpEl('fp-crumb').innerHTML=base+(has?' <span class="fp-tot-inline">· '+fpFmt(tot)+'</span>':'');var b=fpEl('fp-crumb-total');if(b){b.style.display='';b.textContent=fpFmt(has?tot:0)}fpUpdateCalLabel()}
 function fpHideTotalBadge(){var b=fpEl('fp-crumb-total');if(b){b.style.display='none';b.textContent=''}}
-function fpShow(v){['fp-view-mesin','fp-view-tanggal','fp-view-form','fp-view-detail'].forEach(function(x){fpEl(x).classList.add('hidden')});fpEl(v).classList.remove('hidden');var s=((v==='fp-view-detail'||v==='fp-view-tanggal')&&fpMESIN);var b1=fpEl('fp-btn-pilih-tgl');if(b1)b1.style.display=s?'':'none';var b2=fpEl('fp-btn-add');if(b2)b2.style.display=s?'':'none';var cb=document.querySelector('.fp-crumb');if(cb){if(s)cb.classList.add('fp-2row');else cb.classList.remove('fp-2row')}fpUpdateCalLabel();fpUpdateRefreshBtn();fpEl('fp-fab').style.display=(v==='fp-view-detail'||v==='fp-view-tanggal')?'flex':'none'}
+function fpShow(v){['fp-view-mesin','fp-view-tanggal','fp-view-form','fp-view-detail'].forEach(function(x){fpEl(x).classList.add('hidden')});fpEl(v).classList.remove('hidden');var s=((v==='fp-view-detail'||v==='fp-view-tanggal')&&fpMESIN);var b1=fpEl('fp-btn-pilih-tgl');if(b1)b1.style.display=s?'':'none';var cb=document.querySelector('.fp-crumb');if(cb){if(s)cb.classList.add('fp-2row');else cb.classList.remove('fp-2row')}fpUpdateCalLabel();fpUpdateRefreshBtn();fpEl('fp-fab').style.display=(v==='fp-view-detail'||v==='fp-view-tanggal')?'flex':'none'}
 function fpBack(){if(!fpEl('fp-view-mesin').classList.contains('hidden'))return;if(!fpEl('fp-view-detail').classList.contains('hidden'))fpGoMesin();else if(!fpEl('fp-view-form').classList.contains('hidden')){if(fpKEY)fpOpenDetail(fpKEY);else fpGoHariIni()}else if(!fpEl('fp-view-tanggal').classList.contains('hidden'))fpGoMesin();else fpGoMesin()}
 function fpFabClick(){if(!fpEl('fp-view-form').classList.contains('hidden'))return;fpOpenForm()}
 
-/* ===== DRAFT ===== */
 function fpDraftKey(){return FP_LS+'draft:'+fpUserNama()+':'+(fpMESIN||'')}
 function fpDraftSave(){if(fpEDIT)return;try{localStorage.setItem(fpDraftKey(),JSON.stringify({t:Date.now(),v:{mesin:fpMESIN,tgl:fpEl('fp-tgl').value,produk:fpEl('fp-produk').value,kpc:fpEl('fp-kpc').value,coil:fpEl('fp-coil').value,rows:fpROWS}}))}catch(e){}}
 function fpDraftPeek(){try{var r=localStorage.getItem(fpDraftKey());if(!r)return null;var o=JSON.parse(r);return(o&&o.v&&o.v.mesin===fpMESIN)?o.v:null}catch(e){return null}}
@@ -316,26 +294,22 @@ function fpCacheSet(k,v){fpCACHE[k]={t:Date.now(),v:v}}
 function fpCacheDel(k){delete fpCACHE[k]}
 function fpCacheClearMachine(m){for(var k in fpCACHE){if(k.indexOf('tgl:'+m)===0||k.indexOf('det:'+m+':')===0)delete fpCACHE[k]}for(var d in fpDLCACHE){if(d.indexOf(m+'|')===0)delete fpDLCACHE[d]}}
 
-/* ===== ESTIMASI ===== */
 function fpUpdateEstimasi(){var el=fpEl('fp-estimasi');if(!el)return;var raw=(fpEl('fp-coil').value||'').replace(/[^0-9]/g,'');if(!raw){el.style.display='none';el.textContent='';return}var n=Math.floor(Number(raw)/6);el.textContent='ESTIMASI : '+n.toLocaleString('id-ID')+' BATANG';el.style.display='inline-block'}
 function fpSetNum(el,col,i){el.value=el.value.replace(/[^0-9]/g,'');fpDATA[col][i]=el.value}
 function fpSetNum1(el,k){el.value=el.value.replace(/[^0-9]/g,'');if(k==='coil'){fpCOIL=el.value;fpUpdateEstimasi();fpDraftSave()}else if(k==='inputan'){fpDATA.inputan=el.value}else{fpDATA[k]=el.value}}
 
-/* ===== MESIN / TANGGAL ===== */
 function fpGoMesin(){var g=++fpGEN;fpMESIN=null;fpEl('fp-crumb').textContent='PILIH MESIN';fpHideTotalBadge();fpShow('fp-view-mesin');fpEl('fp-mesin-grid').innerHTML=MESIN_LIST.map(function(m){return'<div class="fp-mesin-card" onclick="fpOpenMesin(\''+m+'\')">'+m+'</div>'}).join('')}
 function fpOpenMesin(m){fpMESIN=m;fpGoHariIni()}
 async function fpGoTanggal(){var g=++fpGEN;fpShow('fp-view-tanggal');fpEl('fp-crumb').textContent='DATA PRODUKSI '+fpMESIN;fpHideTotalBadge();fpEl('fp-tgl-list').innerHTML='';try{var list=await fpListTanggal(fpMESIN);if(g!==fpGEN)return;fpRenderTanggal(list)}catch(e){fpShowErr(e.message||'Gagal muat tanggal')}}
 function fpRenderTanggal(list){fpLoadingToast(false);var h='',bl='';(list||[]).forEach(function(x){if(x.bulan!==bl){bl=x.bulan;h+='<div class="fp-bulan">'+bl+'</div>'}h+='<div class="fp-tgl-row" onclick="fpOpenDetail(\''+x.key+'\')"><span class="t">'+x.tgl+'</span><span class="tot">Total: '+fpFmt(x.total)+'</span><span class="chev">&#10095;</span></div>'});fpEl('fp-tgl-list').innerHTML=h||'<div class="fp-card">Belum ada data produksi.</div>'}
 
-/* ===== DETAIL ===== */
-async function fpGoHariIni(){var g=++fpGEN;var today=fpToday();fpKEY=today;fpShow('fp-view-detail');fpCrumbDetail(today,null);fpRenderLoading();fpLoadingToast(true);try{var d=await fpDetail(fpMESIN,today);fpCacheSet('det:'+fpMESIN+':'+today,d);if(g!==fpGEN)return;var cards=(d&&d.cards)||[];if(cards.length===0)fpRenderEmptyToday();else fpRenderDetail(d)}catch(e){fpShowErr(e.message||'Gagal muat detail')}}
-async function fpOpenDetail(key){var g=++fpGEN;fpKEY=key;fpShow('fp-view-detail');fpCrumbDetail(key,null);var ck='det:'+fpMESIN+':'+key;var cached=fpCACHE[ck];if(cached&&cached.v){var c0=cached.v.cards||[];if(c0.length===0&&key===fpToday())fpRenderEmptyToday();else fpRenderDetail(cached.v)}else{fpRenderLoading();fpLoadingToast(true)}try{var d=await fpDetail(fpMESIN,key);fpCacheSet(ck,d);if(g!==fpGEN)return;if(!fpEl('fp-view-detail').classList.contains('hidden')){var cards=(d&&d.cards)||[];if(cards.length===0&&key===fpToday())fpRenderEmptyToday();else fpRenderDetail(d)}}catch(e){fpShowErr(e.message||'Gagal muat detail')}}
+async function fpGoHariIni(){var g=++fpGEN;var today=fpToday();fpKEY=today;fpShow('fp-view-detail');fpCrumbDetail(today,null);fpRenderLoading();try{var d=await fpDetail(fpMESIN,today);fpCacheSet('det:'+fpMESIN+':'+today,d);if(g!==fpGEN)return;var cards=(d&&d.cards)||[];if(cards.length===0)fpRenderEmptyToday();else fpRenderDetail(d)}catch(e){fpShowErr(e.message||'Gagal muat detail')}}
+async function fpOpenDetail(key){var g=++fpGEN;fpKEY=key;fpShow('fp-view-detail');fpCrumbDetail(key,null);var ck='det:'+fpMESIN+':'+key;var cached=fpCACHE[ck];if(cached&&cached.v){var c0=cached.v.cards||[];if(c0.length===0&&key===fpToday())fpRenderEmptyToday();else fpRenderDetail(cached.v)}else{fpRenderLoading()}try{var d=await fpDetail(fpMESIN,key);fpCacheSet(ck,d);if(g!==fpGEN)return;if(!fpEl('fp-view-detail').classList.contains('hidden')){var cards=(d&&d.cards)||[];if(cards.length===0&&key===fpToday())fpRenderEmptyToday();else fpRenderDetail(d)}}catch(e){fpShowErr(e.message||'Gagal muat detail')}}
 function fpRenderEmptyToday(){fpLoadingToast(false);fpKEY=fpToday();fpCARDS=[];fpShow('fp-view-detail');fpCrumbDetail(fpKEY,0);fpEl('fp-detail-box').innerHTML='<div class="fp-card" style="text-align:center;color:#888;padding:30px">BELUM ADA DATA</div>'}
 function fpRenderLoading(){var h='';for(var i=0;i<2;i++)h+='<div class="fp-skel"><div style="display:flex;gap:12px;align-items:center"><div class="fp-skel-qr"></div><div style="flex:1"><div class="fp-skel-line w40"></div><div class="fp-skel-line w60"></div></div></div><div class="fp-skel-line w80"></div><div class="fp-skel-line w60"></div><div class="fp-skel-line w40"></div></div>';fpEl('fp-detail-box').innerHTML=h}
 function fpRenderDetail(d){fpLoadingToast(false);fpCARDS=d.cards||[];var sum=0;fpCARDS.forEach(function(c){sum+=Number(c.total)||0});fpCrumbDetail(fpKEY,sum);var html=fpCARDS.map(function(c,idx){var qr=c.kpc?'<img class="fp-qr" width="86" height="86" data-qr="'+encodeURIComponent(c.kpc)+'" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">':'<div class="fp-qr" style="width:86px;height:86px"></div>';return'<div class="fp-card" data-fp-card="'+idx+'"><div class="fp-det-head"><span class="fp-det-no">NO '+c.no+'</span><button class="fp-icobtn" title="Edit" onclick="fpEditCard('+idx+')">&#9998;</button><button class="fp-icobtn" title="Download" onclick="fpOpenPrint('+idx+')"><svg viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg></button><button class="fp-icobtn" title="Full Screen" onclick="fpFullScreen('+idx+')"><svg viewBox="0 0 24 24"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg></button><button class="fp-icobtn" title="Hapus" onclick="fpHapusCard('+idx+')" style="color:#d32f2f"><svg viewBox="0 0 24 24" style="fill:#d32f2f"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg></button></div><div class="fp-det-body"><div class="fp-det-left"><div class="fp-qrrow">'+qr+'<div class="fp-kpc">'+(c.kpc||'-')+'</div></div><div class="fp-inf"><b>TANGGAL</b> '+fpDispDate(c.tanggal)+'</div><div class="fp-inf"><b>OPERATOR</b> '+fpEsc(c.operator)+'</div><div class="fp-inf"><b>MESIN</b> '+fpEsc(c.mesin)+'</div><div class="fp-inf"><b>PRODUK</b> '+fpEsc(c.produk)+'</div><div class="fp-inf"><b>PANJANG COIL</b> '+fpFmt(c.panjangCoil)+'</div></div></div><div style="height:12px"></div>'+fpMergedTable(c.inputs)+'</div>'}).join('')||'<div class="fp-card">Tidak ada data.</div>';fpEl('fp-detail-box').innerHTML=html;var imgs=fpEl('fp-detail-box').querySelectorAll('img[data-qr]');for(var i=0;i<imgs.length;i++){(function(im){var text=decodeURIComponent(im.getAttribute('data-qr'));var cv=fpMakeQr(text,172);if(cv)im.src=cv.toDataURL();else im.src='https://api.qrserver.com/v1/create-qr-code/?size=86x86&data='+encodeURIComponent(text)})(imgs[i])}}
 async function fpHapusCard(idx){var c=fpCARDS[idx];if(!c)return;if(!confirm('Hapus NO '+c.no+'?'))return;try{await fpHapusPaket(fpMESIN,fpKEY,c.no);fpCacheDel('det:'+fpMESIN+':'+fpKEY);fpToast('DATA DIHAPUS','ok');fpOpenDetail(fpKEY)}catch(e){fpToast('Gagal: '+e.message,'err')}}
 
-/* ===== MERGE TABLE (inti) ===== */
 var fpIKOLS=[{k:'inputan',l:'INPUTAN'},{k:'prime',l:'PRIME'},{k:'rijekCoil',l:'RIJEK COIL'},{k:'rijekMesin',l:'RIJEK MESIN'},{k:'scrap',l:'SCRAP'},{k:'nonPrime',l:'NON PRIME'}];
 function fpTotals(rows){var t=0,tm=0,tp=0;rows.forEach(function(r){var i=Number(r.inputan)||0,np=Number(r.nonPrime)||0;t+=i;tm+=i+np;tp+=(Number(r.prime)||0)+(Number(r.rijekCoil)||0)+(Number(r.rijekMesin)||0)+(Number(r.scrap)||0)});return{t:t,tm:tm,tp:tp}}
 function fpRowPotongan(r){return(Number(r.prime)||0)+(Number(r.rijekCoil)||0)+(Number(r.rijekMesin)||0)+(Number(r.scrap)||0)}
@@ -344,7 +318,6 @@ function fpRenderSummary(){fpEl('fp-summary').innerHTML=fpROWS.length?fpMergedTa
 function fpDelRow(i){if(i<0||i>=fpROWS.length)return;fpROWS.splice(i,1);fpRenderSummary();fpDraftSave()}
 function fpEditCell(td,ri,col){if(td.getElementsByTagName('input').length)return;var cur=Number(fpROWS[ri][col])||0;td.innerHTML='<input class="fp-cellin" type="text" inputmode="numeric" value="'+(cur?cur:'')+'">';var inp=td.getElementsByTagName('input')[0];inp.focus();inp.select();var done=function(){fpROWS[ri][col]=Number(inp.value.replace(/[^0-9]/g,''))||0;fpRenderSummary();fpDraftSave()};inp.onblur=done;inp.onkeydown=function(ev){if(ev.key==='Enter')inp.blur()};inp.onclick=function(ev){ev.stopPropagation()}}
 
-/* ===== FORM ===== */
 function fpRenderProduk(list,sel){var el=fpEl('fp-produk');if(!el)return;var h='<option value="">Pilih Produk</option>';(list||[]).forEach(function(p){h+='<option'+(sel&&String(p)===String(sel)?' selected':'')+'>'+fpEsc(p)+'</option>'});el.innerHTML=h}
 function fpLoadProduk(sel){fpRenderProduk(fpProdukList(),sel)}
 function fpResetData(){fpDATA={inputan:'',nonPrime:'',prime:[''],rijekCoil:[''],rijekMesin:[''],scrap:['']};fpCOIL=''}
@@ -361,21 +334,26 @@ function fpSimpanInputan(){var inp=Number(fpDATA.inputan)||0;if(inp<=0){fpToast(
 async function fpSimpan(){var btn=fpEl('fp-sbm');if(!fpEl('fp-produk').value){fpToast('Pilih produk dulu','err');return}if(!fpROWS.length){fpToast('Klik +ADD untuk isi inputan','err');return}fpCOIL=(fpEl('fp-coil').value||'').replace(/[^0-9]/g,'');var p={mesin:fpMESIN,tanggal:fpEl('fp-tgl').value,operator:fpUserNama(),produk:fpEl('fp-produk').value,kpc:fpEl('fp-kpc').value,panjangCoil:fpCOIL,rows:fpROWS};if(btn){btn.disabled=true;btn.textContent='MENYIMPAN...'}try{if(fpEDIT){var noEd=fpEDIT.no;await fpUpdatePaket(p,noEd);fpCacheDel('det:'+fpMESIN+':'+fpEDIT.key)}else{var no=await fpNextNo(p.mesin,p.tanggal);await fpSimpanPaket(p,no);fpCacheClearMachine(p.mesin)}fpDraftClear();if(btn){btn.disabled=true;btn.textContent='SIMPAN'}fpToast('DATA TERSIMPAN','ok');var key=p.tanggal;fpResetForm();fpKEY=key;fpShow('fp-view-detail');fpOpenDetail(key)}catch(e){if(btn){btn.disabled=false;btn.textContent='SIMPAN'}fpToast('Gagal: '+(e.message||e),'err')}}
 function fpEditCard(idx){var c=fpCARDS[idx];if(!c)return;fpEDIT={key:fpKEY,no:c.no};fpDraftClear();var b=fpEl('fp-sbm');if(b){b.disabled=false;b.textContent='SIMPAN'}fpShow('fp-view-form');fpEl('fp-crumb').textContent='DATA PRODUKSI '+fpMESIN;fpHideTotalBadge();fpEl('fp-op').value=fpUserNama();fpEl('fp-mesin').value=fpMESIN;fpEl('fp-tgl').value=fpKEY;fpEl('fp-no').value=c.no;fpEl('fp-kpc').value=c.kpc||'';fpEl('fp-coil').value=c.panjangCoil||'';fpCOIL=String(c.panjangCoil||'');fpROWS=(c.inputs||[]).map(function(r){return{inputan:r.inputan,prime:r.prime,rijekCoil:r.rijekCoil,rijekMesin:r.rijekMesin,scrap:r.scrap,nonPrime:r.nonPrime}});fpLoadProduk(c.produk);fpRenderSummary();fpUpdateEstimasi()}
 
-/* ===== SCAN QR (tajam, 1 lapis) ===== */
-var fpScanStream=null,fpScanTimer=null,fpScanSent=false,fpTorchOn=false,fpScanCv=null;
-function fpLoadJsQR(cb){if(typeof jsQR!=='undefined'){cb();return}var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js';s.onload=cb;s.onerror=function(){alert('Gagal memuat QR.')};document.head.appendChild(s)}
-function fpStopStream(){if(fpScanTimer){clearInterval(fpScanTimer);fpScanTimer=null}if(fpScanStream){fpScanStream.getTracks().forEach(function(t){t.stop()});fpScanStream=null}var v=fpEl('fp-scan-video');if(v)v.srcObject=null;fpTorchOn=false}
-function fpOpenScan(){fpEl('fp-scan-modal').classList.remove('hidden');fpLoadJsQR(function(){fpStartLive()})}
-function fpCloseScan(){fpStopStream();fpEl('fp-scan-modal').classList.add('hidden')}
-function fpStartLive(deviceId){fpStopStream();fpScanSent=false;if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){alert('Kamera tidak didukung.');return}var vid={width:{ideal:1920},height:{ideal:1080}};if(deviceId)vid.deviceId={exact:deviceId};else vid.facingMode='environment';navigator.mediaDevices.getUserMedia({video:vid,audio:false}).then(function(stream){fpScanStream=stream;var v=fpEl('fp-scan-video');v.srcObject=stream;v.play();fpScanCv=document.createElement('canvas');fpListCams(deviceId||null);fpScanTimer=setInterval(fpScanTick,350)}).catch(function(e){alert('Kamera gagal: '+e.message);fpCloseScan()})}
-function fpScanTick(){if(fpScanSent||!fpScanStream||typeof jsQR==='undefined')return;var v=fpEl('fp-scan-video');if(!v||!v.videoWidth||v.readyState!==4)return;fpScanCv.width=v.videoWidth;fpScanCv.height=v.videoHeight;var cx=fpScanCv.getContext('2d');cx.drawImage(v,0,0);var img=cx.getImageData(0,0,fpScanCv.width,fpScanCv.height);var code=null;try{code=jsQR(img.data,fpScanCv.width,fpScanCv.height,{inversionAttempts:'attemptBoth'})}catch(e){}if(code&&code.data){fpScanSent=true;var txt=code.data;setTimeout(function(){fpApplyKpc(txt)},120)}}
-function fpListCams(activeId){if(!navigator.mediaDevices.enumerateDevices)return;navigator.mediaDevices.enumerateDevices().then(function(devs){var cams=devs.filter(function(d){return d.kind==='videoinput'});var sel=fpEl('fp-scan-cams'),cnt=fpEl('fp-scan-camcount');if(cnt)cnt.textContent=cams.length;sel.innerHTML='';cams.forEach(function(c,i){var o=document.createElement('option');o.value=c.deviceId;o.textContent=(c.label||('camera '+(i+1)));if(activeId&&c.deviceId===activeId)o.selected=true;sel.appendChild(o)})}).catch(function(){})}
-function fpCamChange(){fpStartLive(fpEl('fp-scan-cams').value)}
-function fpZoomChange(el){var lbl=fpEl('fp-scan-zoomlbl');if(lbl)lbl.textContent=Number(el.value).toFixed(1).replace(/\.0$/,'')+'x zoom';if(!fpScanStream)return;var t=fpScanStream.getVideoTracks()[0];if(!t||!t.getCapabilities)return;var cap=t.getCapabilities();if(cap&&cap.zoom){var z=Math.min(Math.max(Number(el.value),cap.zoom.min||1),cap.zoom.max||1);try{t.applyConstraints({advanced:[{zoom:z}]})}catch(e){}}}
-function fpToggleTorch(){if(!fpScanStream)return;var t=fpScanStream.getVideoTracks()[0];if(!t||!t.getCapabilities)return;var cap=t.getCapabilities();if(!cap||!cap.torch){alert('Senter tidak didukung.');return}fpTorchOn=!fpTorchOn;try{t.applyConstraints({advanced:[{torch:fpTorchOn}]})}catch(e){}}
-function fpApplyKpc(text){fpCloseScan();var el=fpEl('fp-kpc');if(el){el.value=String(text||'').trim();fpDraftSave()}}
+/* ===== SCAN = SAMA PERSIS DENGAN DIMENSI (html5-qrcode) ===== */
+function fpOpenScan(){
+  document.getElementById('qr-modal').classList.add('show');
+  document.getElementById('qr-result').textContent='';
+  if(isScanning)return;
+  if(html5QrCode){try{html5QrCode.clear();}catch(e){}html5QrCode=null;}
+  setTimeout(function(){
+    html5QrCode=new Html5Qrcode("qr-reader");
+    html5QrCode.start({facingMode:"environment"},{fps:20,qrbox:{width:250,height:250},delayBetweenScanSuccess:100},
+      function(txt){document.getElementById('qr-result').textContent='✅ Terdeteksi: '+txt;fpApplyKpc(txt);setTimeout(function(){fpCloseScan();},250);},function(){}
+    ).then(function(){isScanning=true;}).catch(function(err){document.getElementById('qr-result').textContent='❌ Kamera gagal: '+err;});
+  },350);
+}
+function fpCloseScan(){
+  document.getElementById('qr-modal').classList.remove('show');
+  if(html5QrCode&&isScanning){html5QrCode.stop().then(function(){isScanning=false;try{html5QrCode.clear();}catch(e){}html5QrCode=null;}).catch(function(){isScanning=false;html5QrCode=null;});}
+  else{isScanning=false;}
+}
+function fpApplyKpc(text){var el=fpEl('fp-kpc');if(el){el.value=String(text||'').trim();fpDraftSave();}}
 
-/* ===== PRINT / DOWNLOAD ===== */
 function fpPrintItems(){return fpIKOLS.filter(function(z){return z.k!=='nonPrime'}).concat([{k:'total',l:'TOTAL'}])}
 function fpRenderPrintList(){fpEl('fp-print-list').innerHTML=fpPrintItems().map(function(c){return'<label class="fp-ckrow"><input type="checkbox" '+(fpPRINTCOLS[c.k]?'checked':'')+' onchange="fpPRINTCOLS[\''+c.k+'\']=this.checked"><span>'+c.l+'</span></label>'}).join('')}
 function fpOpenPrint(idx){fpPRINTCARD=fpCARDS[idx];if(!fpPRINTCARD)return;fpPRINTCOLS={};fpPRINTCARD._fotoImg=null;fpEl('fp-foto-info').classList.add('hidden');fpEl('fp-foto-info').innerHTML='';fpRenderPrintList();fpEl('fp-print-modal').classList.remove('hidden');document.body.classList.add('fp-nofab')}
@@ -390,14 +368,14 @@ function fpPrintSig(){var c=fpPRINTCARD;if(!c)return'';var cols=fpIKOLS.filter(f
 function fpTriggerDl(url,name){try{var a=document.createElement('a');a.href=url;a.download=name;a.rel='noopener';a.style.display='none';document.body.appendChild(a);setTimeout(function(){try{a.click()}catch(e){}setTimeout(function(){try{a.remove()}catch(e){}},2000)},60)}catch(e){}}
 function fpDoDownload(){var c=fpPRINTCARD;if(!c){alert('Tidak ada data');return}var btn=fpEl('fp-dlbtn'),orig=btn?btn.innerHTML:'';var sig=fpPrintSig(),key=fpMESIN+'|'+fpKEY+'|'+c.no+'|'+sig,cached=fpDLCACHE[key];if(cached){fpTriggerDl(cached,fpNamaFile());document.body.classList.remove('fp-nofab');if(btn){btn.textContent='\u2713 TERSIMPAN';setTimeout(function(){if(btn)btn.innerHTML=orig},1200)}return}if(fpDLBusy)return;fpDLBusy=true;if(btn){btn.disabled=true;btn.textContent='MEMBUAT...'}fpBuildPrintPNG(function(cv){var url;try{url=cv.toDataURL('image/png')}catch(e){url=null}fpDLBusy=false;if(!url){if(btn){btn.disabled=false;btn.innerHTML=orig}alert('Gagal membuat gambar.');return}fpDLCACHE[key]=url;fpTriggerDl(url,fpNamaFile());document.body.classList.remove('fp-nofab');if(btn){btn.textContent='\u2713 TERSIMPAN';setTimeout(function(){if(btn){btn.disabled=false;btn.innerHTML=orig}},1500)}})}
 
-/* ===== FULL SCREEN ===== */
 function fpFullScreen(idx){var card=document.querySelector('[data-fp-card="'+idx+'"]');if(!card)return;var clone=card.cloneNode(true);clone.removeAttribute('data-fp-card');var inner=fpEl('fp-fs-inner');inner.innerHTML='';inner.appendChild(clone);fpEl('fp-fs-modal').classList.add('show');document.body.style.overflow='hidden'}
 function fpCloseFS(){fpEl('fp-fs-modal').classList.remove('show');fpEl('fp-fs-inner').innerHTML='';document.body.style.overflow=''}
 
-/* ===== REFRESH ===== */
-function fpRefreshCurrent(){if(!fpMESIN)return;if(!fpEl('fp-view-detail').classList.contains('hidden')&&fpKEY){fpCacheDel('det:'+fpMESIN+':'+fpKEY);fpLoadingToast(true);fpOpenDetail(fpKEY);return}if(!fpEl('fp-view-tanggal').classList.contains('hidden')){fpLoadingToast(true);fpGoTanggal();return}}
-function fpBindAutoRefresh(){if(fpAutoRefreshBound)return;fpAutoRefreshBound=true;document.addEventListener('visibilitychange',function(){if(document.visibilityState!=='visible'||!fpMESIN)return;if(!fpEl('fp-view-detail').classList.contains('hidden')&&fpKEY){fpCacheDel('det:'+fpMESIN+':'+fpKEY);fpLoadingToast(true);fpOpenDetail(fpKEY)}else if(!fpEl('fp-view-tanggal').classList.contains('hidden')){fpLoadingToast(true);fpGoTanggal()}})}
+function fpRefreshCurrent(){if(!fpMESIN)return;if(!fpEl('fp-view-detail').classList.contains('hidden')&&fpKEY){fpCacheDel('det:'+fpMESIN+':'+fpKEY);fpOpenDetail(fpKEY);return}if(!fpEl('fp-view-tanggal').classList.contains('hidden')){fpGoTanggal();return}}
+function fpBindAutoRefresh(){if(fpAutoRefreshBound)return;fpAutoRefreshBound=true;document.addEventListener('visibilitychange',function(){if(document.visibilityState!=='visible'||!fpMESIN)return;if(!fpEl('fp-view-detail').classList.contains('hidden')&&fpKEY){fpCacheDel('det:'+fpMESIN+':'+fpKEY);fpOpenDetail(fpKEY)}else if(!fpEl('fp-view-tanggal').classList.contains('hidden')){fpGoTanggal()}})}
 function fpBindResize(){if(fpRESIZE_BOUND)return;fpRESIZE_BOUND=true;var t=null;window.addEventListener('resize',function(){if(t)clearTimeout(t);t=setTimeout(function(){if(!fpEl('fp-view-form').classList.contains('hidden'))fpRenderSummary();else if(!fpEl('fp-view-detail').classList.contains('hidden')&&fpCARDS.length)fpRenderDetail({cards:fpCARDS})},150)})}
+function fpCalClick(e){var el=e.target;try{if(el&&typeof el.showPicker==='function')el.showPicker()}catch(err){}}
+function fpCalPick(v){if(!v)return;fpOpenDetail(v)}
 
 fpBindResize();fpGoMesin();fpBindAutoRefresh();
 </script>
