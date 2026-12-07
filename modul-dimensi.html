@@ -140,7 +140,7 @@ body{background:#f4f6f9;min-height:100vh;display:flex;flex-direction:column}
       <table class="extra-table">
         <tr><th>L.B</th><th>BOW</th><th>CEMBER</th><th>TWIST</th><th>BERAT</th></tr>
         <tr>
-          <td><input id="f-lb" class="dec2" type="text" inputmode="decimal"></td>
+          <td><input id="f-lb" class="lb-auto" type="text" inputmode="decimal"></td>
           <td><input id="f-bow" class="dec2" type="text" inputmode="decimal"></td>
           <td><input id="f-cember" class="dec2" type="text" inputmode="decimal"></td>
           <td><input id="f-twist" class="dec2" type="text" inputmode="decimal"></td>
@@ -225,21 +225,33 @@ function renderDimTable(){
   h+='</table>';
   document.getElementById('dim-table-wrap').innerHTML=h;
 }
-function formatDimCell(el){
-  const base=String(el.dataset.base||'');
+/* ===== FORMAT DESIMAL (dipakai kolom dimensi + L.B) ===== */
+/* base = '' untuk L.B (tanpa angka depan) */
+function applyDecimal(el,base){
   let v=String(el.value).trim();
   if(v==='')return;
   if(v.indexOf('.')!==-1){
+    /* MANUAL pakai titik -> rapikan 2 desimal, tidak diubah nilainya */
     let p=v.split('.');let int=p[0].replace(/[^0-9]/g,'');let dec=(p[1]||'').replace(/[^0-9]/g,'').slice(0,2);
     while(dec.length<2)dec=dec+'0';
     el.value=(int===''?'0':int)+'.'+dec;
   }else{
     let d=v.replace(/[^0-9]/g,'');
     if(!d){el.value='';return;}
-    if(base&&d.indexOf(base)===0&&d.length>base.length){d=d.substring(base.length);}
-    if(d.length>2)d=d.slice(-2);
-    while(d.length<2)d='0'+d;
-    el.value=base+'.'+d;
+    if(base){
+      if(d.length<=2){
+        /* OTOMATIS 2 digit -> pakai base */
+        while(d.length<2)d='0'+d;
+        el.value=base+'.'+d;
+      }else{
+        /* 3 digit atau lebih -> sisip titik 2 dari kanan (933 -> 9.33) */
+        el.value=d.slice(0,-2)+'.'+d.slice(-2);
+      }
+    }else{
+      /* L.B tanpa base -> sisip titik 2 dari kanan (5523 -> 55.23) */
+      let int=d.slice(0,-2),dec=d.slice(-2);
+      el.value=(int===''?'0':int)+'.'+dec;
+    }
   }
 }
 function formatDec2(el){
@@ -251,7 +263,8 @@ function formatDec2(el){
 }
 document.addEventListener('focusout',function(e){
   if(!e.target.classList)return;
-  if(e.target.classList.contains('auto-dec')){formatDimCell(e.target);checkFormComplete();}
+  if(e.target.classList.contains('auto-dec')){applyDecimal(e.target,String(e.target.dataset.base||''));checkFormComplete();}
+  else if(e.target.classList.contains('lb-auto')){applyDecimal(e.target,'');checkFormComplete();}
   else if(e.target.classList.contains('dec2')){formatDec2(e.target);checkFormComplete();}
 });
 document.addEventListener('input',function(e){
