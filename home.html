@@ -42,7 +42,7 @@ body{background:#f4f6f9;overflow:hidden}
   <div class="sidebar-head">MENU</div>
   <ul class="sidebar-menu" id="sidebar-menu"></ul>
 </nav>
-<div class="overlay" id="overlay" onclick="toggleSidebar()"></div>
+<div class="overlay" id="overlay" onclick="closeSidebar()"></div>
 
 <iframe id="frame" src="modul-dashboard.html"></iframe>
 
@@ -65,12 +65,17 @@ function buildSidebar(){
   h+='<li><a class="logout" onclick="doLogout()">Logout</a></li>';
   document.getElementById('sidebar-menu').innerHTML=h;
 }
+/* ===== TUTUP SIDEBAR (dipakai di semua event) ===== */
+function closeSidebar(){
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('overlay').classList.remove('show');
+}
 function openMenu(id){
   const m=MENU.find(x=>x.id===id);
   if(!m) return;
   document.getElementById('frame').src=m.src;
   document.querySelectorAll('#sidebar-menu a').forEach(a=>a.classList.toggle('active',a.dataset.id===id));
-  if(window.innerWidth<=768) toggleSidebar();
+  closeSidebar();
 }
 function toggleSidebar(){
   document.getElementById('sidebar').classList.toggle('open');
@@ -79,6 +84,7 @@ function toggleSidebar(){
 function doLogout(){
   if(confirm('Keluar dari aplikasi?')){
     document.getElementById('frame').src='soon.html?m=Sampai Jumpa';
+    closeSidebar();
   }
 }
 buildSidebar();
