@@ -44,10 +44,9 @@ body{background:#f4f6f9;overflow:hidden}
 </nav>
 <div class="overlay" id="overlay" onclick="toggleSidebar()"></div>
 
-<iframe id="frame" src="modul-dimensi.html"></iframe>
+<iframe id="frame" src="modul-dashboard.html"></iframe>
 
 <script>
-/* ===== DAFTAR MENU (tambah menu baru = tambah 1 baris) ===== */
 const MENU=[
   {id:'dashboard', label:'Dashboard',        src:'modul-dashboard.html'},
   {id:'rekap',     label:'Rekap Dimensi',    src:'soon.html?m=Rekap Dimensi'},
@@ -83,7 +82,7 @@ function doLogout(){
   }
 }
 buildSidebar();
-document.querySelector('#sidebar-menu a[data-id="dimensi"]').classList.add('active');
+document.querySelector('#sidebar-menu a[data-id="dashboard"]').classList.add('active');
 </script>
 </body>
 </html>
