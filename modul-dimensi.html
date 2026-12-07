@@ -191,6 +191,8 @@ function dimShow(name){
 }
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
 function fmt2(v){if(v===null||v===undefined||v==='')return '0.00';const n=Number(v);return isNaN(n)?'0.00':n.toFixed(2);}
+/* ===== BARU: 0 tampil "0", ada nilai tampil 2 desimal ===== */
+function fmt0(v){if(v===null||v===undefined||v==='')return '0';const n=Number(v);if(isNaN(n))return '0';return n===0?'0':n.toFixed(2);}
 function zInt(v){return (v===null||v===undefined||v==='')?'0':v;}
 function toast(m,t){
   const el=document.createElement('div');
@@ -225,7 +227,6 @@ function renderDimTable(){
   h+='</table>';
   document.getElementById('dim-table-wrap').innerHTML=h;
 }
-/* ===== FORMAT DESIMAL (kolom dimensi + L.B) ===== */
 function applyDecimal(el,base){
   let v=String(el.value).trim();
   if(v==='')return;
@@ -245,7 +246,6 @@ function applyDecimal(el,base){
     }
   }
 }
-/* ===== BARU: BOW/CEMBER/TWIST/BERAT -> 0 tetap "0", bukan "0.00" ===== */
 function formatDec2(el){
   let v=String(el.value).trim();
   if(v==='')return;
@@ -256,7 +256,6 @@ function formatDec2(el){
   while(dec.length<2)dec=dec+'0';
   el.value=(int===''?'0':int)+'.'+dec;
 }
-/* helper isi form EDIT utk 4 kolom: 0 -> "0", kosong -> "", lain -> 2 desimal */
 function fmt0Input(v){
   if(v===null||v===undefined||v==='')return '';
   const n=Number(v);
@@ -400,9 +399,10 @@ function dimTableHTML(bases,pv){
   for(let row=0;row<3;row++){h+='<tr>'+bases.map((b,c)=>'<td>'+fmt2(pv[c][row])+'</td>').join('')+'</tr>';}
   return h+'</table>';
 }
+/* ===== BARU: BOW/CEMBER/TWIST/BERAT pakai fmt0, L.B tetap fmt2 ===== */
 function extraTableHTML(r){
   return '<table class="data-table" style="margin-top:10px"><tr><th>L.B</th><th>BOW</th><th>CEMBER</th><th>TWIST</th><th>BERAT</th></tr>'+
-    '<tr><td>'+fmt2(r.lb)+'</td><td>'+fmt2(r.bow)+'</td><td>'+fmt2(r.cember)+'</td><td>'+fmt2(r.twist)+'</td><td>'+fmt2(r.berat)+'</td></tr></table>';
+    '<tr><td>'+fmt2(r.lb)+'</td><td>'+fmt0(r.bow)+'</td><td>'+fmt0(r.cember)+'</td><td>'+fmt0(r.twist)+'</td><td>'+fmt0(r.berat)+'</td></tr></table>';
 }
 function renderDetailCard(r){
   const bases=dimBases(r.mesin),pv=posVals(r);
@@ -450,7 +450,6 @@ async function editData(id){
   document.getElementById('f-pjg').value=data.panjang_produk||'';
   const pv=posVals(data);
   pv.forEach((col,c)=>col.forEach((v,row)=>{const el=document.getElementById(DIM_IDS[c][row]);if(el){el.value=(v!==null&&v!==undefined)?Number(v).toFixed(2):'';}}));
-  /* L.B tetap 2 desimal; BOW/CEMBER/TWIST/BERAT pakai fmt0Input (0 -> "0") */
   const elLb=document.getElementById('f-lb');if(elLb){elLb.value=(data.lb!==null&&data.lb!==undefined)?Number(data.lb).toFixed(2):'';}
   ['bow','cember','twist','berat'].forEach(k=>{const el=document.getElementById('f-'+k);if(el){el.value=fmt0Input(data[k]);}});
   dimShow('form');
