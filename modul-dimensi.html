@@ -75,12 +75,12 @@ body{background:#f4f6f9;min-height:100vh;display:flex;flex-direction:column}
 .mesin-card:hover,.mesin-card:active{background:#1155cc;color:#fff}
 .subview{display:none}
 .subview.active{display:block}
-/* ===== SUDUT SCAN TAJAM (luar & dalam) ===== */
+/* ===== MATIKAN BINGKAI BAWAAN LIBRARY ===== */
+#qr-reader [class*="scan-region"],#qr-reader .scan-region,#qr-reader .qr-camera__scan-region{display:none!important}
+/* ===== 1 BINGKAI SAJA (DALAM 250px) + SUDUT TAJAM ===== */
 .scan-box{position:relative;width:100%}
-.scan-ov{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:6}
-.scan-ov.f-out{width:300px;height:300px}
-.scan-ov.f-in{width:250px;height:250px}
-.scan-ov .c{position:absolute;width:30px;height:30px;border:4px solid #fff;filter:drop-shadow(0 0 3px rgba(0,0,0,.8))}
+.scan-ov{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:6;width:250px;height:250px}
+.scan-ov .c{position:absolute;width:50px;height:50px;border:6px solid #fff;filter:drop-shadow(0 0 1px #000) drop-shadow(0 0 2px #000) drop-shadow(0 0 3px #000)}
 .scan-ov .tl{top:0;left:0;border-right:0;border-bottom:0}
 .scan-ov .tr{top:0;right:0;border-left:0;border-bottom:0}
 .scan-ov .bl{bottom:0;left:0;border-right:0;border-top:0}
@@ -169,8 +169,7 @@ body{background:#f4f6f9;min-height:100vh;display:flex;flex-direction:column}
     <h3>Add KPC</h3>
     <div class="scan-box">
       <div id="qr-reader"></div>
-      <div class="scan-ov f-out"><span class="c tl"></span><span class="c tr"></span><span class="c bl"></span><span class="c br"></span></div>
-      <div class="scan-ov f-in"><span class="c tl"></span><span class="c tr"></span><span class="c bl"></span><span class="c br"></span></div>
+      <div class="scan-ov"><span class="c tl"></span><span class="c tr"></span><span class="c bl"></span><span class="c br"></span></div>
     </div>
     <div id="qr-result" style="margin-top:10px;font-weight:bold;color:#1155cc"></div>
   </div>
