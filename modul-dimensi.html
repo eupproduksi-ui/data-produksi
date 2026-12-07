@@ -75,6 +75,16 @@ body{background:#f4f6f9;min-height:100vh;display:flex;flex-direction:column}
 .mesin-card:hover,.mesin-card:active{background:#1155cc;color:#fff}
 .subview{display:none}
 .subview.active{display:block}
+/* ===== SUDUT SCAN TAJAM (luar & dalam) ===== */
+.scan-box{position:relative;width:100%}
+.scan-ov{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:6}
+.scan-ov.f-out{width:300px;height:300px}
+.scan-ov.f-in{width:250px;height:250px}
+.scan-ov .c{position:absolute;width:30px;height:30px;border:4px solid #fff;filter:drop-shadow(0 0 3px rgba(0,0,0,.8))}
+.scan-ov .tl{top:0;left:0;border-right:0;border-bottom:0}
+.scan-ov .tr{top:0;right:0;border-left:0;border-bottom:0}
+.scan-ov .bl{bottom:0;left:0;border-right:0;border-top:0}
+.scan-ov .br{bottom:0;right:0;border-left:0;border-top:0}
 </style>
 </head>
 <body>
@@ -156,8 +166,12 @@ body{background:#f4f6f9;min-height:100vh;display:flex;flex-direction:column}
 <div class="qr-modal" id="qr-modal">
   <div class="qr-modal-content">
     <button class="qr-close" onclick="closeQRScanner()">✕</button>
-    <h3>📷 Scan QR Code</h3>
-    <div id="qr-reader"></div>
+    <h3>Add KPC</h3>
+    <div class="scan-box">
+      <div id="qr-reader"></div>
+      <div class="scan-ov f-out"><span class="c tl"></span><span class="c tr"></span><span class="c bl"></span><span class="c br"></span></div>
+      <div class="scan-ov f-in"><span class="c tl"></span><span class="c tr"></span><span class="c bl"></span><span class="c br"></span></div>
+    </div>
     <div id="qr-result" style="margin-top:10px;font-weight:bold;color:#1155cc"></div>
   </div>
 </div>
@@ -191,7 +205,6 @@ function dimShow(name){
 }
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
 function fmt2(v){if(v===null||v===undefined||v==='')return '0.00';const n=Number(v);return isNaN(n)?'0.00':n.toFixed(2);}
-/* ===== BARU: 0 tampil "0", ada nilai tampil 2 desimal ===== */
 function fmt0(v){if(v===null||v===undefined||v==='')return '0';const n=Number(v);if(isNaN(n))return '0';return n===0?'0':n.toFixed(2);}
 function zInt(v){return (v===null||v===undefined||v==='')?'0':v;}
 function toast(m,t){
@@ -344,8 +357,8 @@ function openQRScanner(){
   if(html5QrCode){try{html5QrCode.clear();}catch(e){}html5QrCode=null;}
   setTimeout(()=>{
     html5QrCode=new Html5Qrcode("qr-reader");
-    html5QrCode.start({facingMode:"environment"},{fps:10,qrbox:{width:250,height:250}},
-      (txt)=>{document.getElementById('f-kpc').value=txt;document.getElementById('qr-result').textContent='✅ Terdeteksi: '+txt;setTimeout(()=>{closeQRScanner();checkFormComplete();},600);},()=>{}
+    html5QrCode.start({facingMode:"environment"},{fps:20,qrbox:{width:250,height:250},delayBetweenScanSuccess:100},
+      (txt)=>{document.getElementById('f-kpc').value=txt;document.getElementById('qr-result').textContent='✅ Terdeteksi: '+txt;setTimeout(()=>{closeQRScanner();checkFormComplete();},250);},()=>{}
     ).then(()=>{isScanning=true;}).catch(err=>{document.getElementById('qr-result').textContent='❌ Kamera gagal: '+err;});
   },350);
 }
@@ -399,7 +412,6 @@ function dimTableHTML(bases,pv){
   for(let row=0;row<3;row++){h+='<tr>'+bases.map((b,c)=>'<td>'+fmt2(pv[c][row])+'</td>').join('')+'</tr>';}
   return h+'</table>';
 }
-/* ===== BARU: BOW/CEMBER/TWIST/BERAT pakai fmt0, L.B tetap fmt2 ===== */
 function extraTableHTML(r){
   return '<table class="data-table" style="margin-top:10px"><tr><th>L.B</th><th>BOW</th><th>CEMBER</th><th>TWIST</th><th>BERAT</th></tr>'+
     '<tr><td>'+fmt2(r.lb)+'</td><td>'+fmt0(r.bow)+'</td><td>'+fmt0(r.cember)+'</td><td>'+fmt0(r.twist)+'</td><td>'+fmt0(r.berat)+'</td></tr></table>';
