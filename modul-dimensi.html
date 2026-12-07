@@ -77,10 +77,10 @@ body{background:#f4f6f9;min-height:100vh;display:flex;flex-direction:column}
 .subview.active{display:block}
 /* ===== MATIKAN BINGKAI BAWAAN LIBRARY ===== */
 #qr-reader [class*="scan-region"],#qr-reader .scan-region,#qr-reader .qr-camera__scan-region{display:none!important}
-/* ===== 1 BINGKAI SAJA (DALAM 250px) + SUDUT TAJAM ===== */
+/* ===== 1 BINGKAI SAJA (250px) + SUDUT TAJAM RUNCING ===== */
 .scan-box{position:relative;width:100%}
 .scan-ov{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:6;width:250px;height:250px}
-.scan-ov .c{position:absolute;width:50px;height:50px;border:6px solid #fff;filter:drop-shadow(0 0 1px #000) drop-shadow(0 0 2px #000) drop-shadow(0 0 3px #000)}
+.scan-ov .c{position:absolute;width:50px;height:50px;border:6px solid #fff;border-radius:0;filter:drop-shadow(1px 0 0 #000) drop-shadow(-1px 0 0 #000) drop-shadow(0 1px 0 #000) drop-shadow(0 -1px 0 #000)}
 .scan-ov .tl{top:0;left:0;border-right:0;border-bottom:0}
 .scan-ov .tr{top:0;right:0;border-left:0;border-bottom:0}
 .scan-ov .bl{bottom:0;left:0;border-right:0;border-top:0}
