@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rekap Dimensi</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
+html{height:100%}
+body{background:#f4f6f9;min-height:100vh;display:flex;flex-direction:column}
+.main{padding:20px;padding-bottom:90px;flex:1 0 auto}
+.card{background:#fff;padding:20px;border-radius:8px;box-shadow:0 2px 4px rgba(0,0,0,.05);margin-bottom:20px}
+.card h2{color:#1155cc;font-size:18px;margin-bottom:15px;padding-bottom:10px;border-bottom:2px solid #1155cc}
+.data-header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:15px}
+.btn-outline{background:#fff;color:#1155cc;border:1px solid #1155cc;padding:8px 14px;border-radius:6px;cursor:pointer;font-weight:bold;font-size:13px}
+.btn-outline:hover{background:#e8f0fe}
+.back-btn{background:#fff;border:1px solid #1155cc;color:#1155cc;border-radius:6px;width:36px;height:36px;cursor:pointer;font-size:18px}
+.mesin-list{display:flex;flex-direction:column;gap:12px}
+.mesin-card{background:#f7f9fc;border:none;border-radius:8px;padding:18px 20px;text-align:left;cursor:pointer;font-weight:bold;color:#1155cc;font-size:16px;transition:all .15s;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.mesin-card:hover,.mesin-card:active{background:#1155cc;color:#fff}
+.table-wrap{overflow-x:auto;border:1px solid #e3e7ee;border-radius:6px}
+table{border-collapse:collapse;white-space:nowrap}
+th,td{padding:9px 12px;border:1px solid #e3e7ee;text-align:center;font-size:13px;font-weight:bold}
+th{background:#1155cc;color:#fff;position:sticky;top:0}
+td{color:#112233}
+tr:nth-child(even) td{background:#f7f9fc}
+.subview{display:none}
+.subview.active{display:block}
+.status{padding:10px 14px;border-radius:6px;margin:10px 0;font-size:13px;font-weight:bold}
+.status.ok{background:#e8f5e9;color:#1b7e43;border:1px solid #1b7e43}
+.status.err{background:#fdecea;color:#b00020;border:1px solid #b00020}
+.empty-state{text-align:center;padding:50px;color:#888}
+.empty-state h3{font-size:20px;margin-bottom:10px;color:#1155cc}
+.footer{text-align:center;padding:20px;color:#666;font-size:12px;font-weight:bold;letter-spacing:1px;margin-top:auto;position:static}
+.info-bar{display:flex;gap:20px;flex-wrap:wrap;margin-bottom:12px;font-size:13px;font-weight:bold;color:#112233}
+</style>
+</head>
+<body>
+<main class="main">
+  <!-- PILIH MESIN -->
+  <div class="subview" id="rk-mesin">
+    <div class="card">
+      <div class="data-header"><div style="display:flex;align-items:center;gap:10px"><h2>PILIH MESIN</h2></div></div>
+    </div>
+    <div class="mesin-list" id="mesin-grid"></div>
+  </div>
+
+  <!-- REKAP DATA -->
+  <div class="subview" id="rk-list">
+    <div class="card">
+      <div class="data-header">
+        <div style="display:flex;align-items:center;gap:10px">
+          <button class="back-btn" onclick="rkShow('mesin')">◀</button>
+          <h2 id="rk-title">📐 REKAP DIMENSI</h2>
+        </div>
+        <button class="btn-outline" onclick="loadRekap()">🔄 REFRESH</button>
+      </div>
+      <div class="info-bar" id="rk-info"></div>
+      <div id="rk-table"></div>
+    </div>
+  </div>
+</main>
+<footer class="footer">EUP GUDANG TAIPA</footer>
+
+<script>
+const SUPABASE_URL='https://ijefhnwfpkzmqskkqjhr.supabase.co';
+const SUPABASE_KEY='sb_publishable_cmk5cFjdhUZiBaE8kZFvxg_aFRGCr2s';
+const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const MESIN_LIST=['RENGG 031-F','RENGG 033-F','TRUSS-038-F','TRUSS-039-F','TRUSS-043-F'];
+function isRengg(m){return String(m||'').toUpperCase().indexOf('RENGG')===0;}
+function dimBases(m){return isRengg(m)?[32,24,10,10,3,3]:[74,35,32,8,8];}
+/* prefix kolom DB per posisi (urutan sama dgn input dimensi) */
+const DB_PREFIX=['dim_32_','dim_24_','dim_10a_','dim_10b_','dim_3a_','dim_3b_'];
+let CURRENT_MESIN='';
+
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function fmt2(v){if(v===null||v===undefined||v==='')return '0.00';const n=Number(v);return isNaN(n)?'0.00':n.toFixed(2);}
+function fmtTgl(s){if(!s)return '-';const m=s.match(/^(\d{4})-(\d{2})-(\d{2})/);if(m)return m[3]+'/'+m[2]+'/'+m[1];return s;}
+function toast(m,t){
+  const el=document.createElement('div');
+  el.className='status '+(t||'ok');el.textContent=m;
+  el.style.cssText='position:fixed;top:20px;left:50%;transform:translateX(-50%);z-index:2000;box-shadow:0 4px 12px rgba(0,0,0,.2)';
+  document.body.appendChild(el);setTimeout(()=>el.remove(),2500);
+}
+function rkShow(name){
+  ['mesin','list'].forEach(v=>document.getElementById('rk-'+v).classList.toggle('active',v===name));
+  window.scrollTo(0,0);
+}
+function renderMesinGrid(){
+  document.getElementById('mesin-grid').innerHTML=MESIN_LIST.map(m=>'<div class="mesin-card" onclick="pilihMesin(\''+m+'\')">'+m+'</div>').join('');
+}
+function pilihMesin(m){
+  CURRENT_MESIN=m;
+  document.getElementById('rk-title').textContent='📐 REKAP DIMENSI '+m;
+  rkShow('list');loadRekap();
+}
+
+async function loadRekap(){
+  const box=document.getElementById('rk-table');
+  box.innerHTML='<div class="empty-state">Memuat...</div>';
+  const {data,error}=await sb.from('dimensi').select('*').eq('mesin',CURRENT_MESIN);
+  if(error){box.innerHTML='<div class="status err">'+error.message+'</div>';return;}
+  const arr=(data||[]).sort((a,b)=>String(a.tanggal).localeCompare(String(b.tanggal))||Number(a.nor)-Number(b.nor));
+  if(!arr.length){box.innerHTML='<div class="empty-state"><h3>Belum ada data</h3><p>Tidak ada data dimensi untuk '+esc(CURRENT_MESIN)+'</p></div>';document.getElementById('rk-info').innerHTML='';return;}
+
+  /* info ringkas */
+  const tglSet={};arr.forEach(r=>tglSet[r.tanggal]=1);
+  document.getElementById('rk-info').innerHTML='<span>📅 Total: <b>'+arr.length+'</b> data</span><span>🗓️ Tanggal: <b>'+Object.keys(tglSet).length+'</b></span>';
+
+  const bases=dimBases(CURRENT_MESIN);
+  /* header: kolom tetap + (basis x 3 baris) + ekstra */
+  let head='<tr><th>NO</th><th>TANGGAL</th><th>OPERATOR</th><th>MESIN</th><th>NAMA PRODUK</th><th>KPC</th><th>PANJANG</th>';
+  for(let row=1;row<=3;row++){bases.forEach(b=>head+='<th>'+b+' ± 1</th>');}
+  head+='<th>LEBAR BAWAH</th><th>BOW</th><th>CEMBER</th><th>TWIST</th><th>BERAT</th></tr>';
+
+  let body='';
+  arr.forEach(r=>{
+    body+='<tr><td>'+esc(r.nor)+'</td><td>'+fmtTgl(r.tanggal)+'</td><td>'+esc(r.operator)+'</td><td>'+esc(r.mesin)+'</td><td>'+esc(r.nama_produk)+'</td><td>'+esc(r.kpc_produk)+'</td><td>'+esc(r.panjang_produk||'-')+'</td>';
+    for(let row=1;row<=3;row++){
+      bases.forEach((b,c)=>{body+='<td>'+fmt2(r[DB_PREFIX[c]+row])+'</td>';});
+    }
+    body+='<td>'+fmt2(r.lb)+'</td><td>'+fmt2(r.bow)+'</td><td>'+fmt2(r.cember)+'</td><td>'+fmt2(r.twist)+'</td><td>'+fmt2(r.berat)+'</td></tr>';
+  });
+
+  box.innerHTML='<div class="table-wrap"><table>'+head+body+'</table></div>';
+  toast('✅ Rekap dimuat ('+arr.length+' data)','ok');
+}
+
+renderMesinGrid();
+rkShow('mesin');
+</script>
+</body>
+</html>
