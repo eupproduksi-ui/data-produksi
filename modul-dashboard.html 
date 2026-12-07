@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
+html{height:100%}
+body{background:#f4f6f9;min-height:100vh;display:flex;flex-direction:column}
+.main{padding:20px;padding-bottom:90px;flex:1 0 auto}
+.card{background:#fff;padding:20px;border-radius:8px;box-shadow:0 2px 4px rgba(0,0,0,.05);margin-bottom:20px}
+.card h2{color:#1155cc;font-size:18px;margin-bottom:15px;padding-bottom:10px;border-bottom:2px solid #1155cc}
+.greet{background:#1155cc;color:#fff;padding:20px;border-radius:8px;margin-bottom:20px}
+.greet h1{font-size:22px;margin-bottom:6px}
+.greet p{font-size:14px;opacity:.9}
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:15px;margin-bottom:20px}
+.stat-card{background:#fff;padding:18px;border-radius:8px;box-shadow:0 2px 4px rgba(0,0,0,.05);border-left:4px solid #1155cc}
+.stat-card h3{color:#666;font-size:11px;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px}
+.stat-card .value{color:#1155cc;font-size:30px;font-weight:bold}
+.chart-box{position:relative;height:300px}
+table{width:100%;border-collapse:collapse;margin-top:10px}
+th,td{padding:10px;border:1px solid #e3e7ee;text-align:center;font-size:13px;font-weight:bold}
+th{background:#eef2f8;color:#112233}
+.data-header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:15px}
+.btn-outline{background:#fff;color:#1155cc;border:1px solid #1155cc;padding:8px 14px;border-radius:6px;cursor:pointer;font-weight:bold;font-size:13px}
+.btn-outline:hover{background:#e8f0fe}
+.status{padding:10px 14px;border-radius:6px;margin:10px 0;font-size:13px;font-weight:bold}
+.status.ok{background:#e8f5e9;color:#1b7e43;border:1px solid #1b7e43}
+.status.err{background:#fdecea;color:#b00020;border:1px solid #b00020}
+.empty-state{text-align:center;padding:40px;color:#888}
+.footer{text-align:center;padding:20px;color:#666;font-size:12px;font-weight:bold;letter-spacing:1px;margin-top:auto;position:static}
+</style>
+</head>
+<body>
+<main class="main">
+  <div class="greet">
+    <h1>👋 Selamat Datang, DEDI</h1>
+    <p id="greet-sub">EUP GUDANG TAIPA - Sistem Manajemen Produksi</p>
+  </div>
+
+  <div class="stats-grid">
+    <div class="stat-card"><h3>Total Data Dimensi</h3><div class="value" id="s-total">-</div></div>
+    <div class="stat-card"><h3>Data Hari Ini</h3><div class="value" id="s-today">-</div></div>
+    <div class="stat-card"><h3>Total Mesin</h3><div class="value" id="s-mesin">-</div></div>
+    <div class="stat-card"><h3>Total Produk</h3><div class="value" id="s-produk">-</div></div>
+  </div>
+
+  <div class="card">
+    <div class="data-header">
+      <h2>📊 DATA PER MESIN</h2>
+      <button class="btn-outline" onclick="loadAll()">🔄 REFRESH</button>
+    </div>
+    <div class="chart-box"><canvas id="chart-mesin"></canvas></div>
+  </div>
+
+  <div class="card">
+    <h2>🕒 DATA DIMENSI TERBARU</h2>
+    <div id="recent-table"></div>
+  </div>
+</main>
+<footer class="footer">EUP GUDANG TAIPA</footer>
+
+<script>
+const SUPABASE_URL='https://ijefhnwfpkzmqskkqjhr.supabase.co';
+const SUPABASE_KEY='sb_publishable_cmk5cFjdhUZiBaE8kZFvxg_aFRGCr2s';
+const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const MESIN_LIST=['RENGG 031-F','RENGG 033-F','TRUSS-038-F','TRUSS-039-F','TRUSS-043-F'];
+let chartMesin=null;
+
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function todayISO(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function fmtTglShort(s){if(!s)return '-';const m=s.match(/^(\d{4})-(\d{2})-(\d{2})/);if(m)return m[3]+'/'+m[2]+'/'+m[1].slice(2);return s;}
+function toast(m,t){
+  const el=document.createElement('div');
+  el.className='status '+(t||'ok');el.textContent=m;
+  el.style.cssText='position:fixed;top:20px;left:50%;transform:translateX(-50%);z-index:2000;box-shadow:0 4px 12px rgba(0,0,0,.2)';
+  document.body.appendChild(el);setTimeout(()=>el.remove(),2500);
+}
+
+function renderChart(perMesin){
+  const labels=MESIN_LIST;
+  const values=labels.map(m=>perMesin[m]||0);
+  const ctx=document.getElementById('chart-mesin');
+  if(chartMesin) chartMesin.destroy();
+  chartMesin=new Chart(ctx,{
+    type:'bar',
+    data:{labels:labels,datasets:[{label:'Jumlah Data',data:values,
+      backgroundColor:['#1155cc','#1565c0','#1976d2','#1e88e5','#2196f3'],
+      borderRadius:6,barThickness:42}]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{backgroundColor:'#1155cc',padding:10,cornerRadius:6}},
+      scales:{
+        y:{beginAtZero:true,grid:{color:'#eef2f8'},ticks:{color:'#666',font:{weight:'bold'}}},
+        x:{grid:{display:false},ticks:{color:'#112233',font:{weight:'bold',size:11}}}
+      }}
+  });
+}
+
+async function loadAll(){
+  document.getElementById('s-total').textContent='-';
+  document.getElementById('s-today').textContent='-';
+  document.getElementById('s-mesin').textContent=MESIN_LIST.length;
+  const today=todayISO();
+  const {data,error}=await sb.from('dimensi').select('mesin,tanggal,nor,nama_produk,kpc_produk').order('tanggal',{ascending:false}).order('nor',{ascending:false});
+  if(error){toast('❌ '+error.message,'err');return;}
+  const arr=data||[];
+  document.getElementById('s-total').textContent=arr.length;
+  document.getElementById('s-today').textContent=arr.filter(r=>r.tanggal===today).length;
+
+  const perMesin={};
+  MESIN_LIST.forEach(m=>perMesin[m]=0);
+  arr.forEach(r=>{if(perMesin[r.mesin]!==undefined)perMesin[r.mesin]++;});
+  renderChart(perMesin);
+
+  const {count:pc}=await sb.from('produk').select('*',{count:'exact',head:true});
+  document.getElementById('s-produk').textContent=pc||0;
+
+  const rec=arr.slice(0,8);
+  if(!rec.length){document.getElementById('recent-table').innerHTML='<div class="empty-state">Belum ada data dimensi.</div>';return;}
+  let h='<table><tr><th>NO</th><th>Tanggal</th><th>Mesin</th><th>Produk</th><th>KPC</th></tr>';
+  rec.forEach(r=>{h+='<tr><td>'+esc(r.nor)+'</td><td>'+fmtTglShort(r.tanggal)+'</td><td>'+esc(r.mesin)+'</td><td>'+esc(r.nama_produk)+'</td><td>'+esc(r.kpc_produk)+'</td></tr>';});
+  h+='</table>';
+  document.getElementById('recent-table').innerHTML=h;
+  toast('✅ Dashboard dimuat','ok');
+}
+loadAll();
+</script>
+</body>
+</html>
