@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EUP GUDANG TAIPA</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
+html,body{height:100%}
+body{background:#f4f6f9;overflow:hidden}
+.header{background:#1155cc;color:#fff;padding:0 20px;height:60px;display:flex;align-items:center;justify-content:space-between;position:fixed;top:0;left:0;right:0;z-index:1000;box-shadow:0 2px 8px rgba(0,0,0,.1)}
+.header-left{display:flex;align-items:center;gap:15px}
+.menu-toggle{background:none;border:none;color:#fff;font-size:24px;cursor:pointer}
+.header-title{font-size:18px;font-weight:bold;letter-spacing:1px}
+.user-badge{background:#0d3f92;padding:6px 15px;border-radius:20px;font-size:14px;font-weight:bold}
+.sidebar{position:fixed;left:-260px;top:60px;bottom:0;width:260px;background:#fff;box-shadow:2px 0 8px rgba(0,0,0,.1);transition:left .3s;z-index:999;overflow-y:auto}
+.sidebar.open{left:0}
+.sidebar-head{background:#1155cc;color:#fff;padding:14px 20px;font-weight:bold;letter-spacing:2px}
+.sidebar-menu{list-style:none;padding:0}
+.sidebar-menu li{border-bottom:1px solid #f0f0f0}
+.sidebar-menu a{display:block;padding:16px 20px;color:#333;text-decoration:none;font-weight:bold;font-size:15px;cursor:pointer}
+.sidebar-menu a:hover{background:#f5f5f5;color:#1155cc}
+.sidebar-menu a.active{background:#e8f0fe;color:#1155cc;border-left:4px solid #1155cc}
+.sidebar-menu a.logout{color:#d32f2f}
+.sidebar-menu a.logout:hover{background:#ffebee}
+.overlay{display:none;position:fixed;top:60px;left:0;right:0;bottom:0;background:rgba(0,0,0,.5);z-index:998}
+.overlay.show{display:block}
+#frame{position:fixed;top:60px;left:0;width:100%;height:calc(100% - 60px);border:none;background:#f4f6f9}
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="header-left">
+    <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+    <div class="header-title">EUP GUDANG TAIPA</div>
+  </div>
+  <div class="user-badge">👤 DEDI</div>
+</header>
+
+<nav class="sidebar" id="sidebar">
+  <div class="sidebar-head">MENU</div>
+  <ul class="sidebar-menu" id="sidebar-menu"></ul>
+</nav>
+<div class="overlay" id="overlay" onclick="toggleSidebar()"></div>
+
+<iframe id="frame" src="modul-dimensi.html"></iframe>
+
+<script>
+/* ===== DAFTAR MENU (tambah menu baru = tambah 1 baris) ===== */
+const MENU=[
+  {id:'dashboard', label:'Dashboard',        src:'soon.html?m=Dashboard'},
+  {id:'rekap',     label:'Rekap Dimensi',    src:'soon.html?m=Rekap Dimensi'},
+  {id:'buku',      label:'Buku Produksi',    src:'soon.html?m=Buku Produksi'},
+  {id:'dimensi',   label:'Data Dimensi',     src:'modul-dimensi.html'},
+  {id:'sticker',   label:'Sticker Paking',   src:'soon.html?m=Sticker Paking'},
+  {id:'log',       label:'Log Mesin',        src:'soon.html?m=Log Mesin'},
+  {id:'setting',   label:'Setting Mesin',    src:'soon.html?m=Setting Mesin'},
+  {id:'rusak',     label:'Kerusakan Mesin',  src:'soon.html?m=Kerusakan Mesin'},
+  {id:'perbaiki',  label:'Perbaikan Mesin',  src:'soon.html?m=Perbaikan Mesin'},
+  {id:'servis',    label:'Servis Berkala',   src:'soon.html?m=Servis Berkala'}
+];
+
+function buildSidebar(){
+  let h=MENU.map(m=>'<li><a data-id="'+m.id+'" onclick="openMenu(\''+m.id+'\')">'+m.label+'</a></li>').join('');
+  h+='<li><a class="logout" onclick="doLogout()">Logout</a></li>';
+  document.getElementById('sidebar-menu').innerHTML=h;
+}
+function openMenu(id){
+  const m=MENU.find(x=>x.id===id);
+  if(!m) return;
+  document.getElementById('frame').src=m.src;
+  document.querySelectorAll('#sidebar-menu a').forEach(a=>a.classList.toggle('active',a.dataset.id===id));
+  if(window.innerWidth<=768) toggleSidebar();
+}
+function toggleSidebar(){
+  document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('overlay').classList.toggle('show');
+}
+function doLogout(){
+  if(confirm('Keluar dari aplikasi?')){
+    document.getElementById('frame').src='soon.html?m=Sampai Jumpa';
+  }
+}
+buildSidebar();
+document.querySelector('#sidebar-menu a[data-id="dimensi"]').classList.add('active');
+</script>
+</body>
+</html>
