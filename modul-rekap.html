@@ -76,6 +76,14 @@ let CURRENT_MESIN='';
 
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
 function fmt2(v){if(v===null||v===undefined||v==='')return '0.00';const n=Number(v);return isNaN(n)?'0.00':n.toFixed(2);}
+/* ===== BARU: 0 atau kosong tampil "0", ada nilai tampil 2 desimal (BOW/CEMBER/TWIST/BERAT) ===== */
+function fmt0(v){
+  if(v===null||v===undefined||v==='')return '0';
+  const n=Number(v);
+  if(isNaN(n))return '0';
+  if(n===0)return '0';
+  return n.toFixed(2);
+}
 function fmtTgl(s){if(!s)return '-';const m=s.match(/^(\d{4})-(\d{2})-(\d{2})/);if(m)return m[3]+'/'+m[2]+'/'+m[1];return s;}
 function toast(m,t){
   const el=document.createElement('div');
@@ -120,7 +128,8 @@ async function loadRekap(){
     for(let row=1;row<=3;row++){
       bases.forEach((b,c)=>{body+='<td>'+fmt2(r[DB_PREFIX[c]+row])+'</td>';});
     }
-    body+='<td>'+fmt2(r.lb)+'</td><td>'+fmt2(r.bow)+'</td><td>'+fmt2(r.cember)+'</td><td>'+fmt2(r.twist)+'</td><td>'+fmt2(r.berat)+'</td></tr>';
+    /* L.B tetap fmt2; BOW/CEMBER/TWIST/BERAT pakai fmt0 */
+    body+='<td>'+fmt2(r.lb)+'</td><td>'+fmt0(r.bow)+'</td><td>'+fmt0(r.cember)+'</td><td>'+fmt0(r.twist)+'</td><td>'+fmt0(r.berat)+'</td></tr>';
   });
 
   box.innerHTML='<div class="table-wrap"><table>'+head+body+'</table></div>';
