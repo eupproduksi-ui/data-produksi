@@ -117,7 +117,7 @@ const SUPABASE_KEY='sb_publishable_cmk5cFjdhUZiBaE8kZFvxg_aFRGCr2s';
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const TABEL='setting_mesin';
 const LIST_MSIN=['RENGG 031-F','RENGG 033-F','TRUSS-038-F','TRUSS-039-F','TRUSS-043-F'];
-const LIST_TEK=['DEDI','ANTO','BUDI','RUDI','JOKO'];
+const LIST_TEK=['WINGGLI','DEDI','RISNO','HENDRIK','DIKI'];
 const USER_NAMA='DEDI';
 const NAMA_HARI=['MINGGU','SENIN','SELASA','RABU','KAMIS','JUMAT','SABTU'];
 
@@ -163,7 +163,11 @@ async function refreshNo(){
   if(STM_EDIT_ID)return;
   var f=document.querySelector("#view-form form");
   if(!f.mesin.value||!f.tanggal.value){f.no.value="";return}
-  var r=await sb.from(TABEL).select('"NO"').eq('MESIN',f.mesin.value).eq('TANGGAL',f.tanggal.value);
+  var t=f.tanggal.value, ym=t.slice(0,7);
+  var p=ym.split('-'), y=+p[0], m=+p[1];
+  var lastDay=new Date(y, m, 0).getDate();
+  var awal=ym+'-01', akhir=ym+'-'+String(lastDay).padStart(2,'0');
+  var r=await sb.from(TABEL).select('"NO"').eq('MESIN',f.mesin.value).gte('TANGGAL',awal).lte('TANGGAL',akhir);
   var mx=0;(r.data||[]).forEach(function(x){var n=Number(x.NO)||0;if(n>mx)mx=n});
   f.no.value=mx+1;
 }
@@ -200,7 +204,7 @@ function stmCard(r){
 async function loadData(){
   var area=document.getElementById("table-area");
   area.innerHTML='<div class="empty-state">Memuat...</div>';
-  var r=await sb.from(TABEL).select('*').order('TANGGAL',{ascending:false}).order('NO',{ascending:true});
+  var r=await sb.from(TABEL).select('*').order('TANGGAL',{ascending:true}).order('NO',{ascending:true});
   if(r.error){area.innerHTML='<div class="err-msg">GAGAL MUAT: '+esc(r.error.message)+'</div>';return}
   var rows=r.data||[];
   STM_ROWS=rows;
