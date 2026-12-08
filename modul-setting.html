@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Setting Mesin</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Arial',Helvetica,sans-serif!important;font-size:14px!important;font-weight:bold!important}
+body{background:#f4f6f9;min-height:100vh}
+.stm-container{padding:16px}
+.hd{text-align:center;color:#1155cc;font-size:18px;padding:14px;border-bottom:2px solid #1155cc;margin-bottom:16px}
+.stm-crumb{display:flex;align-items:center;gap:12px;margin-bottom:14px;position:sticky;top:60px;z-index:30;background:#f4f6f9;padding-bottom:12px;width:100%}
+.stm-crumb button{background:#fff;border:1px solid #dfe4ec;border-radius:8px;padding:8px 14px;color:#1155cc;cursor:pointer}
+.stm-crumb span{color:#1155cc;letter-spacing:1px;text-transform:uppercase}
+.stm-card{background:#fff;border:1px solid #e3e7ee;border-radius:8px;padding:14px;margin-bottom:14px;width:100%}
+.stm-card h3{color:#1155cc;border-bottom:2px solid #1155cc;padding-bottom:10px;margin-bottom:16px}
+.stm-frow{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+.stm-frow label{width:150px;font-weight:bold;color:#222;letter-spacing:1px}
+.stm-frow input,.stm-frow select,.stm-frow textarea{flex:1;padding:12px;border:1px solid #cfd6e0;border-radius:6px;background:#fff;color:#112233;font-weight:bold}
+.stm-frow input[readonly]{background:#eceff3;color:#555}
+.stm-frow textarea{min-height:70px;resize:vertical;line-height:1.4}
+.stm-primary{background:#1155cc;color:#fff;border:none;border-radius:6px;padding:12px 22px;font-weight:bold;letter-spacing:1px;cursor:pointer}
+.stm-outline{background:#fff;color:#1155cc;border:1px solid #1155cc;border-radius:6px;padding:12px 20px;font-weight:bold;cursor:pointer}
+.stm-form-foot{display:flex;justify-content:space-between;align-items:center;background:#e5e9f0;padding:12px;border-radius:8px;margin-top:10px;gap:10px}
+.stm-fab{position:fixed!important;right:24px!important;bottom:24px!important;width:58px!important;height:58px!important;border-radius:50%!important;background:#1155cc!important;color:#fff!important;border:none!important;box-shadow:0 4px 14px rgba(0,0,0,.35)!important;z-index:9999!important;cursor:pointer!important;display:flex!important;align-items:center!important;justify-content:center!important;font-size:32px!important;padding:0!important}
+.stm-fab:active{background:#0d3f92!important;transform:scale(.95)!important}
+.stm-fab.is-hidden{display:none!important}
+.stm-rec{background:#fff;border:1px solid #e3e7ee;border-radius:8px;margin-bottom:12px;overflow:hidden}
+.stm-rec-hd{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:#f7f9fc;border-bottom:1px solid #e3e7ee}
+.stm-rec-left{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.stm-act{display:inline-flex;gap:6px;align-items:center}
+.stm-ico{background:#fff;border:1px solid #dfe4ec;border-radius:8px;width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.stm-ico:active{background:#eef2f8}
+.stm-rec-no{background:#1155cc;color:#fff;border-radius:6px;padding:4px 10px;letter-spacing:1px;font-size:12px;white-space:nowrap}
+.stm-rec-tgl{color:#666;font-size:12px;white-space:nowrap}
+.stm-rec-row{display:flex;align-items:flex-start;gap:12px;padding:9px 12px;border-bottom:1px solid #f0f2f6}
+.stm-rec-row:last-child{border-bottom:none}
+.stm-rec-lbl{flex:0 0 130px;color:#666;letter-spacing:.5px;text-transform:uppercase;font-size:12px;padding-top:2px}
+.stm-rec-val{flex:1;color:#112233;word-break:break-word}
+.badge{display:inline-block;padding:3px 8px;border-radius:4px;font-size:11px}
+.st-Pending{background:#fff3cd;color:#8a6d00}
+.st-Approved{background:#e8f5e9;color:#1b7e43}
+.err-msg{color:red;text-align:center;padding:20px;font-weight:bold;background:#fee;border-radius:8px}
+.stm-modal{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:200;display:flex;align-items:center;justify-content:center;padding:16px}
+.stm-modal.hidden{display:none}
+.stm-modal-box{background:#fff;border-radius:10px;width:420px;max-width:100%;overflow:hidden}
+.stm-modal-hd{padding:14px 16px;background:#d32f2f;color:#fff;letter-spacing:1px}
+.stm-modal-bd{padding:16px;color:#222;line-height:1.5;font-weight:normal!important}
+.stm-modal-bd b{font-weight:bold!important}
+.stm-modal-ft{display:flex;justify-content:flex-end;gap:10px;padding:12px 16px;background:#f4f6f9;border-top:1px solid #e3e7ee}
+.stm-danger{background:#d32f2f;color:#fff;border:none;border-radius:6px;padding:10px 18px;letter-spacing:1px;cursor:pointer;font-weight:bold}
+.stm-danger:disabled{opacity:.6;cursor:wait}
+.stm-toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:120;padding:12px 20px;border-radius:8px;font-weight:bold;letter-spacing:.5px;box-shadow:0 6px 18px rgba(0,0,0,.18);max-width:92%;text-align:center}
+.stm-toast.hidden{display:none}
+.stm-toast-ok{background:#e8f5e9;color:#1b7e43;border:1px solid #1b7e43}
+.stm-toast-err{background:#fdecea;color:#b00020;border:1px solid #b00020}
+.empty-state{text-align:center;padding:40px;color:#888}
+@media(max-width:700px){
+.stm-frow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin-bottom:12px}
+.stm-frow>label{flex:0 0 100%;width:auto;min-width:0;white-space:normal;margin:0}
+.stm-frow>input,.stm-frow>select,.stm-frow>textarea{flex:1 1 auto;min-width:0;width:auto}
+.stm-primary,.stm-outline{padding:12px 14px}
+.stm-rec-lbl{flex:0 0 110px}
+.stm-ico{width:30px;height:30px}
+}
+</style>
+</head>
+<body>
+<div id="stm-toast" class="stm-toast hidden"></div>
+<div class="stm-container">
+
+<div id="view-main">
+  <div class="card"><div class="hd">SETTING MESIN</div></div>
+  <div id="main-msg"></div>
+  <div id="table-area"></div>
+</div>
+
+<div id="view-form" style="display:none">
+  <div class="stm-card stm-crumb">
+    <button onclick="backToMain()">&#9664;</button>
+    <span id="stm-crumb-t">INPUT DATA SETTING MESIN</span>
+  </div>
+  <div class="stm-card">
+    <h3 id="stm-h3">INPUT DATA SETTING MESIN</h3>
+    <form onsubmit="event.preventDefault(); simpan();">
+      <div class="stm-frow"><label>NO</label><input name="no" readonly value=""></div>
+      <div class="stm-frow"><label>TANGGAL</label><input name="tanggal" type="date" required onchange="refreshNo()"></div>
+      <div class="stm-frow"><label>OPERATOR</label><input readonly id="opfld"></div>
+      <div class="stm-frow"><label>MESIN</label><select name="mesin" id="msfld" required onchange="refreshNo()"><option value="">-- Pilih --</option></select></div>
+      <div class="stm-frow"><label>PENGECEKAN</label><textarea name="pengecekan" required></textarea></div>
+      <div class="stm-frow"><label>TINDAKAN</label><textarea name="tindakan"></textarea></div>
+      <div class="stm-frow"><label>TEKNISI</label><select name="teknisi" id="tkfld" required><option value="">-- Pilih --</option></select></div>
+      <div class="stm-form-foot">
+        <button type="submit" class="stm-primary" id="sbm">SIMPAN</button>
+        <button type="button" class="stm-outline" onclick="backToMain()">BATAL</button>
+      </div>
+    </form>
+  </div>
+</div>
+</div>
+
+<button class="stm-fab" id="fab" onclick="openForm()" title="Input Data Setting Mesin">+</button>
+
+<div id="stm-del-modal" class="stm-modal hidden">
+  <div class="stm-modal-box">
+    <div class="stm-modal-hd">KONFIRMASI HAPUS</div>
+    <div class="stm-modal-bd" id="stm-del-txt"></div>
+    <div class="stm-modal-ft">
+      <button class="stm-outline" onclick="stmCloseHapus()">BATAL</button>
+      <button class="stm-danger" id="stm-del-ok" onclick="stmDoHapus()">HAPUS</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const SUPABASE_URL='https://ijefhnwfpkzmqskkqjhr.supabase.co';
+const SUPABASE_KEY='sb_publishable_cmk5cFjdhUZiBaE8kZFvxg_aFRGCr2s';
+const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const TABEL='setting_mesin';
+const LIST_MSIN=['RENGG 031-F','RENGG 033-F','TRUSS-038-F','TRUSS-039-F','TRUSS-043-F'];
+const LIST_TEK=['DEDI','ANTO','BUDI','RUDI','JOKO'];
+const USER_NAMA='DEDI';
+
+var STM_EDIT_ID=null, STM_DEL_LOC=null, STM_ROWS=[];
+
+function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
+function att(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/"/g,"&quot;")}
+function fmtD(v){if(!v)return"";if(typeof v==="string"&&/^\d{4}-\d{2}-\d{2}/.test(v)){var p=v.split("-");return p[2]+"/"+p[1]+"/"+p[0]}return String(v)}
+function today(){var d=new Date();return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2)}
+
+var stmToastTimer=null;
+function stmToast(msg,type){
+  var t=document.getElementById("stm-toast");if(!t)return;
+  t.textContent=msg;
+  t.className="stm-toast "+(type==="err"?"stm-toast-err":"stm-toast-ok");
+  if(stmToastTimer){clearTimeout(stmToastTimer);stmToastTimer=null}
+  stmToastTimer=setTimeout(function(){t.className="stm-toast hidden";stmToastTimer=null},type==="err"?4000:2200);
+}
+
+var STM_ICO_EDIT='<svg width="16" height="16" viewBox="0 0 24 24"><path fill="#1155cc" d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a.996.996 0 0 0 0-1.41l-2.34-2.34a.996.996 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>';
+var STM_ICO_DEL='<svg width="16" height="16" viewBox="0 0 24 24"><path fill="#d32f2f" d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>';
+
+var STM_FIELDS=[
+  ["OPERATOR","operator",0,0],
+  ["MESIN","mesin",0,0],
+  ["PENGECEKAN","pengecekan",0,0],
+  ["TINDAKAN","tindakan",0,0],
+  ["TEKNISI","teknisi",0,0],
+  ["STATUS","status",0,1],
+  ["TGL BRIFING","tanggal_brifing",1,0],
+  ["KETERANGAN","keterangan",0,0]
+];
+
+function fillSel(id,arr){
+  var el=document.getElementById(id);if(!el)return;
+  el.innerHTML='<option value="">-- Pilih --</option>'+arr.map(function(x){return'<option value="'+esc(x)+'">'+esc(x)+'</option>'}).join("");
+}
+
+async function refreshNo(){
+  if(STM_EDIT_ID)return;
+  var f=document.querySelector("#view-form form");
+  if(!f.mesin.value||!f.tanggal.value){f.no.value="";return}
+  var r=await sb.from(TABEL).select('no').eq('mesin',f.mesin.value).eq('tanggal',f.tanggal.value);
+  var mx=0;(r.data||[]).forEach(function(x){var n=Number(x.no)||0;if(n>mx)mx=n});
+  f.no.value=mx+1;
+}
+
+function ensureOpt(sel,val){
+  if(!sel||val==null||val==="")return;
+  val=String(val);
+  for(var i=0;i<sel.options.length;i++){if(String(sel.options[i].value)===val)return}
+  var o=document.createElement("option");o.value=val;o.textContent=val;sel.appendChild(o);
+}
+
+function stmCard(r){
+  var la="data-id='"+att(r.id)+"' data-no='"+att(r.no)+"' data-tgl='"+att(r.tanggal)+"' data-msin='"+att(r.mesin)+"'";
+  var acts="<span class='stm-act'>"+
+    "<button class='stm-ico' title='Edit' onclick='stmEdit(this)' "+la+">"+STM_ICO_EDIT+"</button>"+
+    "<button class='stm-ico' title='Hapus' onclick='stmHapus(this)' "+la+">"+STM_ICO_DEL+"</button>"+
+    "</span>";
+  var hd='<div class="stm-rec-hd"><span class="stm-rec-left"><span class="stm-rec-no">NO '+esc(r.no||"-")+'</span>'+acts+'</span><span class="stm-rec-tgl">'+esc(fmtD(r.tanggal))+'</span></div>';
+  var rows="";
+  for(var i=0;i<STM_FIELDS.length;i++){
+    var f=STM_FIELDS[i],v=r[f[1]],vh;
+    if(f[3]){
+      if(String(v||"").toUpperCase()!=="PENDING")continue;
+      vh='<span class="badge st-'+String(v||"Pending")+'">'+esc(v||"Pending")+'</span>';
+    }else{
+      v=f[2]?fmtD(v):v;
+      vh=(v===""||v==null||v===undefined)?"-":esc(v);
+    }
+    rows+='<div class="stm-rec-row"><span class="stm-rec-lbl">'+f[0]+'</span><span class="stm-rec-val">'+vh+'</span></div>';
+  }
+  return '<div class="stm-rec">'+hd+rows+'</div>';
+}
+
+async function loadData(){
+  var area=document.getElementById("table-area");
+  area.innerHTML='<div class="empty-state">Memuat...</div>';
+  var r=await sb.from(TABEL).select('*').order('tanggal',{ascending:false}).order('no',{ascending:true});
+  if(r.error){area.innerHTML='<div class="err-msg">GAGAL MUAT: '+esc(r.error.message)+'</div>';return}
+  var rows=r.data||[];
+  STM_ROWS=rows;
+  if(!rows.length){area.innerHTML='<div class="empty-state">BELUM ADA DATA<br>Tekan tombol + untuk input data pertama</div>';return}
+  area.innerHTML=rows.map(stmCard).join("");
+}
+
+function openForm(){
+  STM_EDIT_ID=null;
+  document.getElementById("view-main").style.display="none";
+  document.getElementById("view-form").style.display="block";
+  document.getElementById("fab").classList.add("is-hidden");
+  var f=document.querySelector("#view-form form");f.reset();
+  f.tanggal.value=today();
+  document.getElementById("opfld").value=USER_NAMA;
+  document.getElementById("stm-crumb-t").textContent="INPUT DATA SETTING MESIN";
+  document.getElementById("stm-h3").textContent="INPUT DATA SETTING MESIN";
+  var _b=document.getElementById("sbm");if(_b){_b.disabled=false;_b.textContent="SIMPAN"}
+  refreshNo();
+}
+function backToMain(){
+  STM_EDIT_ID=null;
+  document.getElementById("view-form").style.display="none";
+  document.getElementById("view-main").style.display="block";
+  document.getElementById("fab").classList.remove("is-hidden");
+}
+
+function stmEdit(btn){
+  var d=btn.dataset||{};
+  var rec=null;
+  for(var i=0;i<STM_ROWS.length;i++){if(String(STM_ROWS[i].id)===String(d.id)){rec=STM_ROWS[i];break}}
+  if(!rec){stmToast("Data tidak ditemukan","err");loadData();return}
+  STM_EDIT_ID=d.id;
+  document.getElementById("view-main").style.display="none";
+  document.getElementById("view-form").style.display="block";
+  document.getElementById("fab").classList.add("is-hidden");
+  var f=document.querySelector("#view-form form");f.reset();
+  f.no.value=rec.no||"";
+  document.getElementById("opfld").value=rec.operator||"";
+  f.tanggal.value=rec.tanggal||"";
+  ensureOpt(document.getElementById("msfld"),rec.mesin);f.mesin.value=rec.mesin||"";
+  f.pengecekan.value=rec.pengecekan||"";
+  f.tindakan.value=rec.tindakan||"";
+  ensureOpt(document.getElementById("tkfld"),rec.teknisi);f.teknisi.value=rec.teknisi||"";
+  document.getElementById("stm-crumb-t").textContent="EDIT DATA SETTING MESIN";
+  document.getElementById("stm-h3").textContent="EDIT DATA SETTING MESIN";
+  var _b=document.getElementById("sbm");if(_b){_b.disabled=false;_b.textContent="SIMPAN PERUBAHAN"}
+}
+
+function stmHapus(btn){
+  var d=btn.dataset||{};
+  STM_DEL_LOC={id:d.id||"",no:d.no||"",tanggal:d.tgl||"",mesin:d.msin||""};
+  document.getElementById("stm-del-txt").innerHTML=
+    "Anda akan menghapus <b>1 data</b> Setting Mesin berikut:<br><br>"+
+    "NO <b>"+esc(STM_DEL_LOC.no||"-")+"</b> · Tgl <b>"+esc(fmtD(STM_DEL_LOC.tanggal))+"</b> · Mesin <b>"+esc(STM_DEL_LOC.mesin||"-")+"</b><br><br>"+
+    "Tindakan ini <b>PERMANEN</b>.";
+  var ok=document.getElementById("stm-del-ok");ok.disabled=false;ok.textContent="HAPUS";
+  document.getElementById("stm-del-modal").classList.remove("hidden");
+}
+function stmCloseHapus(){document.getElementById("stm-del-modal").classList.add("hidden");STM_DEL_LOC=null}
+async function stmDoHapus(){
+  var ok=document.getElementById("stm-del-ok");
+  if(ok.disabled||!STM_DEL_LOC)return;
+  ok.disabled=true;ok.textContent="MENGHAPUS...";
+  var r=await sb.from(TABEL).delete().eq('id',STM_DEL_LOC.id);
+  stmCloseHapus();
+  if(r.error){stmToast("Gagal hapus: "+r.error.message,"err");return}
+  stmToast("DATA DIHAPUS","ok");loadData();
+}
+
+async function simpan(){
+  var f=document.querySelector("#view-form form"),btn=document.getElementById("sbm");
+  btn.disabled=true;
+  var payload={
+    tanggal:f.tanggal.value,operator:f.operator.value,mesin:f.mesin.value,
+    pengecekan:f.pengecekan.value,tindakan:f.tindakan.value,teknisi:f.teknisi.value,
+    no:Number(f.no.value)||1
+  };
+  btn.textContent="MENYIMPAN...";
+  try{
+    if(STM_EDIT_ID){
+      var r=await sb.from(TABEL).update(payload).eq('id',STM_EDIT_ID);
+      if(r.error){btn.disabled=false;btn.textContent="SIMPAN PERUBAHAN";stmToast("Gagal: "+r.error.message,"err");return}
+      btn.textContent="SIMPAN PERUBAHAN";
+      stmToast("DATA DIPERBARUI","ok");
+      STM_EDIT_ID=null;
+    }else{
+      payload.id='SM-'+Date.now();
+      var r=await sb.from(TABEL).insert([payload]);
+      if(r.error){btn.disabled=false;btn.textContent="SIMPAN";stmToast("Gagal: "+r.error.message,"err");return}
+      btn.textContent="SIMPAN";
+      stmToast("DATA TERSIMPAN","ok");
+    }
+    setTimeout(function(){backToMain();loadData()},900);
+  }catch(e){
+    btn.disabled=false;btn.textContent="SIMPAN";
+    stmToast("Crash: "+e.message,"err");
+  }
+}
+
+fillSel("msfld",LIST_MSIN);fillSel("tkfld",LIST_TEK);loadData();
+</script>
+</body>
+</html>
