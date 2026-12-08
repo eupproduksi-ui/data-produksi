@@ -55,7 +55,7 @@ const MENU=[
   {id:'sticker',   label:'Sticker Paking',   src:'soon.html?m=Sticker Paking'},
   {id:'log',       label:'Log Mesin',        src:'soon.html?m=Log Mesin'},
   {id:'setting',   label:'Setting Mesin',    src:'modul-setting.html'},
-  {id:'rusak',     label:'Kerusakan Mesin',  src:'soon.html?m=Kerusakan Mesin'},
+  {id:'rusak',     label:'Kerusakan Mesin',  src:'modul-kerusakan.html'},
   {id:'perbaiki',  label:'Perbaikan Mesin',  src:'soon.html?m=Perbaikan Mesin'},
   {id:'servis',    label:'Servis Berkala',   src:'soon.html?m=Servis Berkala'}
 ];
@@ -65,7 +65,6 @@ function buildSidebar(){
   h+='<li><a class="logout" onclick="doLogout()">Logout</a></li>';
   document.getElementById('sidebar-menu').innerHTML=h;
 }
-/* ===== TUTUP SIDEBAR (dipakai di semua event) ===== */
 function closeSidebar(){
   document.getElementById('sidebar').classList.remove('open');
   document.getElementById('overlay').classList.remove('show');
