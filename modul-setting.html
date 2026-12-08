@@ -40,8 +40,8 @@ body{background:#f4f6f9;min-height:100vh}
 .stm-rec-val{flex:1;color:#112233;word-break:break-word}
 .badge{display:inline-block;padding:3px 8px;border-radius:4px;font-size:11px}
 .st-Pending{background:#fff3cd;color:#8a6d00}
-.st-Approved{background:#e8f5e9;color:#1b7e43}
 .err-msg{color:red;text-align:center;padding:20px;font-weight:bold;background:#fee;border-radius:8px}
+.empty-state{text-align:center;padding:40px;color:#888}
 .stm-modal{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:200;display:flex;align-items:center;justify-content:center;padding:16px}
 .stm-modal.hidden{display:none}
 .stm-modal-box{background:#fff;border-radius:10px;width:420px;max-width:100%;overflow:hidden}
@@ -55,7 +55,6 @@ body{background:#f4f6f9;min-height:100vh}
 .stm-toast.hidden{display:none}
 .stm-toast-ok{background:#e8f5e9;color:#1b7e43;border:1px solid #1b7e43}
 .stm-toast-err{background:#fdecea;color:#b00020;border:1px solid #b00020}
-.empty-state{text-align:center;padding:40px;color:#888}
 @media(max-width:700px){
 .stm-frow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin-bottom:12px}
 .stm-frow>label{flex:0 0 100%;width:auto;min-width:0;white-space:normal;margin:0}
@@ -71,8 +70,7 @@ body{background:#f4f6f9;min-height:100vh}
 <div class="stm-container">
 
 <div id="view-main">
-  <div class="card"><div class="hd">SETTING MESIN</div></div>
-  <div id="main-msg"></div>
+  <div class="stm-card"><div class="hd">SETTING MESIN</div></div>
   <div id="table-area"></div>
 </div>
 
@@ -121,6 +119,7 @@ const TABEL='setting_mesin';
 const LIST_MSIN=['RENGG 031-F','RENGG 033-F','TRUSS-038-F','TRUSS-039-F','TRUSS-043-F'];
 const LIST_TEK=['DEDI','ANTO','BUDI','RUDI','JOKO'];
 const USER_NAMA='DEDI';
+const NAMA_HARI=['MINGGU','SENIN','SELASA','RABU','KAMIS','JUMAT','SABTU'];
 
 var STM_EDIT_ID=null, STM_DEL_LOC=null, STM_ROWS=[];
 
@@ -128,6 +127,7 @@ function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"
 function att(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/"/g,"&quot;")}
 function fmtD(v){if(!v)return"";if(typeof v==="string"&&/^\d{4}-\d{2}-\d{2}/.test(v)){var p=v.split("-");return p[2]+"/"+p[1]+"/"+p[0]}return String(v)}
 function today(){var d=new Date();return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2)}
+function namaHari(iso){if(!iso)return"";var d=new Date(iso+"T00:00:00");return NAMA_HARI[d.getDay()]||""}
 
 var stmToastTimer=null;
 function stmToast(msg,type){
@@ -141,15 +141,17 @@ function stmToast(msg,type){
 var STM_ICO_EDIT='<svg width="16" height="16" viewBox="0 0 24 24"><path fill="#1155cc" d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a.996.996 0 0 0 0-1.41l-2.34-2.34a.996.996 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>';
 var STM_ICO_DEL='<svg width="16" height="16" viewBox="0 0 24 24"><path fill="#d32f2f" d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>';
 
+/* field kartu: [label, kolomDB, isDate, isStatus] */
 var STM_FIELDS=[
-  ["OPERATOR","operator",0,0],
-  ["MESIN","mesin",0,0],
-  ["PENGECEKAN","pengecekan",0,0],
-  ["TINDAKAN","tindakan",0,0],
-  ["TEKNISI","teknisi",0,0],
-  ["STATUS","status",0,1],
-  ["TGL BRIFING","tanggal_brifing",1,0],
-  ["KETERANGAN","keterangan",0,0]
+  ["HARI","HARI",0,0],
+  ["OPERATOR","OPERATOR",0,0],
+  ["MESIN","MESIN",0,0],
+  ["PENGECEKAN","PENGECEKAN",0,0],
+  ["TINDAKAN","TINDAKAN",0,0],
+  ["TEKNISI","TEKNISI",0,0],
+  ["STATUS","STATUS",0,1],
+  ["TGL BRIFING","TANGGAL_BRIFING",1,0],
+  ["KETERANGAN","BRIFING_EUP",0,0]
 ];
 
 function fillSel(id,arr){
@@ -161,8 +163,8 @@ async function refreshNo(){
   if(STM_EDIT_ID)return;
   var f=document.querySelector("#view-form form");
   if(!f.mesin.value||!f.tanggal.value){f.no.value="";return}
-  var r=await sb.from(TABEL).select('no').eq('mesin',f.mesin.value).eq('tanggal',f.tanggal.value);
-  var mx=0;(r.data||[]).forEach(function(x){var n=Number(x.no)||0;if(n>mx)mx=n});
+  var r=await sb.from(TABEL).select('"NO"').eq('MESIN',f.mesin.value).eq('TANGGAL',f.tanggal.value);
+  var mx=0;(r.data||[]).forEach(function(x){var n=Number(x.NO)||0;if(n>mx)mx=n});
   f.no.value=mx+1;
 }
 
@@ -174,18 +176,18 @@ function ensureOpt(sel,val){
 }
 
 function stmCard(r){
-  var la="data-id='"+att(r.id)+"' data-no='"+att(r.no)+"' data-tgl='"+att(r.tanggal)+"' data-msin='"+att(r.mesin)+"'";
+  var la="data-id='"+att(r.id)+"' data-no='"+att(r.NO)+"' data-tgl='"+att(r.TANGGAL)+"' data-msin='"+att(r.MESIN)+"'";
   var acts="<span class='stm-act'>"+
     "<button class='stm-ico' title='Edit' onclick='stmEdit(this)' "+la+">"+STM_ICO_EDIT+"</button>"+
     "<button class='stm-ico' title='Hapus' onclick='stmHapus(this)' "+la+">"+STM_ICO_DEL+"</button>"+
     "</span>";
-  var hd='<div class="stm-rec-hd"><span class="stm-rec-left"><span class="stm-rec-no">NO '+esc(r.no||"-")+'</span>'+acts+'</span><span class="stm-rec-tgl">'+esc(fmtD(r.tanggal))+'</span></div>';
+  var hd='<div class="stm-rec-hd"><span class="stm-rec-left"><span class="stm-rec-no">NO '+esc(r.NO||"-")+'</span>'+acts+'</span><span class="stm-rec-tgl">'+esc(r.HARI||namaHari(r.TANGGAL))+' · '+esc(fmtD(r.TANGGAL))+'</span></div>';
   var rows="";
   for(var i=0;i<STM_FIELDS.length;i++){
     var f=STM_FIELDS[i],v=r[f[1]],vh;
     if(f[3]){
       if(String(v||"").toUpperCase()!=="PENDING")continue;
-      vh='<span class="badge st-'+String(v||"Pending")+'">'+esc(v||"Pending")+'</span>';
+      vh='<span class="badge st-'+esc(v||"Pending")+'">'+esc(v||"Pending")+'</span>';
     }else{
       v=f[2]?fmtD(v):v;
       vh=(v===""||v==null||v===undefined)?"-":esc(v);
@@ -198,7 +200,7 @@ function stmCard(r){
 async function loadData(){
   var area=document.getElementById("table-area");
   area.innerHTML='<div class="empty-state">Memuat...</div>';
-  var r=await sb.from(TABEL).select('*').order('tanggal',{ascending:false}).order('no',{ascending:true});
+  var r=await sb.from(TABEL).select('*').order('TANGGAL',{ascending:false}).order('NO',{ascending:true});
   if(r.error){area.innerHTML='<div class="err-msg">GAGAL MUAT: '+esc(r.error.message)+'</div>';return}
   var rows=r.data||[];
   STM_ROWS=rows;
@@ -236,13 +238,13 @@ function stmEdit(btn){
   document.getElementById("view-form").style.display="block";
   document.getElementById("fab").classList.add("is-hidden");
   var f=document.querySelector("#view-form form");f.reset();
-  f.no.value=rec.no||"";
-  document.getElementById("opfld").value=rec.operator||"";
-  f.tanggal.value=rec.tanggal||"";
-  ensureOpt(document.getElementById("msfld"),rec.mesin);f.mesin.value=rec.mesin||"";
-  f.pengecekan.value=rec.pengecekan||"";
-  f.tindakan.value=rec.tindakan||"";
-  ensureOpt(document.getElementById("tkfld"),rec.teknisi);f.teknisi.value=rec.teknisi||"";
+  f.no.value=rec.NO||"";
+  document.getElementById("opfld").value=rec.OPERATOR||"";
+  f.tanggal.value=rec.TANGGAL||"";
+  ensureOpt(document.getElementById("msfld"),rec.MESIN);f.mesin.value=rec.MESIN||"";
+  f.pengecekan.value=rec.PENGECEKAN||"";
+  f.tindakan.value=rec.TINDAKAN||"";
+  ensureOpt(document.getElementById("tkfld"),rec.TEKNISI);f.teknisi.value=rec.TEKNISI||"";
   document.getElementById("stm-crumb-t").textContent="EDIT DATA SETTING MESIN";
   document.getElementById("stm-h3").textContent="EDIT DATA SETTING MESIN";
   var _b=document.getElementById("sbm");if(_b){_b.disabled=false;_b.textContent="SIMPAN PERUBAHAN"}
@@ -271,24 +273,39 @@ async function stmDoHapus(){
 
 async function simpan(){
   var f=document.querySelector("#view-form form"),btn=document.getElementById("sbm");
-  btn.disabled=true;
-  var payload={
-    tanggal:f.tanggal.value,operator:f.operator.value,mesin:f.mesin.value,
-    pengecekan:f.pengecekan.value,tindakan:f.tindakan.value,teknisi:f.teknisi.value,
-    no:Number(f.no.value)||1
-  };
-  btn.textContent="MENYIMPAN...";
+  btn.disabled=true;btn.textContent="MENYIMPAN...";
   try{
     if(STM_EDIT_ID){
-      var r=await sb.from(TABEL).update(payload).eq('id',STM_EDIT_ID);
+      var upd={
+        TANGGAL:f.tanggal.value,
+        HARI:namaHari(f.tanggal.value),
+        MESIN:f.mesin.value,
+        PENGECEKAN:f.pengecekan.value,
+        TINDAKAN:f.tindakan.value,
+        TEKNISI:f.teknisi.value
+      };
+      var r=await sb.from(TABEL).update(upd).eq('id',STM_EDIT_ID);
       if(r.error){btn.disabled=false;btn.textContent="SIMPAN PERUBAHAN";stmToast("Gagal: "+r.error.message,"err");return}
       btn.textContent="SIMPAN PERUBAHAN";
       stmToast("DATA DIPERBARUI","ok");
       STM_EDIT_ID=null;
     }else{
-      payload.id='SM-'+Date.now();
-      var r=await sb.from(TABEL).insert([payload]);
-      if(r.error){btn.disabled=false;btn.textContent="SIMPAN";stmToast("Gagal: "+r.error.message,"err");return}
+      var payload={
+        id:'SM-'+Date.now(),
+        NO:Number(f.no.value)||1,
+        HARI:namaHari(f.tanggal.value),
+        TANGGAL:f.tanggal.value,
+        OPERATOR:USER_NAMA,
+        MESIN:f.mesin.value,
+        PENGECEKAN:f.pengecekan.value,
+        TINDAKAN:f.tindakan.value,
+        TEKNISI:f.teknisi.value,
+        STATUS:'Pending',
+        TANGGAL_BRIFING:null,
+        BRIFING_EUP:null
+      };
+      var r2=await sb.from(TABEL).insert([payload]);
+      if(r2.error){btn.disabled=false;btn.textContent="SIMPAN";stmToast("Gagal: "+r2.error.message,"err");return}
       btn.textContent="SIMPAN";
       stmToast("DATA TERSIMPAN","ok");
     }
