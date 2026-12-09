@@ -15,7 +15,7 @@ body{background:#f4f6f9;overflow:hidden}
 .header-left{display:flex;align-items:center;gap:15px}
 .menu-toggle{background:none;border:none;color:#fff;font-size:24px;cursor:pointer}
 .header-title{font-size:18px;font-weight:bold;letter-spacing:1px}
-.user-badge{background:#0d3f92;padding:6px 15px;border-radius:20px;font-size:14px;font-weight:bold}
+.user-badge{background:#0d3f92;padding:6px 15px;border-radius:20px;font-size:14px;font-weight:bold;cursor:pointer}
 .sidebar{position:fixed;left:-260px;top:60px;bottom:0;width:260px;background:#fff;box-shadow:2px 0 8px rgba(0,0,0,.1);transition:left .3s;z-index:999;overflow-y:auto}
 .sidebar.open{left:0}
 .sidebar-head{background:#1155cc;color:#fff;padding:14px 20px;font-weight:bold;letter-spacing:2px}
@@ -38,7 +38,7 @@ body{background:#f4f6f9;overflow:hidden}
     <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
     <div class="header-title">EUP GUDANG TAIPA</div>
   </div>
-  <div class="user-badge">👤 DEDI</div>
+  <div class="user-badge" id="user-badge" onclick="doLogout()" title="Klik untuk logout">👤 -</div>
 </header>
 
 <nav class="sidebar" id="sidebar">
@@ -50,6 +50,11 @@ body{background:#f4f6f9;overflow:hidden}
 <iframe id="frame" src="modul-dashboard.html" onload="FONT_onIframeLoad()"></iframe>
 
 <script>
+/* ===== PROTEKSI: wajib login ===== */
+var EUP_SESSION=null;
+try{EUP_SESSION=JSON.parse(localStorage.getItem('EUP_SESSION')||'null');}catch(e){}
+if(!EUP_SESSION||!EUP_SESSION.nama){location.replace('login.html');}
+
 const MENU=[
   {id:'dashboard', label:'Dashboard',        src:'modul-dashboard.html'},
   {id:'rekap',     label:'Rekap Dimensi',    src:'modul-rekap.html'},
@@ -64,7 +69,6 @@ const MENU=[
   {id:'font',      label:'Jenis Font',       src:'modul-font.html'}
 ];
 
-/* ===== PENGATURAN FONT GLOBAL ===== */
 function FONT_get(){try{return JSON.parse(localStorage.getItem('EUP_FONT')||'null')||{}}catch(e){return{}}}
 function FONT_applyDoc(doc,isHome){
   try{
@@ -76,12 +80,8 @@ function FONT_applyDoc(doc,isHome){
     css+='*:not(.ff-prev){font-family:"'+fam+'"!important}';
     var st=doc.createElement('style');st.id='fontOverride';st.textContent=css;(doc.head||doc.documentElement).appendChild(st);
     var z=s.zoom||1;
-    if(isHome){
-      var h=doc.querySelector('.header'),sb=doc.querySelector('.sidebar');
-      if(h)h.style.zoom=z;if(sb)sb.style.zoom=z;
-    }else{
-      doc.documentElement.style.zoom=z;
-    }
+    if(isHome){var h=doc.querySelector('.header'),sb=doc.querySelector('.sidebar');if(h)h.style.zoom=z;if(sb)sb.style.zoom=z;}
+    else{doc.documentElement.style.zoom=z;}
   }catch(e){}
 }
 function FONT_applyAll(){
@@ -90,10 +90,7 @@ function FONT_applyAll(){
   if(f&&f.contentDocument)FONT_applyDoc(f.contentDocument,false);
 }
 window.FONT_applyAll=FONT_applyAll;
-function FONT_onIframeLoad(){
-  var f=document.getElementById('frame');
-  if(f&&f.contentDocument)FONT_applyDoc(f.contentDocument,false);
-}
+function FONT_onIframeLoad(){var f=document.getElementById('frame');if(f&&f.contentDocument)FONT_applyDoc(f.contentDocument,false);}
 
 function buildSidebar(){
   let h=MENU.map(m=>'<li><a data-id="'+m.id+'" onclick="openMenu(\''+m.id+'\')">'+m.label+'</a></li>').join('');
@@ -117,11 +114,12 @@ function toggleSidebar(){
 }
 function doLogout(){
   if(confirm('Keluar dari aplikasi?')){
-    document.getElementById('frame').src='soon.html?m=Sampai Jumpa';
-    closeSidebar();
+    try{localStorage.removeItem('EUP_SESSION');}catch(e){}
+    location.replace('login.html');
   }
 }
 buildSidebar();
+document.getElementById('user-badge').textContent='👤 '+((EUP_SESSION&&EUP_SESSION.nama)||'USER');
 document.querySelector('#sidebar-menu a[data-id="dashboard"]').classList.add('active');
 FONT_applyAll();
 </script>
