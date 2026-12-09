@@ -23,7 +23,6 @@ body{background:#f4f6f9;min-height:100vh;display:flex;flex-direction:column}
 .kpc-wrap{display:flex;gap:8px;flex:1}
 .kpc-wrap input{flex:1}
 .kpc-scan{background:#1155cc;color:#fff;border:none;border-radius:6px;width:44px;height:44px;cursor:pointer;font-size:20px;display:flex;align-items:center;justify-content:center}
-/* wrapper scroll untuk kedua tabel input */
 #dim-table-wrap,#extra-table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
 .dim-table{width:100%;border-collapse:collapse;margin:15px 0}
 .dim-table th{background:#1155cc;color:#fff;padding:10px;border:1px solid #0d3f92;font-size:13px;font-weight:bold}
@@ -56,6 +55,14 @@ body{background:#f4f6f9;min-height:100vh;display:flex;flex-direction:column}
 .data-table th{background:#1155cc;color:#fff;padding:10px;border:1px solid #0d3f92;font-size:13px;font-weight:bold}
 .data-table td{padding:10px;border:1px solid #e3e7ee;text-align:center;font-size:14px;font-weight:bold}
 .data-table tr:nth-child(even){background:#f7f9fc}
+.tbl-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+/* kartu detail */
+.dcard{background:#fff;border:1px solid #e3e7ee;border-radius:8px;padding:20px;margin-bottom:20px}
+.dcard-qrrow{display:flex;gap:20px;align-items:center;margin-bottom:20px;flex-wrap:wrap}
+.dcard-qr{width:100px;height:100px;background:#fff;border:1px solid #e3e7ee;border-radius:6px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.dcard-kpc{font-weight:bold;font-size:18px;color:#1155cc;word-break:break-all}
+.dcard-info{display:grid;grid-template-columns:180px 1fr;gap:8px 15px;font-size:14px;margin-bottom:20px}
+.dcard-info .lbl{font-weight:bold;color:#112233}
 .qr-modal{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.8);z-index:2000;align-items:center;justify-content:center}
 .qr-modal.show{display:flex}
 .qr-modal-content{background:#fff;padding:20px;border-radius:0;max-width:500px;width:90%;position:relative}
@@ -72,26 +79,40 @@ body{background:#f4f6f9;min-height:100vh;display:flex;flex-direction:column}
 .fs-modal.show{display:block}
 .fs-modal-content{max-width:1000px;margin:0 auto;background:#fff;border-radius:12px;padding:30px;position:relative}
 .fs-close{position:fixed;top:20px;right:20px;background:#d32f2f;color:#fff;border:none;border-radius:50%;width:50px;height:50px;cursor:pointer;font-size:24px;z-index:3001;box-shadow:0 4px 12px rgba(0,0,0,.3)}
+.fs-modal-content .dcard{border:none;padding:0;margin:0}
+.fs-modal-content .dcard-qr{width:120px;height:120px}
+.fs-modal-content .dcard-kpc{font-size:22px}
+.fs-modal-content .dcard-info{grid-template-columns:200px 1fr;font-size:16px}
 .mesin-list{display:flex;flex-direction:column;gap:12px}
 .mesin-card{background:#f7f9fc;border:none;border-radius:8px;padding:18px 20px;text-align:left;cursor:pointer;font-weight:bold;color:#1155cc;font-size:16px;transition:all .15s;box-shadow:0 1px 3px rgba(0,0,0,.06)}
 .mesin-card:hover,.mesin-card:active{background:#1155cc;color:#fff}
 .subview{display:none}
 .subview.active{display:block}
 
-/* ===== KHUSUS HP: form saja; data/detail tidak tersentuh ===== */
 @media (max-width:700px){
   .main{padding:12px;padding-bottom:90px}
   .card{padding:14px}
   .form-row{flex-direction:column;align-items:stretch;gap:6px;margin-bottom:12px}
   .form-row label{width:auto;font-size:13px}
   .kpc-wrap{width:100%}
-  /* kedua tabel input bisa digeser, sel besar rounded */
   .dim-table{min-width:560px}
   .extra-table{min-width:480px}
   .dim-table th,.extra-table th{padding:12px 8px;font-size:14px}
   .dim-table td,.extra-table td{padding:6px}
   .dim-table td input,.extra-table td input{padding:14px 6px;border:1px solid #cfd6e0;border-radius:8px;font-size:16px}
   .btn-simpan{width:100%}
+  /* rapikan kartu detail di HP */
+  .dcard{padding:12px}
+  .dcard-qrrow{gap:12px;margin-bottom:12px}
+  .dcard-qr{width:80px;height:80px}
+  .dcard-kpc{font-size:15px}
+  .dcard-info{grid-template-columns:110px 1fr;gap:6px 10px;font-size:13px;margin-bottom:12px}
+  .action-bar{padding:8px;gap:6px;margin-bottom:10px}
+  .act-btn{min-width:0;flex:1 1 calc(50% - 6px);padding:8px 4px;font-size:11px;gap:4px}
+  .tbl-scroll .data-table{min-width:520px}
+  .fs-modal-content{padding:16px}
+  .fs-modal-content .dcard-info{grid-template-columns:110px 1fr;font-size:14px}
+  .fs-modal-content .dcard-kpc{font-size:16px}
 }
 </style>
 </head>
@@ -413,33 +434,36 @@ function posVals(r){return[
   [r.dim_32_1,r.dim_32_2,r.dim_32_3],[r.dim_24_1,r.dim_24_2,r.dim_24_3],
   [r.dim_10a_1,r.dim_10a_2,r.dim_10a_3],[r.dim_10b_1,r.dim_10b_2,r.dim_10b_3],
   [r.dim_3a_1,r.dim_3a_2,r.dim_3a_3],[r.dim_3b_1,r.dim_3b_2,r.dim_3b_3]];}
-function dimTableHTML(bases,pv){
-  let h='<table class="data-table"><tr>'+bases.map(b=>'<th>'+b+' ± 1</th>').join('')+'</tr>';
-  for(let row=0;row<3;row++){h+='<tr>'+bases.map((b,c)=>'<td>'+fmt2(pv[c][row])+'</td>').join('')+'</tr>';}
-  return h+'</table>';
+/* nowrap=true untuk download (canvas) agar tidak terpotong; default dibungkus scroll */
+function dimTableHTML(bases,pv,nowrap){
+  let t='<table class="data-table"><tr>'+bases.map(b=>'<th>'+b+' ± 1</th>').join('')+'</tr>';
+  for(let row=0;row<3;row++){t+='<tr>'+bases.map((b,c)=>'<td>'+fmt2(pv[c][row])+'</td>').join('')+'</tr>';}
+  t+='</table>';
+  return nowrap?t:'<div class="tbl-scroll">'+t+'</div>';
 }
-function extraTableHTML(r){
-  return '<table class="data-table" style="margin-top:10px"><tr><th>L.B</th><th>BOW</th><th>CEMBER</th><th>TWIST</th><th>BERAT</th></tr>'+
+function extraTableHTML(r,nowrap){
+  let t='<table class="data-table" style="margin-top:10px"><tr><th>L.B</th><th>BOW</th><th>CEMBER</th><th>TWIST</th><th>BERAT</th></tr>'+
     '<tr><td>'+fmt2(r.lb)+'</td><td>'+fmt0(r.bow)+'</td><td>'+fmt0(r.cember)+'</td><td>'+fmt0(r.twist)+'</td><td>'+fmt0(r.berat)+'</td></tr></table>';
+  return nowrap?t:'<div class="tbl-scroll">'+t+'</div>';
 }
 function renderDetailCard(r){
   const bases=dimBases(r.mesin),pv=posVals(r);
-  let h='<div class="detail-card" id="card-'+r.id+'" style="background:#fff;border:1px solid #e3e7ee;border-radius:8px;padding:20px;margin-bottom:20px">';
+  let h='<div class="dcard" id="card-'+r.id+'">';
   h+='<div class="action-bar">';
   h+='<button class="act-btn edit" onclick="editData(\''+r.id+'\')">✏️ EDIT</button>';
   h+='<button class="act-btn download" onclick="downloadData(\''+r.id+'\')">📥 DOWNLOAD</button>';
   h+='<button class="act-btn fullscreen" onclick="fullscreenData(\''+r.id+'\')">🔲 FULL SCREEN</button>';
   h+='<button class="act-btn hapus" onclick="hapusData(\''+r.id+'\')">🗑️ HAPUS</button></div>';
-  h+='<div style="display:flex;gap:20px;align-items:center;margin-bottom:20px;flex-wrap:wrap">';
-  h+='<div style="width:100px;height:100px;background:#fff;border:1px solid #e3e7ee;border-radius:6px;display:flex;align-items:center;justify-content:center;flex-shrink:0" id="qr-'+r.id+'"></div>';
-  h+='<div style="font-weight:bold;font-size:18px;color:#1155cc">'+esc(r.kpc_produk)+'</div></div>';
-  h+='<div style="display:grid;grid-template-columns:180px 1fr;gap:8px 15px;font-size:14px;margin-bottom:20px">';
-  h+='<div style="font-weight:bold;color:#112233">NOR</div><div>: '+r.nor+'</div>';
-  h+='<div style="font-weight:bold;color:#112233">TANGGAL</div><div>: '+fmtTgl(r.tanggal)+'</div>';
-  h+='<div style="font-weight:bold;color:#112233">OPERATOR</div><div>: '+esc(r.operator)+'</div>';
-  h+='<div style="font-weight:bold;color:#112233">MESIN</div><div>: '+esc(r.mesin)+'</div>';
-  h+='<div style="font-weight:bold;color:#112233">PRODUK</div><div>: '+esc(r.nama_produk)+'</div>';
-  h+='<div style="font-weight:bold;color:#112233">PANJANG PRODUK</div><div>: '+zInt(r.panjang_produk)+'</div></div>';
+  h+='<div class="dcard-qrrow">';
+  h+='<div class="dcard-qr" id="qr-'+r.id+'"></div>';
+  h+='<div class="dcard-kpc">'+esc(r.kpc_produk)+'</div></div>';
+  h+='<div class="dcard-info">';
+  h+='<div class="lbl">NOR</div><div>: '+r.nor+'</div>';
+  h+='<div class="lbl">TANGGAL</div><div>: '+fmtTgl(r.tanggal)+'</div>';
+  h+='<div class="lbl">OPERATOR</div><div>: '+esc(r.operator)+'</div>';
+  h+='<div class="lbl">MESIN</div><div>: '+esc(r.mesin)+'</div>';
+  h+='<div class="lbl">PRODUK</div><div>: '+esc(r.nama_produk)+'</div>';
+  h+='<div class="lbl">PANJANG PRODUK</div><div>: '+zInt(r.panjang_produk)+'</div></div>';
   h+=dimTableHTML(bases,pv);
   h+=extraTableHTML(r);
   h+='</div>';
@@ -485,18 +509,18 @@ async function fullscreenData(id){
   const {data,error}=await sb.from('dimensi').select('*').eq('id',id).single();
   if(error||!data){toast('Data tidak ditemukan','err');return;}
   const bases=dimBases(data.mesin),pv=posVals(data);
-  let h='<div style="background:#fff;border:1px solid #e3e7ee;border-radius:8px;padding:30px">';
+  let h='<div class="dcard">';
   h+='<h2 style="color:#1155cc;margin-bottom:20px;text-align:center;border-bottom:2px solid #1155cc;padding-bottom:10px">DATA DIMENSI</h2>';
-  h+='<div style="display:flex;gap:20px;align-items:center;margin-bottom:20px;flex-wrap:wrap">';
-  h+='<div style="width:120px;height:120px;background:#fff;border:1px solid #e3e7ee;border-radius:6px;display:flex;align-items:center;justify-content:center;flex-shrink:0" id="qr-fs"></div>';
-  h+='<div style="font-weight:bold;font-size:22px;color:#1155cc">'+esc(data.kpc_produk)+'</div></div>';
-  h+='<div style="display:grid;grid-template-columns:200px 1fr;gap:10px 15px;font-size:16px;margin-bottom:20px">';
-  h+='<div style="font-weight:bold;color:#112233">NOR</div><div>: '+data.nor+'</div>';
-  h+='<div style="font-weight:bold;color:#112233">TANGGAL</div><div>: '+fmtTgl(data.tanggal)+'</div>';
-  h+='<div style="font-weight:bold;color:#112233">OPERATOR</div><div>: '+esc(data.operator)+'</div>';
-  h+='<div style="font-weight:bold;color:#112233">MESIN</div><div>: '+esc(data.mesin)+'</div>';
-  h+='<div style="font-weight:bold;color:#112233">PRODUK</div><div>: '+esc(data.nama_produk)+'</div>';
-  h+='<div style="font-weight:bold;color:#112233">PANJANG PRODUK</div><div>: '+zInt(data.panjang_produk)+'</div></div>';
+  h+='<div class="dcard-qrrow">';
+  h+='<div class="dcard-qr" id="qr-fs"></div>';
+  h+='<div class="dcard-kpc">'+esc(data.kpc_produk)+'</div></div>';
+  h+='<div class="dcard-info">';
+  h+='<div class="lbl">NOR</div><div>: '+data.nor+'</div>';
+  h+='<div class="lbl">TANGGAL</div><div>: '+fmtTgl(data.tanggal)+'</div>';
+  h+='<div class="lbl">OPERATOR</div><div>: '+esc(data.operator)+'</div>';
+  h+='<div class="lbl">MESIN</div><div>: '+esc(data.mesin)+'</div>';
+  h+='<div class="lbl">PRODUK</div><div>: '+esc(data.nama_produk)+'</div>';
+  h+='<div class="lbl">PANJANG PRODUK</div><div>: '+zInt(data.panjang_produk)+'</div></div>';
   h+=dimTableHTML(bases,pv);
   h+=extraTableHTML(data);
   h+='</div>';
@@ -522,8 +546,8 @@ function buildDownloadHTML(r){
   h+='<tr><td style="padding:6px 0;font-weight:bold;">Mesin</td><td style="font-weight:bold;">: '+esc(r.mesin)+'</td></tr>';
   h+='<tr><td style="padding:6px 0;font-weight:bold;">Produk</td><td style="font-weight:bold;">: '+esc(r.nama_produk)+'</td></tr>';
   h+='<tr><td style="padding:6px 0;font-weight:bold;">Panjang Produk</td><td style="font-weight:bold;">: '+zInt(r.panjang_produk)+'</td></tr></table>';
-  h+=dimTableHTML(bases,pv);
-  h+=extraTableHTML(r);
+  h+=dimTableHTML(bases,pv,true);
+  h+=extraTableHTML(r,true);
   h+='<div style="border-top:1px solid #b9c6d4;margin-top:26px;padding-top:16px;text-align:center;font-size:20px;font-weight:bold;font-style:italic;">© 2026 EUP GUDANG TAIPA - Sistem Manajemen Produksi</div></div>';
   return h;
 }
