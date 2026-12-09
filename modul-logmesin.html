@@ -92,7 +92,7 @@ function lgParseSpare(r){
   return arr.map(function(x){return (x.j||"")+(x.q?" ("+x.q+")":"")}).filter(Boolean).join(", ");
 }
 
-/* baris field: setting & perbaikan = semua kolom; kerusakan & servis = kolom terbatas */
+/* baris field per sumber */
 function lgFieldRows(r){
   var src=r._src, rows="";
   function row(lbl,val){rows+='<div class="lg-rec-row"><span class="lg-rec-lbl">'+esc(lbl)+'</span><span class="lg-rec-val">'+((val===""||val==null||val===undefined)?"-":esc(val))+'</span></div>'}
@@ -104,16 +104,28 @@ function lgFieldRows(r){
     row("TEKNISI",r.TEKNISI);
     row("TGL BRIFING",fmtD(r.TANGGAL_BRIFING));
     row("KETERANGAN",r[KOL_KET[src]]);
-  }else{
-    var utama=(src==='kerusakan_mesin')?["KERUSAKAN","KERUSAKAN"]:["SERVIS BERKALA","SERVIS_BERKALA"];
+  }else if(src==='kerusakan_mesin'){
     row("OPERATOR",r.OPERATOR);
     row("MESIN",r.MESIN);
-    row(utama[0],r[utama[1]]);
+    row("KERUSAKAN",r.KERUSAKAN);
+    row("PENGECEKAN KERUSAKAN",r.PENGECEKAN_KERUSAKAN);
+    row("TINDAKAN",r.TINDAKAN);
+    row("SPAREPART",lgParseSpare(r));
+    row("HASIL",r.HASIL);
+    row("TEKNISI",r.PELAKSANA||r.TEKNISI);
+    row("TGL BRIFING",fmtD(r.TANGGAL_BRIFING));
+    row("KETERANGAN",r[KOL_KET[src]]);
+  }else{
+    row("OPERATOR",r.OPERATOR);
+    row("MESIN",r.MESIN);
+    row("SERVIS BERKALA",r.SERVIS_BERKALA);
     row("PENGECEKAN",r.PENGECEKAN);
     row("TINDAKAN",r.TINDAKAN);
     row("SPAREPART",lgParseSpare(r));
     row("HASIL",r.HASIL);
     row("TEKNISI",r.PELAKSANA||r.TEKNISI);
+    row("TGL BRIFING",fmtD(r.TANGGAL_BRIFING));
+    row("KETERANGAN",r[KOL_KET[src]]);
   }
   return rows;
 }
