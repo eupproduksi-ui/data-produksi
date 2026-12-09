@@ -4,7 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>EUP GUDANG TAIPA</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Merriweather:wght@400;700;900&display=swap" rel="stylesheet">
 <style>
 *{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
 html,body{height:100%}
@@ -27,18 +29,6 @@ body{background:#f4f6f9;overflow:hidden}
 .overlay{display:none;position:fixed;top:60px;left:0;right:0;bottom:0;background:rgba(0,0,0,.5);z-index:998}
 .overlay.show{display:block}
 #frame{position:fixed;top:60px;left:0;width:100%;height:calc(100% - 60px);border:none;background:#f4f6f9}
-/* ===== LOGIN ===== */
-.login-view{display:none;position:fixed;inset:0;background:linear-gradient(160deg,#1155cc,#0d3f92);z-index:1500;align-items:center;justify-content:center;padding:20px}
-.login-view.show{display:flex}
-.login-card{background:#fff;border-radius:12px;padding:28px;width:100%;max-width:360px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
-.login-card h2{color:#1155cc;text-align:center;margin-bottom:4px;letter-spacing:1px;font-size:18px}
-.login-card .sub{color:#666;text-align:center;font-size:12px;margin-bottom:18px}
-.login-card label{display:block;font-size:12px;color:#333;margin:10px 0 4px;font-weight:bold}
-.login-card input{width:100%;padding:12px;border:1px solid #cfd6e0;border-radius:6px;font-weight:bold;font-size:14px}
-.login-card button{width:100%;margin-top:16px;padding:13px;background:#1155cc;color:#fff;border:none;border-radius:6px;font-weight:bold;letter-spacing:1px;cursor:pointer;font-size:15px}
-.login-card button:active{background:#0d3f92}
-.login-card button:disabled{opacity:.6;cursor:wait}
-.login-err{color:#b00020;font-size:12px;text-align:center;margin-top:10px;min-height:16px;font-weight:bold}
 </style>
 </head>
 <body>
@@ -48,7 +38,7 @@ body{background:#f4f6f9;overflow:hidden}
     <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
     <div class="header-title">EUP GUDANG TAIPA</div>
   </div>
-  <div class="user-badge" id="user-badge">👤 DEDI</div>
+  <div class="user-badge">👤 DEDI</div>
 </header>
 
 <nav class="sidebar" id="sidebar">
@@ -57,28 +47,9 @@ body{background:#f4f6f9;overflow:hidden}
 </nav>
 <div class="overlay" id="overlay" onclick="closeSidebar()"></div>
 
-<!-- LAYAR LOGIN -->
-<div class="login-view" id="login-view">
-  <form class="login-card" onsubmit="doLogin(event)">
-    <h2>EUP GUDANG TAIPA</h2>
-    <div class="sub">Silakan login untuk masuk</div>
-    <label>USERNAME</label>
-    <input id="login-u" autocomplete="username" placeholder="username">
-    <label>PASSWORD</label>
-    <input id="login-p" type="password" autocomplete="current-password" placeholder="password">
-    <button type="submit" id="login-btn">MASUK</button>
-    <div class="login-err" id="login-err"></div>
-  </form>
-</div>
-
-<iframe id="frame"></iframe>
+<iframe id="frame" src="modul-dashboard.html" onload="FONT_onIframeLoad()"></iframe>
 
 <script>
-const SUPABASE_URL='https://ijefhnwfpkzmqskkqjhr.supabase.co';
-const SUPABASE_KEY='sb_publishable_cmk5cFjdhUZiBaE8kZFvxg_aFRGCr2s';
-const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-const SESI_KEY='EUP_SESSION';
-
 const MENU=[
   {id:'dashboard', label:'Dashboard',        src:'modul-dashboard.html'},
   {id:'rekap',     label:'Rekap Dimensi',    src:'modul-rekap.html'},
@@ -90,55 +61,40 @@ const MENU=[
   {id:'rusak',     label:'Kerusakan Mesin',  src:'modul-kerusakan.html'},
   {id:'perbaiki',  label:'Perbaikan Mesin',  src:'modul-perbaikan.html'},
   {id:'servis',    label:'Servis Berkala',   src:'modul-servis.html'},
+  {id:'font',      label:'Jenis Font',       src:'modul-font.html'}
 ];
 
-/* ===== SESSI ===== */
-function getSesi(){try{var s=localStorage.getItem(SESI_KEY);return s?JSON.parse(s):null}catch(e){return null}}
-function setSesi(o){try{localStorage.setItem(SESI_KEY,JSON.stringify(o))}catch(e){}}
-function clearSesi(){try{localStorage.removeItem(SESI_KEY)}catch(e){}}
-function loginErr(m){document.getElementById('login-err').textContent=m}
-
-function showLogin(){
-  document.getElementById('login-view').classList.add('show');
-  document.querySelector('.header').style.display='none';
-  document.getElementById('sidebar').style.display='none';
-  document.getElementById('sidebar').classList.remove('open');
-  document.getElementById('overlay').style.display='none';
-  document.getElementById('overlay').classList.remove('show');
-  var fr=document.getElementById('frame');fr.style.display='none';fr.src='about:blank';
-  document.getElementById('login-u').value='';
-  document.getElementById('login-p').value='';
-  loginErr('');
-}
-function showApp(){
-  var s=getSesi();
-  document.getElementById('login-view').classList.remove('show');
-  document.querySelector('.header').style.display='';
-  document.getElementById('sidebar').style.display='';
-  document.getElementById('overlay').style.display='';
-  var fr=document.getElementById('frame');fr.style.display='';
-  var cur=fr.getAttribute('src');
-  if(!cur||cur==='about:blank')fr.src='modul-dashboard.html';
-  document.getElementById('user-badge').textContent='👤 '+((s&&s.nama)||'DEDI');
-}
-async function doLogin(e){
-  if(e)e.preventDefault();
-  var u=document.getElementById('login-u').value.trim().toLowerCase();
-  var p=document.getElementById('login-p').value;
-  if(!u||!p){loginErr('Isi username & password.');return}
-  loginErr('');
-  var btn=document.getElementById('login-btn');btn.disabled=true;btn.textContent='MEMERIKSA...';
+/* ===== PENGATURAN FONT GLOBAL ===== */
+function FONT_get(){try{return JSON.parse(localStorage.getItem('EUP_FONT')||'null')||{}}catch(e){return{}}}
+function FONT_applyDoc(doc,isHome){
   try{
-    var r=await sb.from('master_akun').select('username,nama,role,aktif').eq('username',u).eq('password',p).eq('aktif',true).limit(1);
-    if(r.error){loginErr('Koneksi gagal: '+r.error.message);return}
-    if(!r.data||!r.data.length){loginErr('Username / password salah, atau akun nonaktif.');return}
-    var a=r.data[0];
-    setSesi({username:a.username,nama:a.nama||a.username.toUpperCase(),role:a.role||'OPERATOR'});
-    showApp();
-  }finally{btn.disabled=false;btn.textContent='MASUK'}
+    var s=FONT_get();
+    var old=doc.getElementById('fontOverride');if(old&&old.parentNode)old.parentNode.removeChild(old);
+    var fam=s.family||'Arial';
+    var css='';
+    if(/merriweather/i.test(fam))css+='@import url("https://fonts.googleapis.com/css2?family=Merriweather:wght@400;700;900&display=swap");';
+    css+='*:not(.ff-prev){font-family:"'+fam+'"!important}';
+    var st=doc.createElement('style');st.id='fontOverride';st.textContent=css;(doc.head||doc.documentElement).appendChild(st);
+    var z=s.zoom||1;
+    if(isHome){
+      var h=doc.querySelector('.header'),sb=doc.querySelector('.sidebar');
+      if(h)h.style.zoom=z;if(sb)sb.style.zoom=z;
+    }else{
+      doc.documentElement.style.zoom=z;
+    }
+  }catch(e){}
+}
+function FONT_applyAll(){
+  FONT_applyDoc(document,true);
+  var f=document.getElementById('frame');
+  if(f&&f.contentDocument)FONT_applyDoc(f.contentDocument,false);
+}
+window.FONT_applyAll=FONT_applyAll;
+function FONT_onIframeLoad(){
+  var f=document.getElementById('frame');
+  if(f&&f.contentDocument)FONT_applyDoc(f.contentDocument,false);
 }
 
-/* ===== MENU (tidak berubah) ===== */
 function buildSidebar(){
   let h=MENU.map(m=>'<li><a data-id="'+m.id+'" onclick="openMenu(\''+m.id+'\')">'+m.label+'</a></li>').join('');
   h+='<li><a class="logout" onclick="doLogout()">Logout</a></li>';
@@ -160,12 +116,14 @@ function toggleSidebar(){
   document.getElementById('overlay').classList.toggle('show');
 }
 function doLogout(){
-  if(confirm('Keluar dari aplikasi?')){clearSesi();showLogin()}
+  if(confirm('Keluar dari aplikasi?')){
+    document.getElementById('frame').src='soon.html?m=Sampai Jumpa';
+    closeSidebar();
+  }
 }
-
 buildSidebar();
 document.querySelector('#sidebar-menu a[data-id="dashboard"]').classList.add('active');
-if(getSesi()){showApp()}else{showLogin()}
+FONT_applyAll();
 </script>
 </body>
 </html>
