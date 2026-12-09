@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Log Mesin</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Arial',Helvetica,sans-serif!important;font-size:14px!important;font-weight:bold!important}
+body{background:#f4f6f9;min-height:100vh}
+.lg-container{padding:16px;padding-bottom:100px}
+.hd{text-align:center;color:#1155cc;font-size:18px;padding:14px;border-bottom:2px solid #1155cc;margin-bottom:16px}
+.lg-bar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.lg-btn{background:#1155cc;color:#fff;border:none;border-radius:6px;padding:12px 20px;font-weight:bold;letter-spacing:1px;cursor:pointer}
+.lg-btn.green{background:#22a555}
+.lg-btn:disabled{opacity:.6;cursor:wait}
+.lg-rec{background:#fff;border:1px solid #e3e7ee;border-radius:8px;margin-bottom:12px;overflow:hidden}
+.lg-rec-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:10px 12px;background:#f7f9fc;border-bottom:1px solid #e3e7ee}
+.lg-rec-left{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.lg-rec-no{background:#1155cc;color:#fff;border-radius:6px;padding:4px 10px;letter-spacing:1px;font-size:12px;white-space:nowrap}
+.lg-src{background:#e8eefb;color:#1155cc;border-radius:6px;padding:4px 10px;font-size:11px;letter-spacing:.5px;white-space:nowrap}
+.badge{display:inline-block;padding:3px 8px;border-radius:4px;font-size:11px}
+.st-Pending{background:#fff3cd;color:#8a6d00}
+.st-Approved{background:#e8f5e9;color:#1b7e43}
+.lg-rec-tgl{color:#666;font-size:12px;white-space:nowrap}
+.lg-rec-row{display:flex;align-items:flex-start;gap:12px;padding:9px 12px;border-bottom:1px solid #f0f2f6}
+.lg-rec-row:last-child{border-bottom:none}
+.lg-rec-lbl{flex:0 0 140px;color:#666;letter-spacing:.5px;text-transform:uppercase;font-size:12px;padding-top:2px}
+.lg-rec-val{flex:1;color:#112233;word-break:break-word}
+.err-msg{color:red;text-align:center;padding:20px;font-weight:bold;background:#fee;border-radius:8px}
+.empty-state{text-align:center;padding:40px;color:#888}
+.lg-toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:120;padding:12px 20px;border-radius:8px;font-weight:bold;letter-spacing:.5px;box-shadow:0 6px 18px rgba(0,0,0,.18);max-width:92%;text-align:center}
+.lg-toast.hidden{display:none}
+.lg-toast-ok{background:#e8f5e9;color:#1b7e43;border:1px solid #1b7e43}
+.lg-toast-err{background:#fdecea;color:#b00020;border:1px solid #b00020}
+.lg-dl-host{position:fixed;left:-100000px;top:0;width:760px;background:#f4f6f9;padding:20px;box-sizing:border-box}
+.lg-dl-host .lg-rec{box-shadow:none}
+.lg-dl-host .lg-rec-hd{background:#1155cc;color:#fff;border-bottom:none}
+.lg-dl-host .lg-rec-no{background:#fff;color:#1155cc}
+.lg-dl-host .lg-src{background:#fff;color:#1155cc}
+.lg-dl-host .lg-rec-tgl{color:#fff}
+.lg-dl-host .lg-rec-lbl{color:#1155cc}
+.lg-dl-host .lg-dl-footer{text-align:center;color:#555;font-style:italic;font-size:13px;padding:14px 0 4px;border-top:1px solid #d8dde6;margin-top:6px}
+@media(max-width:700px){
+.lg-rec-lbl{flex:0 0 110px}
+.lg-btn{padding:12px 14px}
+}
+</style>
+</head>
+<body>
+<div id="lg-toast" class="lg-toast hidden"></div>
+<div class="lg-container">
+  <div class="hd">LOG MESIN</div>
+  <div class="lg-bar">
+    <button class="lg-btn green" id="lg-approve" onclick="lgApproveAll()">✔ APPROVE SEMUA</button>
+    <button class="lg-btn" id="lg-dl" onclick="lgDownload()">📥 DOWNLOAD (1 HALAMAN)</button>
+  </div>
+  <div id="lg-area"></div>
+</div>
+
+<script>
+const SUPABASE_URL='https://ijefhnwfpkzmqskkqjhr.supabase.co';
+const SUPABASE_KEY='sb_publishable_cmk5cFjdhUZiBaE8kZFvxg_aFRGCr2s';
+const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const NAMA_HARI=['MINGGU','SENIN','SELASA','RABU','KAMIS','JUMAT','SABTU'];
+/* mapping kolom keterangan per tabel (diisi "BRIFING EUP" saat approve) */
+const KOL_KET={setting_mesin:'BRIFING_EUP',perbaikan_mesin:'KETERANGAN',kerusakan_mesin:'KETERANGAN',servis_berkala:'KETERANGAN'};
+const LABEL_SRC={setting_mesin:'SETTING',perbaikan_mesin:'PERBAIKAN',kerusakan_mesin:'KERUSAKAN',servis_berkala:'SERVIS'};
+var LG_ROWS=[];
+
+function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
+function fmtD(v){if(!v)return"";if(/^\d{4}-\d{2}-\d{2}/.test(String(v))){var p=String(v).split("-");return p[2]+"/"+p[1]+"/"+p[0]}return String(v)}
+function today(){var d=new Date();return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2)}
+function namaHari(iso){if(!iso)return"";var d=new Date(iso+"T00:00:00");return NAMA_HARI[d.getDay()]||""}
+function idTs(id){var m=String(id||"").match(/(\d+)\s*$/);return m?Number(m[1]):0}
+
+var lgToastTimer=null;
+function lgToast(msg,type){
+  var t=document.getElementById("lg-toast");if(!t)return;
+  t.textContent=msg;t.className="lg-toast "+(type==="err"?"lg-toast-err":"lg-toast-ok");
+  if(lgToastTimer){clearTimeout(lgToastTimer);lgToastTimer=null}
+  lgToastTimer=setTimeout(function(){t.className="lg-toast hidden";lgToastTimer=null},type==="err"?4000:2200);
+}
+
+function lgParseSpare(r){
+  var s=String(r.SPAREPART==null?"":r.SPAREPART).trim();
+  if(!s)return"";
+  var arr=[];
+  if(s.charAt(0)==='['){try{var p=JSON.parse(s);if(Array.isArray(p))arr=p}catch(e){}}
+  if(!arr.length)return s;
+  return arr.map(function(x){return (x.j||"")+(x.q?" ("+x.q+")":"")}).filter(Boolean).join(", ");
+}
+
+/* baris field: setting & perbaikan = semua kolom; kerusakan & servis = kolom terbatas */
+function lgFieldRows(r){
+  var src=r._src, rows="";
+  function row(lbl,val){rows+='<div class="lg-rec-row"><span class="lg-rec-lbl">'+esc(lbl)+'</span><span class="lg-rec-val">'+((val===""||val==null||val===undefined)?"-":esc(val))+'</span></div>'}
+  if(src==='setting_mesin'||src==='perbaikan_mesin'){
+    row("OPERATOR",r.OPERATOR);
+    row("MESIN",r.MESIN);
+    row("PENGECEKAN",r.PENGECEKAN);
+    row("TINDAKAN",r.TINDAKAN);
+    row("TEKNISI",r.TEKNISI);
+    row("TGL BRIFING",fmtD(r.TANGGAL_BRIFING));
+    row("KETERANGAN",r[KOL_KET[src]]);
+  }else{
+    var utama=(src==='kerusakan_mesin')?["KERUSAKAN","KERUSAKAN"]:["SERVIS BERKALA","SERVIS_BERKALA"];
+    row("OPERATOR",r.OPERATOR);
+    row("MESIN",r.MESIN);
+    row(utama[0],r[utama[1]]);
+    row("PENGECEKAN",r.PENGECEKAN);
+    row("TINDAKAN",r.TINDAKAN);
+    row("SPAREPART",lgParseSpare(r));
+    row("HASIL",r.HASIL);
+    row("TEKNISI",r.PELAKSANA||r.TEKNISI);
+  }
+  return rows;
+}
+
+function lgCard(r,dlMode){
+  var st=String(r.STATUS||"Pending");
+  var badge=(st.toUpperCase()==="PENDING")?'<span class="badge st-Pending">Pending</span>':(dlMode?'':'<span class="badge st-Approved">Approved</span>');
+  var hd='<div class="lg-rec-hd"><span class="lg-rec-left"><span class="lg-rec-no">NO '+esc(r._nor)+'</span><span class="lg-src">'+LABEL_SRC[r._src]+'</span>'+badge+'</span><span class="lg-rec-tgl">'+esc(r.HARI||namaHari(r.TANGGAL))+' · '+esc(fmtD(r.TANGGAL))+'</span></div>';
+  return '<div class="lg-rec">'+hd+lgFieldRows(r)+'</div>';
+}
+
+async function lgLoad(){
+  var area=document.getElementById("lg-area");
+  area.innerHTML='<div class="empty-state">Memuat...</div>';
+  var tables=['setting_mesin','perbaikan_mesin','kerusakan_mesin','servis_berkala'];
+  try{
+    var results=await Promise.all(tables.map(function(t){return sb.from(t).select('*')}));
+    var all=[];
+    results.forEach(function(res,i){
+      if(res.error)throw res.error;
+      (res.data||[]).forEach(function(x){x._src=tables[i];all.push(x)});
+    });
+    all.sort(function(a,b){
+      var ta=String(a.TANGGAL||""),tb=String(b.TANGGAL||"");
+      if(ta!==tb)return ta<tb?-1:1;
+      return idTs(a.id)-idTs(b.id);
+    });
+    all.forEach(function(x,i){x._nor=i+1});
+    LG_ROWS=all;
+    if(!all.length){area.innerHTML='<div class="empty-state">BELUM ADA DATA di Log Mesin.</div>';return}
+    area.innerHTML=all.map(function(r){return lgCard(r,false)}).join("");
+  }catch(e){area.innerHTML='<div class="err-msg">GAGAL MUAT: '+esc(e.message)+'</div>'}
+}
+
+async function lgApproveAll(){
+  var pending=LG_ROWS.filter(function(r){return String(r.STATUS||"Pending").toUpperCase()==="PENDING"});
+  if(!pending.length){lgToast("Tidak ada data Pending untuk di-approve.","err");return}
+  var btn=document.getElementById("lg-approve");btn.disabled=true;btn.textContent="MEN-APPROVE...";
+  var tgl=today();
+  try{
+    await Promise.all(pending.map(function(r){
+      var upd={STATUS:'Approved',TANGGAL_BRIFING:tgl};
+      upd[KOL_KET[r._src]]='BRIFING EUP';
+      return sb.from(r._src).update(upd).eq('id',r.id);
+    }));
+    btn.disabled=false;btn.textContent="✔ APPROVE SEMUA";
+    lgToast(pending.length+" data DI-APPROVE.","ok");
+    lgLoad();
+  }catch(e){btn.disabled=false;btn.textContent="✔ APPROVE SEMUA";lgToast("Gagal approve: "+e.message,"err")}
+}
+
+function lgDownload(){
+  if(typeof html2canvas==="undefined"){lgToast("Library gambar belum siap.","err");return}
+  if(!LG_ROWS.length){lgToast("Tidak ada data untuk di-download.","err");return}
+  var btn=document.getElementById("lg-dl");btn.disabled=true;btn.textContent="MEMBUAT...";
+  var host=document.createElement("div");host.className="lg-dl-host";
+  host.innerHTML=LG_ROWS.map(function(r){return lgCard(r,true)}).join("")+'<div class="lg-dl-footer">&copy; '+new Date().getFullYear()+' EUP GUDANG TAIPA - LOG MESIN</div>';
+  document.body.appendChild(host);
+  html2canvas(host,{backgroundColor:"#f4f6f9",scale:2,useCORS:true}).then(function(canvas){
+    if(host.parentNode)document.body.removeChild(host);
+    try{
+      var a=document.createElement("a");a.href=canvas.toDataURL("image/png");
+      a.download="LOG_MESIN_"+today()+".png";
+      document.body.appendChild(a);a.click();document.body.removeChild(a);
+      btn.disabled=false;btn.textContent="📥 DOWNLOAD (1 HALAMAN)";
+      lgToast("Gambar 1 halaman tersimpan.","ok");
+    }catch(e){btn.disabled=false;btn.textContent="📥 DOWNLOAD (1 HALAMAN)";lgToast("Gagal gambar: "+e.message,"err")}
+  }).catch(function(e){if(host.parentNode)document.body.removeChild(host);btn.disabled=false;btn.textContent="📥 DOWNLOAD (1 HALAMAN)";lgToast("Gagal: "+(e&&e.message||e),"err")});
+}
+
+lgLoad();
+</script>
+</body>
+</html>
