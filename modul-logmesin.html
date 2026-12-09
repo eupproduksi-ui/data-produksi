@@ -64,7 +64,6 @@ const SUPABASE_URL='https://ijefhnwfpkzmqskkqjhr.supabase.co';
 const SUPABASE_KEY='sb_publishable_cmk5cFjdhUZiBaE8kZFvxg_aFRGCr2s';
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const NAMA_HARI=['MINGGU','SENIN','SELASA','RABU','KAMIS','JUMAT','SABTU'];
-/* mapping kolom keterangan per tabel (diisi "BRIFING EUP" saat approve) */
 const KOL_KET={setting_mesin:'BRIFING_EUP',perbaikan_mesin:'KETERANGAN',kerusakan_mesin:'KETERANGAN',servis_berkala:'KETERANGAN'};
 const LABEL_SRC={setting_mesin:'SETTING',perbaikan_mesin:'PERBAIKAN',kerusakan_mesin:'KERUSAKAN',servis_berkala:'SERVIS'};
 var LG_ROWS=[];
@@ -92,16 +91,22 @@ function lgParseSpare(r){
   return arr.map(function(x){return (x.j||"")+(x.q?" ("+x.q+")":"")}).filter(Boolean).join(", ");
 }
 
-/* baris field per sumber */
+/* baris field per sumber; STATUS selalu tepat di bawah TEKNISI */
 function lgFieldRows(r){
   var src=r._src, rows="";
   function row(lbl,val){rows+='<div class="lg-rec-row"><span class="lg-rec-lbl">'+esc(lbl)+'</span><span class="lg-rec-val">'+((val===""||val==null||val===undefined)?"-":esc(val))+'</span></div>'}
+  function rowStatus(){
+    var st=String(r.STATUS||"Pending");
+    var cls=(st.toUpperCase()==="PENDING")?"st-Pending":"st-Approved";
+    rows+='<div class="lg-rec-row"><span class="lg-rec-lbl">STATUS</span><span class="lg-rec-val"><span class="badge '+cls+'">'+esc(st)+'</span></span></div>';
+  }
   if(src==='setting_mesin'||src==='perbaikan_mesin'){
     row("OPERATOR",r.OPERATOR);
     row("MESIN",r.MESIN);
     row("PENGECEKAN",r.PENGECEKAN);
     row("TINDAKAN",r.TINDAKAN);
     row("TEKNISI",r.TEKNISI);
+    rowStatus();
     row("TGL BRIFING",fmtD(r.TANGGAL_BRIFING));
     row("KETERANGAN",r[KOL_KET[src]]);
   }else if(src==='kerusakan_mesin'){
@@ -113,6 +118,7 @@ function lgFieldRows(r){
     row("SPAREPART",lgParseSpare(r));
     row("HASIL",r.HASIL);
     row("TEKNISI",r.PELAKSANA||r.TEKNISI);
+    rowStatus();
     row("TGL BRIFING",fmtD(r.TANGGAL_BRIFING));
     row("KETERANGAN",r[KOL_KET[src]]);
   }else{
@@ -124,16 +130,16 @@ function lgFieldRows(r){
     row("SPAREPART",lgParseSpare(r));
     row("HASIL",r.HASIL);
     row("TEKNISI",r.PELAKSANA||r.TEKNISI);
+    rowStatus();
     row("TGL BRIFING",fmtD(r.TANGGAL_BRIFING));
     row("KETERANGAN",r[KOL_KET[src]]);
   }
   return rows;
 }
 
+/* header bersih: NO + label sumber + tanggal (STATUS sudah jadi baris field) */
 function lgCard(r,dlMode){
-  var st=String(r.STATUS||"Pending");
-  var badge=(st.toUpperCase()==="PENDING")?'<span class="badge st-Pending">Pending</span>':(dlMode?'':'<span class="badge st-Approved">Approved</span>');
-  var hd='<div class="lg-rec-hd"><span class="lg-rec-left"><span class="lg-rec-no">NO '+esc(r._nor)+'</span><span class="lg-src">'+LABEL_SRC[r._src]+'</span>'+badge+'</span><span class="lg-rec-tgl">'+esc(r.HARI||namaHari(r.TANGGAL))+' · '+esc(fmtD(r.TANGGAL))+'</span></div>';
+  var hd='<div class="lg-rec-hd"><span class="lg-rec-left"><span class="lg-rec-no">NO '+esc(r._nor)+'</span><span class="lg-src">'+LABEL_SRC[r._src]+'</span></span><span class="lg-rec-tgl">'+esc(r.HARI||namaHari(r.TANGGAL))+' · '+esc(fmtD(r.TANGGAL))+'</span></div>';
   return '<div class="lg-rec">'+hd+lgFieldRows(r)+'</div>';
 }
 
