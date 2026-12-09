@@ -56,7 +56,6 @@ body{background:#f4f6f9;min-height:100vh;display:flex;flex-direction:column}
 .data-table tr:nth-child(even){background:#f7f9fc}
 .qr-modal{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.8);z-index:2000;align-items:center;justify-content:center}
 .qr-modal.show{display:flex}
-/* ===== SUDUT MODAL TAJAM (AMAN, tidak disentuh) ===== */
 .qr-modal-content{background:#fff;padding:20px;border-radius:0;max-width:500px;width:90%;position:relative}
 .qr-modal-content h3{color:#1155cc;margin-bottom:15px}
 #qr-reader{width:100%;border-radius:0;overflow:hidden}
@@ -76,6 +75,25 @@ body{background:#f4f6f9;min-height:100vh;display:flex;flex-direction:column}
 .mesin-card:hover,.mesin-card:active{background:#1155cc;color:#fff}
 .subview{display:none}
 .subview.active{display:block}
+
+/* ===== KHUSUS HP: hanya FORM yang berubah; data/detail TIDAK tersentuh ===== */
+@media (max-width:700px){
+  .main{padding:12px;padding-bottom:90px}
+  .card{padding:14px}
+  .form-row{flex-direction:column;align-items:stretch;gap:6px;margin-bottom:12px}
+  .form-row label{width:auto;font-size:13px}
+  .kpc-wrap{width:100%}
+  #dim-table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .dim-table{min-width:560px}
+  .dim-table th{padding:12px 8px;font-size:14px}
+  .dim-table td{padding:6px}
+  .dim-table td input{padding:14px 6px;border:1px solid #cfd6e0;border-radius:8px;font-size:16px}
+  .extra-table{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch;min-width:480px}
+  .extra-table th{padding:12px 8px;font-size:14px}
+  .extra-table td{padding:6px}
+  .extra-table td input{padding:14px 6px;border:1px solid #cfd6e0;border-radius:8px;font-size:16px}
+  .btn-simpan{width:100%}
+}
 </style>
 </head>
 <body>
@@ -192,7 +210,7 @@ function dimShow(name){
 }
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
 function fmt2(v){if(v===null||v===undefined||v==='')return '0.00';const n=Number(v);return isNaN(n)?'0.00':n.toFixed(2);}
-function fmt0(v){if(v===null||v===undefined||v==='')return '0';const n=Number(v);if(isNaN(n))return '0';return n===0?'0':n.toFixed(2);}
+function fmt0(v){if(v===null||v===undefined||v==='')return '0';const n=Number(v);if(isNaN(n)?'0':n.toFixed(2));return n===0?'0':n.toFixed(2);}
 function zInt(v){return (v===null||v===undefined||v==='')?'0':v;}
 function toast(m,t){
   const el=document.createElement('div');
