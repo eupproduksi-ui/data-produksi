@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Perbaikan Mesin</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Arial',Helvetica,sans-serif!important;font-size:14px!important;font-weight:bold!important}
+body{background:#f4f6f9;min-height:100vh}
+.pb-container{padding:16px}
+.hd{text-align:center;color:#1155cc;font-size:18px;padding:14px;border-bottom:2px solid #1155cc;margin-bottom:16px}
+.pb-crumb{display:flex;align-items:center;gap:12px;margin-bottom:14px;background:#f4f6f9;padding-bottom:12px;width:100%}
+.pb-crumb button{background:#fff;border:1px solid #dfe4ec;border-radius:8px;padding:8px 14px;color:#1155cc;cursor:pointer}
+.pb-crumb span{color:#1155cc;letter-spacing:1px;text-transform:uppercase}
+.pb-card{background:#fff;border:1px solid #e3e7ee;border-radius:8px;padding:14px;margin-bottom:14px;width:100%}
+.pb-card h3{color:#1155cc;border-bottom:2px solid #1155cc;padding-bottom:10px;margin-bottom:16px}
+.pb-frow{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+.pb-frow label{width:150px;font-weight:bold;color:#222;letter-spacing:1px}
+.pb-frow input,.pb-frow select,.pb-frow textarea{flex:1;padding:12px;border:1px solid #cfd6e0;border-radius:6px;background:#fff;color:#112233;font-weight:bold}
+.pb-frow input[readonly]{background:#eceff3;color:#555}
+.pb-frow textarea{min-height:70px;resize:vertical;line-height:1.4}
+.pb-primary{background:#1155cc;color:#fff;border:none;border-radius:6px;padding:12px 22px;font-weight:bold;letter-spacing:1px;cursor:pointer}
+.pb-outline{background:#fff;color:#1155cc;border:1px solid #1155cc;border-radius:6px;padding:12px 20px;font-weight:bold;cursor:pointer}
+.pb-form-foot{display:flex;justify-content:space-between;align-items:center;background:#e5e9f0;padding:12px;border-radius:8px;margin-top:10px;gap:10px}
+.pb-fab{position:fixed!important;right:24px!important;bottom:24px!important;width:58px!important;height:58px!important;border-radius:50%!important;background:#1155cc!important;color:#fff!important;border:none!important;box-shadow:0 4px 14px rgba(0,0,0,.35)!important;z-index:9999!important;cursor:pointer!important;display:flex!important;align-items:center!important;justify-content:center!important;font-size:32px!important;padding:0!important}
+.pb-fab:active{background:#0d3f92!important;transform:scale(.95)!important}
+.pb-fab.is-hidden{display:none!important}
+.pb-rec{background:#fff;border:1px solid #e3e7ee;border-radius:8px;margin-bottom:12px;overflow:hidden}
+.pb-rec-hd{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:#f7f9fc;border-bottom:1px solid #e3e7ee}
+.pb-rec-left{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pb-act{display:inline-flex;gap:6px;align-items:center}
+.pb-ico{background:#fff;border:1px solid #dfe4ec;border-radius:8px;width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.pb-ico:active{background:#eef2f8}
+.pb-rec-no{background:#1155cc;color:#fff;border-radius:6px;padding:4px 10px;letter-spacing:1px;font-size:12px;white-space:nowrap}
+.pb-rec-tgl{color:#666;font-size:12px;white-space:nowrap}
+.pb-rec-row{display:flex;align-items:flex-start;gap:12px;padding:9px 12px;border-bottom:1px solid #f0f2f6}
+.pb-rec-row:last-child{border-bottom:none}
+.pb-rec-lbl{flex:0 0 130px;color:#666;letter-spacing:.5px;text-transform:uppercase;font-size:12px;padding-top:2px}
+.pb-rec-val{flex:1;color:#112233;word-break:break-word}
+.badge{display:inline-block;padding:3px 8px;border-radius:4px;font-size:11px}
+.st-Pending{background:#fff3cd;color:#8a6d00}
+.err-msg{color:red;text-align:center;padding:20px;font-weight:bold;background:#fee;border-radius:8px}
+.empty-state{text-align:center;padding:40px;color:#888}
+.pb-modal{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:200;display:flex;align-items:center;justify-content:center;padding:16px}
+.pb-modal.hidden{display:none}
+.pb-modal-box{background:#fff;border-radius:10px;width:420px;max-width:100%;overflow:hidden}
+.pb-modal-hd{padding:14px 16px;background:#d32f2f;color:#fff;letter-spacing:1px}
+.pb-modal-bd{padding:16px;color:#222;line-height:1.5;font-weight:normal!important}
+.pb-modal-bd b{font-weight:bold!important}
+.pb-modal-ft{display:flex;justify-content:flex-end;gap:10px;padding:12px 16px;background:#f4f6f9;border-top:1px solid #e3e7ee}
+.pb-danger{background:#d32f2f;color:#fff;border:none;border-radius:6px;padding:10px 18px;letter-spacing:1px;cursor:pointer;font-weight:bold}
+.pb-danger:disabled{opacity:.6;cursor:wait}
+.pb-toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:120;padding:12px 20px;border-radius:8px;font-weight:bold;letter-spacing:.5px;box-shadow:0 6px 18px rgba(0,0,0,.18);max-width:92%;text-align:center}
+.pb-toast.hidden{display:none}
+.pb-toast-ok{background:#e8f5e9;color:#1b7e43;border:1px solid #1b7e43}
+.pb-toast-err{background:#fdecea;color:#b00020;border:1px solid #b00020}
+@media(max-width:700px){
+.pb-frow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin-bottom:12px}
+.pb-frow>label{flex:0 0 100%;width:auto;min-width:0;white-space:normal;margin:0}
+.pb-frow>input,.pb-frow>select,.pb-frow>textarea{flex:1 1 auto;min-width:0;width:auto}
+.pb-primary,.pb-outline{padding:12px 14px}
+.pb-rec-lbl{flex:0 0 110px}
+.pb-ico{width:30px;height:30px}
+}
+</style>
+</head>
+<body>
+<div id="pb-toast" class="pb-toast hidden"></div>
+<div class="pb-container">
+
+<div id="view-main">
+  <div class="pb-card"><div class="hd">PERBAIKAN MESIN</div></div>
+  <div id="table-area"></div>
+</div>
+
+<div id="view-form" style="display:none">
+  <div class="pb-card pb-crumb">
+    <button onclick="backToMain()">&#9664;</button>
+    <span id="pb-crumb-t">INPUT DATA PERBAIKAN MESIN</span>
+  </div>
+  <div class="pb-card">
+    <h3 id="pb-h3">INPUT DATA PERBAIKAN MESIN</h3>
+    <form onsubmit="event.preventDefault(); simpan();">
+      <div class="pb-frow"><label>NO</label><input name="no" readonly value=""></div>
+      <div class="pb-frow"><label>TANGGAL</label><input name="tanggal" type="date" required onchange="refreshNo()"></div>
+      <div class="pb-frow"><label>OPERATOR</label><input readonly id="opfld"></div>
+      <div class="pb-frow"><label>MESIN</label><select name="mesin" id="msfld" required onchange="refreshNo()"><option value="">-- Pilih --</option></select></div>
+      <div class="pb-frow"><label>PENGECEKAN</label><textarea name="pengecekan" required></textarea></div>
+      <div class="pb-frow"><label>TINDAKAN</label><textarea name="tindakan"></textarea></div>
+      <div class="pb-frow"><label>TEKNISI</label><select name="teknisi" id="tkfld" required><option value="">-- Pilih --</option></select></div>
+      <div class="pb-form-foot">
+        <button type="submit" class="pb-primary" id="sbm">SIMPAN</button>
+        <button type="button" class="pb-outline" onclick="backToMain()">BATAL</button>
+      </div>
+    </form>
+  </div>
+</div>
+</div>
+
+<button class="pb-fab" id="fab" onclick="openForm()" title="Input Data Perbaikan Mesin">+</button>
+
+<div id="pb-del-modal" class="pb-modal hidden">
+  <div class="pb-modal-box">
+    <div class="pb-modal-hd">KONFIRMASI HAPUS</div>
+    <div class="pb-modal-bd" id="pb-del-txt"></div>
+    <div class="pb-modal-ft">
+      <button class="pb-outline" onclick="pbCloseHapus()">BATAL</button>
+      <button class="pb-danger" id="pb-del-ok" onclick="pbDoHapus()">HAPUS</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const SUPABASE_URL='https://ijefhnwfpkzmqskkqjhr.supabase.co';
+const SUPABASE_KEY='sb_publishable_cmk5cFjdhUZiBaE8kZFvxg_aFRGCr2s';
+const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const TABEL='perbaikan_mesin';
+const LIST_MSIN=['RENGG 031-F','RENGG 033-F','TRUSS-038-F','TRUSS-039-F','TRUSS-043-F'];
+const LIST_TEK=['WINGGLI','DEDI','RISNO','HENDRIK','DIKI'];
+const USER_NAMA='DEDI';
+const NAMA_HARI=['MINGGU','SENIN','SELASA','RABU','KAMIS','JUMAT','SABTU'];
+
+var PB_EDIT_ID=null, PB_DEL_LOC=null, PB_ROWS=[];
+
+function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
+function att(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/"/g,"&quot;")}
+function fmtD(v){if(!v)return"";if(/^\d{4}-\d{2}-\d{2}/.test(String(v))){var p=String(v).split("-");return p[2]+"/"+p[1]+"/"+p[0]}return String(v)}
+function today(){var d=new Date();return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2)}
+function namaHari(iso){if(!iso)return"";var d=new Date(iso+"T00:00:00");return NAMA_HARI[d.getDay()]||""}
+
+var pbToastTimer=null;
+function pbToast(msg,type){
+  var t=document.getElementById("pb-toast");if(!t)return;
+  t.textContent=msg;t.className="pb-toast "+(type==="err"?"pb-toast-err":"pb-toast-ok");
+  if(pbToastTimer){clearTimeout(pbToastTimer);pbToastTimer=null}
+  pbToastTimer=setTimeout(function(){t.className="pb-toast hidden";pbToastTimer=null},type==="err"?4000:2200);
+}
+var PB_ICO_EDIT='<svg width="16" height="16" viewBox="0 0 24 24"><path fill="#1155cc" d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a.996.996 0 0 0 0-1.41l-2.34-2.34a.996.996 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>';
+var PB_ICO_DEL='<svg width="16" height="16" viewBox="0 0 24 24"><path fill="#d32f2f" d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>';
+
+var PB_FIELDS=[
+  ["HARI","HARI",0,0],
+  ["OPERATOR","OPERATOR",0,0],
+  ["MESIN","MESIN",0,0],
+  ["PENGECEKAN","PENGECEKAN",0,0],
+  ["TINDAKAN","TINDAKAN",0,0],
+  ["TEKNISI","TEKNISI",0,0],
+  ["STATUS","STATUS",0,1],
+  ["TGL BRIFING","TANGGAL_BRIFING",1,0],
+  ["KETERANGAN","KETERANGAN",0,0]
+];
+
+function fillSel(id,arr){var el=document.getElementById(id);if(!el)return;el.innerHTML='<option value="">-- Pilih --</option>'+arr.map(function(x){return'<option value="'+esc(x)+'">'+esc(x)+'</option>'}).join("")}
+
+async function refreshNo(){
+  if(PB_EDIT_ID)return;
+  var f=document.querySelector("#view-form form");
+  if(!f.mesin.value||!f.tanggal.value){f.no.value="";return}
+  var t=f.tanggal.value,ym=t.slice(0,7),p=ym.split('-'),y=+p[0],m=+p[1];
+  var last=new Date(y,m,0).getDate();
+  var awal=ym+'-01',akhir=ym+'-'+String(last).padStart(2,'0');
+  var r=await sb.from(TABEL).select('"NO"').eq('MESIN',f.mesin.value).gte('TANGGAL',awal).lte('TANGGAL',akhir);
+  var mx=0;(r.data||[]).forEach(function(x){var n=Number(x.NO)||0;if(n>mx)mx=n});
+  f.no.value=mx+1;
+}
+function ensureOpt(sel,val){if(!sel||val==null||val==="")return;val=String(val);for(var i=0;i<sel.options.length;i++){if(String(sel.options[i].value)===val)return}var o=document.createElement("option");o.value=val;o.textContent=val;sel.appendChild(o)}
+
+function pbCard(r){
+  var la="data-id='"+att(r.id)+"' data-no='"+att(r.NO)+"' data-tgl='"+att(r.TANGGAL)+"' data-msin='"+att(r.MESIN)+"'";
+  var acts="<span class='pb-act'>"+
+    "<button class='pb-ico' title='Edit' onclick='pbEdit(this)' "+la+">"+PB_ICO_EDIT+"</button>"+
+    "<button class='pb-ico' title='Hapus' onclick='pbHapus(this)' "+la+">"+PB_ICO_DEL+"</button></span>";
+  var hd='<div class="pb-rec-hd"><span class="pb-rec-left"><span class="pb-rec-no">NO '+esc(r.NO||"-")+'</span>'+acts+'</span><span class="pb-rec-tgl">'+esc(r.HARI||namaHari(r.TANGGAL))+' · '+esc(fmtD(r.TANGGAL))+'</span></div>';
+  var rows="";
+  for(var i=0;i<PB_FIELDS.length;i++){
+    var f=PB_FIELDS[i],v=r[f[1]],vh;
+    if(f[3]){
+      if(String(v||"").toUpperCase()!=="PENDING")continue;
+      vh='<span class="badge st-'+esc(v||"Pending")+'">'+esc(v||"Pending")+'</span>';
+    }else{
+      v=f[2]?fmtD(v):v;
+      vh=(v===""||v==null||v===undefined)?"-":esc(v);
+    }
+    rows+='<div class="pb-rec-row"><span class="pb-rec-lbl">'+f[0]+'</span><span class="pb-rec-val">'+vh+'</span></div>';
+  }
+  return '<div class="pb-rec">'+hd+rows+'</div>';
+}
+
+async function loadData(){
+  var area=document.getElementById("table-area");
+  area.innerHTML='<div class="empty-state">Memuat...</div>';
+  var r=await sb.from(TABEL).select('*').order('TANGGAL',{ascending:true}).order('NO',{ascending:true});
+  if(r.error){area.innerHTML='<div class="err-msg">GAGAL MUAT: '+esc(r.error.message)+'</div>';return}
+  var rows=r.data||[];PB_ROWS=rows;
+  if(!rows.length){area.innerHTML='<div class="empty-state">BELUM ADA DATA<br>Tekan tombol + untuk input data pertama</div>';return}
+  area.innerHTML=rows.map(pbCard).join("");
+}
+function openForm(){
+  PB_EDIT_ID=null;
+  document.getElementById("view-main").style.display="none";
+  document.getElementById("view-form").style.display="block";
+  document.getElementById("fab").classList.add("is-hidden");
+  var f=document.querySelector("#view-form form");f.reset();
+  f.tanggal.value=today();
+  document.getElementById("opfld").value=USER_NAMA;
+  document.getElementById("pb-crumb-t").textContent="INPUT DATA PERBAIKAN MESIN";
+  document.getElementById("pb-h3").textContent="INPUT DATA PERBAIKAN MESIN";
+  var b=document.getElementById("sbm");if(b){b.disabled=false;b.textContent="SIMPAN"}
+  refreshNo();
+}
+function backToMain(){
+  PB_EDIT_ID=null;
+  document.getElementById("view-form").style.display="none";
+  document.getElementById("view-main").style.display="block";
+  document.getElementById("fab").classList.remove("is-hidden");
+}
+function pbEdit(btn){
+  var d=btn.dataset||{},rec=null;
+  for(var i=0;i<PB_ROWS.length;i++){if(String(PB_ROWS[i].id)===String(d.id)){rec=PB_ROWS[i];break}}
+  if(!rec){pbToast("Data tidak ditemukan","err");loadData();return}
+  PB_EDIT_ID=d.id;
+  document.getElementById("view-main").style.display="none";
+  document.getElementById("view-form").style.display="block";
+  document.getElementById("fab").classList.add("is-hidden");
+  var f=document.querySelector("#view-form form");f.reset();
+  f.no.value=rec.NO||"";
+  document.getElementById("opfld").value=rec.OPERATOR||"";
+  f.tanggal.value=rec.TANGGAL||"";
+  ensureOpt(document.getElementById("msfld"),rec.MESIN);f.mesin.value=rec.MESIN||"";
+  f.pengecekan.value=rec.PENGECEKAN||"";
+  f.tindakan.value=rec.TINDAKAN||"";
+  ensureOpt(document.getElementById("tkfld"),rec.TEKNISI);f.teknisi.value=rec.TEKNISI||"";
+  document.getElementById("pb-crumb-t").textContent="EDIT DATA PERBAIKAN MESIN";
+  document.getElementById("pb-h3").textContent="EDIT DATA PERBAIKAN MESIN";
+  var b=document.getElementById("sbm");if(b){b.disabled=false;b.textContent="SIMPAN PERUBAHAN"}
+}
+function pbHapus(btn){
+  var d=btn.dataset||{};PB_DEL_LOC={id:d.id||"",no:d.no||"",tanggal:d.tgl||"",mesin:d.msin||""};
+  document.getElementById("pb-del-txt").innerHTML="Anda akan menghapus <b>1 data</b> Perbaikan Mesin:<br><br>NO <b>"+esc(PB_DEL_LOC.no||"-")+"</b> · Tgl <b>"+esc(fmtD(PB_DEL_LOC.tanggal))+"</b> · Mesin <b>"+esc(PB_DEL_LOC.mesin||"-")+"</b><br><br>Tindakan ini <b>PERMANEN</b>.";
+  var ok=document.getElementById("pb-del-ok");ok.disabled=false;ok.textContent="HAPUS";
+  document.getElementById("pb-del-modal").classList.remove("hidden");
+}
+function pbCloseHapus(){document.getElementById("pb-del-modal").classList.add("hidden");PB_DEL_LOC=null}
+async function pbDoHapus(){
+  var ok=document.getElementById("pb-del-ok");if(ok.disabled||!PB_DEL_LOC)return;
+  ok.disabled=true;ok.textContent="MENGHAPUS...";
+  var r=await sb.from(TABEL).delete().eq('id',PB_DEL_LOC.id);
+  pbCloseHapus();
+  if(r.error){pbToast("Gagal hapus: "+r.error.message,"err");return}
+  pbToast("DATA DIHAPUS.","ok");loadData();
+}
+async function simpan(){
+  var f=document.querySelector("#view-form form"),btn=document.getElementById("sbm");
+  btn.disabled=true;btn.textContent="MENYIMPAN...";
+  var base={
+    NO:Number(f.no.value)||1,
+    HARI:namaHari(f.tanggal.value),
+    TANGGAL:f.tanggal.value,
+    OPERATOR:USER_NAMA,
+    MESIN:f.mesin.value,
+    PENGECEKAN:f.pengecekan.value,
+    TINDAKAN:f.tindakan.value,
+    TEKNISI:f.teknisi.value
+  };
+  try{
+    if(PB_EDIT_ID){
+      var r=await sb.from(TABEL).update(base).eq('id',PB_EDIT_ID);
+      if(r.error){btn.disabled=false;btn.textContent="SIMPAN PERUBAHAN";pbToast("Gagal: "+r.error.message,"err");return}
+      btn.textContent="SIMPAN PERUBAHAN";pbToast("DATA DIPERBARUI","ok");PB_EDIT_ID=null;
+    }else{
+      base.id='PB-'+Date.now();base.STATUS='Pending';base.TANGGAL_BRIFING=null;base.KETERANGAN=null;
+      var r2=await sb.from(TABEL).insert([base]);
+      if(r2.error){btn.disabled=false;btn.textContent="SIMPAN";pbToast("Gagal: "+r2.error.message,"err");return}
+      btn.textContent="SIMPAN";pbToast("DATA TERSIMPAN","ok");
+    }
+    setTimeout(function(){backToMain();loadData()},900);
+  }catch(e){btn.disabled=false;btn.textContent="SIMPAN";pbToast("Crash: "+e.message,"err")}
+}
+fillSel("msfld",LIST_MSIN);fillSel("tkfld",LIST_TEK);loadData();
+</script>
+</body>
+</html>
