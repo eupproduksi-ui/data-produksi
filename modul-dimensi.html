@@ -23,6 +23,8 @@ body{background:#f4f6f9;min-height:100vh;display:flex;flex-direction:column}
 .kpc-wrap{display:flex;gap:8px;flex:1}
 .kpc-wrap input{flex:1}
 .kpc-scan{background:#1155cc;color:#fff;border:none;border-radius:6px;width:44px;height:44px;cursor:pointer;font-size:20px;display:flex;align-items:center;justify-content:center}
+/* wrapper scroll untuk kedua tabel input */
+#dim-table-wrap,#extra-table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
 .dim-table{width:100%;border-collapse:collapse;margin:15px 0}
 .dim-table th{background:#1155cc;color:#fff;padding:10px;border:1px solid #0d3f92;font-size:13px;font-weight:bold}
 .dim-table td{padding:4px;border:1px solid #e3e7ee}
@@ -76,22 +78,19 @@ body{background:#f4f6f9;min-height:100vh;display:flex;flex-direction:column}
 .subview{display:none}
 .subview.active{display:block}
 
-/* ===== KHUSUS HP: hanya FORM yang berubah; data/detail TIDAK tersentuh ===== */
+/* ===== KHUSUS HP: form saja; data/detail tidak tersentuh ===== */
 @media (max-width:700px){
   .main{padding:12px;padding-bottom:90px}
   .card{padding:14px}
   .form-row{flex-direction:column;align-items:stretch;gap:6px;margin-bottom:12px}
   .form-row label{width:auto;font-size:13px}
   .kpc-wrap{width:100%}
-  #dim-table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  /* kedua tabel input bisa digeser, sel besar rounded */
   .dim-table{min-width:560px}
-  .dim-table th{padding:12px 8px;font-size:14px}
-  .dim-table td{padding:6px}
-  .dim-table td input{padding:14px 6px;border:1px solid #cfd6e0;border-radius:8px;font-size:16px}
-  .extra-table{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch;min-width:480px}
-  .extra-table th{padding:12px 8px;font-size:14px}
-  .extra-table td{padding:6px}
-  .extra-table td input{padding:14px 6px;border:1px solid #cfd6e0;border-radius:8px;font-size:16px}
+  .extra-table{min-width:480px}
+  .dim-table th,.extra-table th{padding:12px 8px;font-size:14px}
+  .dim-table td,.extra-table td{padding:6px}
+  .dim-table td input,.extra-table td input{padding:14px 6px;border:1px solid #cfd6e0;border-radius:8px;font-size:16px}
   .btn-simpan{width:100%}
 }
 </style>
@@ -156,16 +155,18 @@ body{background:#f4f6f9;min-height:100vh;display:flex;flex-direction:column}
       </div>
       <div class="form-row"><label>PANJANG PRODUK (mm)</label><input id="f-pjg" type="number"></div>
       <div id="dim-table-wrap"></div>
-      <table class="extra-table">
-        <tr><th>L.B</th><th>BOW</th><th>CEMBER</th><th>TWIST</th><th>BERAT</th></tr>
-        <tr>
-          <td><input id="f-lb" class="lb-auto" type="text" inputmode="decimal"></td>
-          <td><input id="f-bow" class="dec2" type="text" inputmode="decimal"></td>
-          <td><input id="f-cember" class="dec2" type="text" inputmode="decimal"></td>
-          <td><input id="f-twist" class="dec2" type="text" inputmode="decimal"></td>
-          <td><input id="f-berat" class="dec2" type="text" inputmode="decimal"></td>
-        </tr>
-      </table>
+      <div id="extra-table-wrap">
+        <table class="extra-table">
+          <tr><th>L.B</th><th>BOW</th><th>CEMBER</th><th>TWIST</th><th>BERAT</th></tr>
+          <tr>
+            <td><input id="f-lb" class="lb-auto" type="text" inputmode="decimal"></td>
+            <td><input id="f-bow" class="dec2" type="text" inputmode="decimal"></td>
+            <td><input id="f-cember" class="dec2" type="text" inputmode="decimal"></td>
+            <td><input id="f-twist" class="dec2" type="text" inputmode="decimal"></td>
+            <td><input id="f-berat" class="dec2" type="text" inputmode="decimal"></td>
+          </tr>
+        </table>
+      </div>
       <button class="btn-simpan" id="btn-simpan" onclick="simpanData()" disabled>SIMPAN</button>
       <input type="hidden" id="edit-id">
     </div>
@@ -210,7 +211,7 @@ function dimShow(name){
 }
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
 function fmt2(v){if(v===null||v===undefined||v==='')return '0.00';const n=Number(v);return isNaN(n)?'0.00':n.toFixed(2);}
-function fmt0(v){if(v===null||v===undefined||v==='')return '0';const n=Number(v);if(isNaN(n)?'0':n.toFixed(2));return n===0?'0':n.toFixed(2);}
+function fmt0(v){if(v===null||v===undefined||v==='')return '0';const n=Number(v);if(isNaN(n))return '0';return n===0?'0':n.toFixed(2);}
 function zInt(v){return (v===null||v===undefined||v==='')?'0':v;}
 function toast(m,t){
   const el=document.createElement('div');
