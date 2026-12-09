@@ -56,7 +56,12 @@ body{background:#f4f6f9;min-height:100vh;display:flex;flex-direction:column}
 .data-table td{padding:10px;border:1px solid #e3e7ee;text-align:center;font-size:14px;font-weight:bold}
 .data-table tr:nth-child(even){background:#f7f9fc}
 .tbl-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
-/* kartu detail */
+/* extra versi vertikal (default sembunyi; tampil di HP) */
+.extra-v{display:none;margin-top:10px}
+.extra-v .xrow{display:flex;padding:8px 4px;border-bottom:1px solid #f0f2f6}
+.extra-v .xrow:last-child{border-bottom:none}
+.extra-v .xl{flex:0 0 110px;color:#666;font-weight:bold;text-transform:uppercase;font-size:12px}
+.extra-v .xv{flex:1;color:#112233;font-weight:bold}
 .dcard{background:#fff;border:1px solid #e3e7ee;border-radius:8px;padding:20px;margin-bottom:20px}
 .dcard-qrrow{display:flex;gap:20px;align-items:center;margin-bottom:20px;flex-wrap:wrap}
 .dcard-qr{width:100px;height:100px;background:#fff;border:1px solid #e3e7ee;border-radius:6px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
@@ -101,7 +106,7 @@ body{background:#f4f6f9;min-height:100vh;display:flex;flex-direction:column}
   .dim-table td,.extra-table td{padding:6px}
   .dim-table td input,.extra-table td input{padding:14px 6px;border:1px solid #cfd6e0;border-radius:8px;font-size:16px}
   .btn-simpan{width:100%}
-  /* rapikan kartu detail di HP */
+  /* kartu detail HP: rapi, tanpa geser */
   .dcard{padding:12px}
   .dcard-qrrow{gap:12px;margin-bottom:12px}
   .dcard-qr{width:80px;height:80px}
@@ -109,7 +114,13 @@ body{background:#f4f6f9;min-height:100vh;display:flex;flex-direction:column}
   .dcard-info{grid-template-columns:110px 1fr;gap:6px 10px;font-size:13px;margin-bottom:12px}
   .action-bar{padding:8px;gap:6px;margin-bottom:10px}
   .act-btn{min-width:0;flex:1 1 calc(50% - 6px);padding:8px 4px;font-size:11px;gap:4px}
-  .tbl-scroll .data-table{min-width:520px}
+  /* tabel dimensi: kecilkan agar muat tanpa geser */
+  .tbl-scroll .data-table{min-width:0;width:100%}
+  .data-table th{padding:6px 2px;font-size:11px}
+  .data-table td{padding:6px 2px;font-size:12px}
+  /* extra: sembunyikan tabel horizontal, tampilkan vertikal ke bawah */
+  .extra-h{display:none}
+  .extra-v{display:block}
   .fs-modal-content{padding:16px}
   .fs-modal-content .dcard-info{grid-template-columns:110px 1fr;font-size:14px}
   .fs-modal-content .dcard-kpc{font-size:16px}
@@ -434,17 +445,19 @@ function posVals(r){return[
   [r.dim_32_1,r.dim_32_2,r.dim_32_3],[r.dim_24_1,r.dim_24_2,r.dim_24_3],
   [r.dim_10a_1,r.dim_10a_2,r.dim_10a_3],[r.dim_10b_1,r.dim_10b_2,r.dim_10b_3],
   [r.dim_3a_1,r.dim_3a_2,r.dim_3a_3],[r.dim_3b_1,r.dim_3b_2,r.dim_3b_3]];}
-/* nowrap=true untuk download (canvas) agar tidak terpotong; default dibungkus scroll */
 function dimTableHTML(bases,pv,nowrap){
   let t='<table class="data-table"><tr>'+bases.map(b=>'<th>'+b+' ± 1</th>').join('')+'</tr>';
   for(let row=0;row<3;row++){t+='<tr>'+bases.map((b,c)=>'<td>'+fmt2(pv[c][row])+'</td>').join('')+'</tr>';}
   t+='</table>';
   return nowrap?t:'<div class="tbl-scroll">'+t+'</div>';
 }
+/* extra: tabel horizontal (desktop/download) + daftar vertikal (HP) */
 function extraTableHTML(r,nowrap){
-  let t='<table class="data-table" style="margin-top:10px"><tr><th>L.B</th><th>BOW</th><th>CEMBER</th><th>TWIST</th><th>BERAT</th></tr>'+
-    '<tr><td>'+fmt2(r.lb)+'</td><td>'+fmt0(r.bow)+'</td><td>'+fmt0(r.cember)+'</td><td>'+fmt0(r.twist)+'</td><td>'+fmt0(r.berat)+'</td></tr></table>';
-  return nowrap?t:'<div class="tbl-scroll">'+t+'</div>';
+  const vals=[['L.B',fmt2(r.lb)],['BOW',fmt0(r.bow)],['CEMBER',fmt0(r.cember)],['TWIST',fmt0(r.twist)],['BERAT',fmt0(r.berat)]];
+  let tbl='<table class="data-table extra-h" style="margin-top:10px"><tr>'+vals.map(v=>'<th>'+v[0]+'</th>').join('')+'</tr><tr>'+vals.map(v=>'<td>'+v[1]+'</td>').join('')+'</tr></table>';
+  if(nowrap)return tbl;
+  let vert='<div class="extra-v">'+vals.map(v=>'<div class="xrow"><span class="xl">'+v[0]+'</span><span class="xv">'+v[1]+'</span></div>').join('')+'</div>';
+  return '<div class="tbl-scroll">'+tbl+'</div>'+vert;
 }
 function renderDetailCard(r){
   const bases=dimBases(r.mesin),pv=posVals(r);
