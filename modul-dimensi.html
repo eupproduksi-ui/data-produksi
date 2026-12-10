@@ -62,6 +62,13 @@ body{background:#f4f6f9;min-height:100vh;display:flex;flex-direction:column}
 .extra-v .xl{flex:0 0 110px;color:#666;font-weight:bold;text-transform:uppercase;font-size:12px}
 .extra-v .xv{flex:1;color:#112233;font-weight:bold}
 .dcard{background:#fff;border:1px solid #e3e7ee;border-radius:8px;padding:20px;margin-bottom:20px}
+/* header kartu: badge NO + ikon (1 baris) */
+.dcard-head{display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:nowrap}
+.dcard-no{background:#1155cc;color:#fff;border-radius:16px;padding:7px 14px;font-weight:bold;white-space:nowrap;font-size:14px}
+.dcard-icobtn{flex:0 0 auto;width:42px;height:40px;background:#fff;border:1px solid #dfe4ec;border-radius:8px;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.dcard-icobtn svg{width:20px;height:20px;fill:#1155cc}
+.dcard-icobtn.hapus svg{fill:#d32f2f}
+.dcard-icobtn:active{background:#e8eefb}
 .dcard-qrrow{display:flex;gap:20px;align-items:center;margin-bottom:20px;flex-wrap:wrap}
 .dcard-qr{width:100px;height:100px;background:#fff;border:1px solid #e3e7ee;border-radius:6px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
 .dcard-kpc{font-weight:bold;font-size:18px;color:#1155cc;word-break:break-all}
@@ -73,12 +80,6 @@ body{background:#f4f6f9;min-height:100vh;display:flex;flex-direction:column}
 .qr-modal-content h3{color:#1155cc;margin-bottom:15px}
 #qr-reader{width:100%;border-radius:0;overflow:hidden}
 .qr-close{position:absolute;top:10px;right:10px;background:#d32f2f;color:#fff;border:none;border-radius:50%;width:32px;height:32px;cursor:pointer;font-size:18px}
-.action-bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:15px;padding:12px;background:#f7f9fc;border-radius:8px;border:1px solid #e3e7ee}
-.act-btn{flex:1;min-width:110px;padding:10px 12px;border:none;border-radius:6px;font-weight:bold;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:all .2s}
-.act-btn.edit{background:#1155cc;color:#fff}.act-btn.edit:hover{background:#0d3f92}
-.act-btn.download{background:#2e7d32;color:#fff}.act-btn.download:hover{background:#1b5e20}
-.act-btn.fullscreen{background:#ed6c02;color:#fff}.act-btn.fullscreen:hover{background:#c75500}
-.act-btn.hapus{background:#d32f2f;color:#fff}.act-btn.hapus:hover{background:#9a0007}
 .fs-modal{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.85);z-index:3000;overflow-y:auto;padding:20px}
 .fs-modal.show{display:block}
 .fs-modal-content{max-width:1000px;margin:0 auto;background:#fff;border-radius:12px;padding:30px;position:relative}
@@ -99,14 +100,10 @@ body{background:#f4f6f9;min-height:100vh;display:flex;flex-direction:column}
   .form-row{flex-direction:column;align-items:stretch;gap:6px;margin-bottom:12px}
   .form-row label{width:auto;font-size:13px}
   .kpc-wrap{width:100%}
-
-  /* ===== FORM: dimensi SEDANG + muat tanpa geser ===== */
   .dim-table{min-width:0;width:100%}
   .dim-table th{padding:6px 1px;font-size:11px;white-space:nowrap}
   .dim-table td{padding:2px}
   .dim-table td input{padding:8px 2px;font-size:12px;border:1px solid #cfd6e0;border-radius:6px}
-
-  /* ===== FORM: L.B/BOW/CEMBER/TWIST/BERAT ke bawah ===== */
   .extra-table{min-width:0;width:100%;display:block}
   .extra-table tbody{display:block}
   .extra-table tr.xh{display:none}
@@ -114,17 +111,17 @@ body{background:#f4f6f9;min-height:100vh;display:flex;flex-direction:column}
   .extra-table td{display:flex;align-items:center;gap:8px;padding:8px 4px;border:none;border-bottom:1px solid #f0f2f6}
   .extra-table td::before{content:attr(data-label);flex:0 0 110px;color:#666;font-weight:bold;text-transform:uppercase;font-size:12px}
   .extra-table td input{flex:1;padding:10px 6px;border:1px solid #cfd6e0;border-radius:6px;font-size:14px;text-align:left}
-
   .btn-simpan{width:100%}
-
-  /* ===== TAMPILAN DATA (tetap seperti sebelumnya) ===== */
   .dcard{padding:12px}
+  /* header ikon: sedang, 1 baris di HP */
+  .dcard-head{gap:6px}
+  .dcard-no{padding:6px 10px;font-size:12px}
+  .dcard-icobtn{width:38px;height:36px}
+  .dcard-icobtn svg{width:18px;height:18px}
   .dcard-qrrow{gap:12px;margin-bottom:12px}
   .dcard-qr{width:80px;height:80px}
   .dcard-kpc{font-size:15px}
   .dcard-info{grid-template-columns:110px 1fr;gap:6px 10px;font-size:13px;margin-bottom:12px}
-  .action-bar{padding:8px;gap:6px;margin-bottom:10px}
-  .act-btn{min-width:0;flex:1 1 calc(50% - 6px);padding:8px 4px;font-size:11px;gap:4px}
   .tbl-scroll .data-table{min-width:0;width:100%}
   .data-table th{padding:6px 2px;font-size:11px}
   .data-table td{padding:6px 2px;font-size:12px}
@@ -244,6 +241,12 @@ function dimBases(m){return isRengg(m)?[32,24,10,10,3,3]:[74,35,32,8,8];}
 const DIM_IDS=[['d32_1','d32_2','d32_3'],['d24_1','d24_2','d24_3'],['d10a_1','d10a_2','d10a_3'],['d10b_1','d10b_2','d10b_3'],['d3a_1','d3a_2','d3a_3'],['d3b_1','d3b_2','d3b_3']];
 let CURRENT_MESIN='';
 let html5QrCode=null,isScanning=false;
+
+/* ikon tombol (icon-only) */
+const ICO_EDIT='<svg viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>';
+const ICO_DL='<svg viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>';
+const ICO_FS='<svg viewBox="0 0 24 24"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>';
+const ICO_DEL='<svg viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>';
 
 function dimShow(name){
   ['mesin','list','detail','form'].forEach(v=>{document.getElementById('dim-'+v).classList.toggle('active',v===name);});
@@ -470,16 +473,17 @@ function extraTableHTML(r,nowrap){
 function renderDetailCard(r){
   const bases=dimBases(r.mesin),pv=posVals(r);
   let h='<div class="dcard" id="card-'+r.id+'">';
-  h+='<div class="action-bar">';
-  h+='<button class="act-btn edit" onclick="editData(\''+r.id+'\')">✏️ EDIT</button>';
-  h+='<button class="act-btn download" onclick="downloadData(\''+r.id+'\')">📥 DOWNLOAD</button>';
-  h+='<button class="act-btn fullscreen" onclick="fullscreenData(\''+r.id+'\')">🔲 FULL SCREEN</button>';
-  h+='<button class="act-btn hapus" onclick="hapusData(\''+r.id+'\')">🗑️ HAPUS</button></div>';
+  h+='<div class="dcard-head">';
+  h+='<span class="dcard-no">NO '+r.nor+'</span>';
+  h+='<button class="dcard-icobtn" title="Edit" onclick="editData(\''+r.id+'\')">'+ICO_EDIT+'</button>';
+  h+='<button class="dcard-icobtn" title="Download" onclick="downloadData(\''+r.id+'\')">'+ICO_DL+'</button>';
+  h+='<button class="dcard-icobtn" title="Full Screen" onclick="fullscreenData(\''+r.id+'\')">'+ICO_FS+'</button>';
+  h+='<button class="dcard-icobtn hapus" title="Hapus" onclick="hapusData(\''+r.id+'\')">'+ICO_DEL+'</button>';
+  h+='</div>';
   h+='<div class="dcard-qrrow">';
   h+='<div class="dcard-qr" id="qr-'+r.id+'"></div>';
   h+='<div class="dcard-kpc">'+esc(r.kpc_produk)+'</div></div>';
   h+='<div class="dcard-info">';
-  h+='<div class="lbl">NOR</div><div>: '+r.nor+'</div>';
   h+='<div class="lbl">TANGGAL</div><div>: '+fmtTgl(r.tanggal)+'</div>';
   h+='<div class="lbl">OPERATOR</div><div>: '+esc(r.operator)+'</div>';
   h+='<div class="lbl">MESIN</div><div>: '+esc(r.mesin)+'</div>';
