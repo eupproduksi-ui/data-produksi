@@ -109,8 +109,9 @@ body.fp-nofab .fp-fab{display:none!important}
 .fp-fs-modal{position:fixed;inset:0;background:#f4f6f9;z-index:9999;overflow:auto;display:none;padding:16px}
 .fp-fs-modal.show{display:block}
 .fp-fs-inner{max-width:900px;margin:0 auto;padding-bottom:40px}
-.fp-fs-close{position:fixed;top:12px;right:12px;background:#fff;border:1px solid #dfe4ec;border-radius:50%;width:44px;height:44px;color:#1155cc;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.15);z-index:10000;display:flex;align-items:center;justify-content:center}
-.fp-fs-close:active{background:#e8eefb}
+.fp-fs-head{position:sticky;top:0;z-index:5;max-width:900px;margin:0 auto 12px;display:flex;justify-content:flex-end;background:#f4f6f9;padding:4px 0}
+.fp-fs-close{background:#d32f2f;color:#fff;border:none;border-radius:50%;width:44px;height:44px;cursor:pointer;font-size:20px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.fp-fs-close:active{background:#9a0007}
 .qr-modal{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.8);z-index:2000;align-items:center;justify-content:center}
 .qr-modal.show{display:flex}
 .qr-modal-content{background:#fff;padding:20px;border-radius:0;max-width:500px;width:90%;position:relative}
@@ -224,7 +225,7 @@ body.fp-nofab .fp-fab{display:none!important}
   </div>
 </div>
 
-<div id="fp-fs-modal" class="fp-fs-modal"><button class="fp-fs-close" onclick="fpCloseFS()" title="Tutup">&#10005;</button><div id="fp-fs-inner" class="fp-fs-inner"></div></div>
+<div id="fp-fs-modal" class="fp-fs-modal"><div class="fp-fs-head"><button class="fp-fs-close" onclick="fpCloseFS()" title="Tutup">&#10005;</button></div><div id="fp-fs-inner" class="fp-fs-inner"></div></div>
 
 <div class="qr-modal" id="qr-modal">
   <div class="qr-modal-content">
