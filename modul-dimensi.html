@@ -62,7 +62,6 @@ body{background:#f4f6f9;min-height:100vh;display:flex;flex-direction:column}
 .extra-v .xl{flex:0 0 110px;color:#666;font-weight:bold;text-transform:uppercase;font-size:12px}
 .extra-v .xv{flex:1;color:#112233;font-weight:bold}
 .dcard{background:#fff;border:1px solid #e3e7ee;border-radius:8px;padding:20px;margin-bottom:20px}
-/* header kartu: badge NO + ikon (1 baris) */
 .dcard-head{display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:nowrap}
 .dcard-no{background:#1155cc;color:#fff;border-radius:16px;padding:7px 14px;font-weight:bold;white-space:nowrap;font-size:14px}
 .dcard-icobtn{flex:0 0 auto;width:42px;height:40px;background:#fff;border:1px solid #dfe4ec;border-radius:8px;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
@@ -83,7 +82,9 @@ body{background:#f4f6f9;min-height:100vh;display:flex;flex-direction:column}
 .fs-modal{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.85);z-index:3000;overflow-y:auto;padding:20px}
 .fs-modal.show{display:block}
 .fs-modal-content{max-width:1000px;margin:0 auto;background:#fff;border-radius:12px;padding:30px;position:relative}
-.fs-close{position:fixed;top:20px;right:20px;background:#d32f2f;color:#fff;border:none;border-radius:50%;width:50px;height:50px;cursor:pointer;font-size:24px;z-index:3001;box-shadow:0 4px 12px rgba(0,0,0,.3)}
+.fs-head{position:sticky;top:0;z-index:5;display:flex;justify-content:flex-end;background:#fff;margin:-30px -30px 14px;padding:12px 16px;border-radius:12px 12px 0 0}
+.fs-close{background:#d32f2f;color:#fff;border:none;border-radius:50%;width:44px;height:44px;cursor:pointer;font-size:20px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.fs-close:active{background:#9a0007}
 .fs-modal-content .dcard{border:none;padding:0;margin:0}
 .fs-modal-content .dcard-qr{width:120px;height:120px}
 .fs-modal-content .dcard-kpc{font-size:22px}
@@ -113,7 +114,6 @@ body{background:#f4f6f9;min-height:100vh;display:flex;flex-direction:column}
   .extra-table td input{flex:1;padding:10px 6px;border:1px solid #cfd6e0;border-radius:6px;font-size:14px;text-align:left}
   .btn-simpan{width:100%}
   .dcard{padding:12px}
-  /* header ikon: sedang, 1 baris di HP */
   .dcard-head{gap:6px}
   .dcard-no{padding:6px 10px;font-size:12px}
   .dcard-icobtn{width:38px;height:36px}
@@ -127,7 +127,9 @@ body{background:#f4f6f9;min-height:100vh;display:flex;flex-direction:column}
   .data-table td{padding:6px 2px;font-size:12px}
   .extra-h{display:none}
   .extra-v{display:block}
+  .fs-modal{padding:10px}
   .fs-modal-content{padding:16px}
+  .fs-head{margin:-16px -16px 12px}
   .fs-modal-content .dcard-info{grid-template-columns:110px 1fr;font-size:14px}
   .fs-modal-content .dcard-kpc{font-size:16px}
 }
@@ -219,9 +221,12 @@ body{background:#f4f6f9;min-height:100vh;display:flex;flex-direction:column}
     <div id="qr-result" style="margin-top:10px;font-weight:bold;color:#1155cc"></div>
   </div>
 </div>
+
 <div class="fs-modal" id="fs-modal">
-  <button class="fs-close" onclick="closeFullscreen()">✕</button>
-  <div class="fs-modal-content" id="fs-content"></div>
+  <div class="fs-modal-content">
+    <div class="fs-head"><button class="fs-close" onclick="closeFullscreen()">✕</button></div>
+    <div id="fs-content"></div>
+  </div>
 </div>
 
 <button class="fab" id="fab" onclick="tambahBaru()">+</button>
@@ -242,8 +247,7 @@ const DIM_IDS=[['d32_1','d32_2','d32_3'],['d24_1','d24_2','d24_3'],['d10a_1','d1
 let CURRENT_MESIN='';
 let html5QrCode=null,isScanning=false;
 
-/* ikon tombol (icon-only) */
-const ICO_EDIT='<svg viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>';
+const ICO_EDIT='<svg viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>';
 const ICO_DL='<svg viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>';
 const ICO_FS='<svg viewBox="0 0 24 24"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>';
 const ICO_DEL='<svg viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>';
