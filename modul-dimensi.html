@@ -56,7 +56,6 @@ body{background:#f4f6f9;min-height:100vh;display:flex;flex-direction:column}
 .data-table td{padding:10px;border:1px solid #e3e7ee;text-align:center;font-size:14px;font-weight:bold}
 .data-table tr:nth-child(even){background:#f7f9fc}
 .tbl-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
-/* extra versi vertikal (default sembunyi; tampil di HP) */
 .extra-v{display:none;margin-top:10px}
 .extra-v .xrow{display:flex;padding:8px 4px;border-bottom:1px solid #f0f2f6}
 .extra-v .xrow:last-child{border-bottom:none}
@@ -100,13 +99,25 @@ body{background:#f4f6f9;min-height:100vh;display:flex;flex-direction:column}
   .form-row{flex-direction:column;align-items:stretch;gap:6px;margin-bottom:12px}
   .form-row label{width:auto;font-size:13px}
   .kpc-wrap{width:100%}
-  .dim-table{min-width:560px}
-  .extra-table{min-width:480px}
-  .dim-table th,.extra-table th{padding:12px 8px;font-size:14px}
-  .dim-table td,.extra-table td{padding:6px}
-  .dim-table td input,.extra-table td input{padding:14px 6px;border:1px solid #cfd6e0;border-radius:8px;font-size:16px}
+
+  /* ===== FORM: dimensi SEDANG + muat tanpa geser ===== */
+  .dim-table{min-width:0;width:100%}
+  .dim-table th{padding:6px 1px;font-size:11px;white-space:nowrap}
+  .dim-table td{padding:2px}
+  .dim-table td input{padding:8px 2px;font-size:12px;border:1px solid #cfd6e0;border-radius:6px}
+
+  /* ===== FORM: L.B/BOW/CEMBER/TWIST/BERAT ke bawah ===== */
+  .extra-table{min-width:0;width:100%;display:block}
+  .extra-table tbody{display:block}
+  .extra-table tr.xh{display:none}
+  .extra-table tr{display:block}
+  .extra-table td{display:flex;align-items:center;gap:8px;padding:8px 4px;border:none;border-bottom:1px solid #f0f2f6}
+  .extra-table td::before{content:attr(data-label);flex:0 0 110px;color:#666;font-weight:bold;text-transform:uppercase;font-size:12px}
+  .extra-table td input{flex:1;padding:10px 6px;border:1px solid #cfd6e0;border-radius:6px;font-size:14px;text-align:left}
+
   .btn-simpan{width:100%}
-  /* kartu detail HP: rapi, tanpa geser */
+
+  /* ===== TAMPILAN DATA (tetap seperti sebelumnya) ===== */
   .dcard{padding:12px}
   .dcard-qrrow{gap:12px;margin-bottom:12px}
   .dcard-qr{width:80px;height:80px}
@@ -114,11 +125,9 @@ body{background:#f4f6f9;min-height:100vh;display:flex;flex-direction:column}
   .dcard-info{grid-template-columns:110px 1fr;gap:6px 10px;font-size:13px;margin-bottom:12px}
   .action-bar{padding:8px;gap:6px;margin-bottom:10px}
   .act-btn{min-width:0;flex:1 1 calc(50% - 6px);padding:8px 4px;font-size:11px;gap:4px}
-  /* tabel dimensi: kecilkan agar muat tanpa geser */
   .tbl-scroll .data-table{min-width:0;width:100%}
   .data-table th{padding:6px 2px;font-size:11px}
   .data-table td{padding:6px 2px;font-size:12px}
-  /* extra: sembunyikan tabel horizontal, tampilkan vertikal ke bawah */
   .extra-h{display:none}
   .extra-v{display:block}
   .fs-modal-content{padding:16px}
@@ -189,13 +198,13 @@ body{background:#f4f6f9;min-height:100vh;display:flex;flex-direction:column}
       <div id="dim-table-wrap"></div>
       <div id="extra-table-wrap">
         <table class="extra-table">
-          <tr><th>L.B</th><th>BOW</th><th>CEMBER</th><th>TWIST</th><th>BERAT</th></tr>
+          <tr class="xh"><th>L.B</th><th>BOW</th><th>CEMBER</th><th>TWIST</th><th>BERAT</th></tr>
           <tr>
-            <td><input id="f-lb" class="lb-auto" type="text" inputmode="decimal"></td>
-            <td><input id="f-bow" class="dec2" type="text" inputmode="decimal"></td>
-            <td><input id="f-cember" class="dec2" type="text" inputmode="decimal"></td>
-            <td><input id="f-twist" class="dec2" type="text" inputmode="decimal"></td>
-            <td><input id="f-berat" class="dec2" type="text" inputmode="decimal"></td>
+            <td data-label="L.B"><input id="f-lb" class="lb-auto" type="text" inputmode="decimal"></td>
+            <td data-label="BOW"><input id="f-bow" class="dec2" type="text" inputmode="decimal"></td>
+            <td data-label="CEMBER"><input id="f-cember" class="dec2" type="text" inputmode="decimal"></td>
+            <td data-label="TWIST"><input id="f-twist" class="dec2" type="text" inputmode="decimal"></td>
+            <td data-label="BERAT"><input id="f-berat" class="dec2" type="text" inputmode="decimal"></td>
           </tr>
         </table>
       </div>
@@ -451,7 +460,6 @@ function dimTableHTML(bases,pv,nowrap){
   t+='</table>';
   return nowrap?t:'<div class="tbl-scroll">'+t+'</div>';
 }
-/* extra: tabel horizontal (desktop/download) + daftar vertikal (HP) */
 function extraTableHTML(r,nowrap){
   const vals=[['L.B',fmt2(r.lb)],['BOW',fmt0(r.bow)],['CEMBER',fmt0(r.cember)],['TWIST',fmt0(r.twist)],['BERAT',fmt0(r.berat)]];
   let tbl='<table class="data-table extra-h" style="margin-top:10px"><tr>'+vals.map(v=>'<th>'+v[0]+'</th>').join('')+'</tr><tr>'+vals.map(v=>'<td>'+v[1]+'</td>').join('')+'</tr></table>';
