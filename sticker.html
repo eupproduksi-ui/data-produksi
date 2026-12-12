@@ -39,8 +39,6 @@ body{background:#f4f6f9;min-height:100vh}
 .sp-scan-tbl td.k{text-align:left;word-break:break-all;font-size:13px}
 .sp-scan-tbl td.k.ph{color:#8a6d00;font-style:italic}
 .sp-scan-tbl td.tot{color:#1155cc;white-space:nowrap;vertical-align:middle;font-size:16px}
-.sp-scan-tbl td.tot.ok{color:#1b7e43}
-.sp-scan-tbl td.tot.warn{color:#d32f2f}
 .sp-row-act{display:inline-flex;gap:6px;justify-content:center}
 .sp-row-btn{width:30px;height:30px;border:1px solid #dfe4ec;border-radius:6px;background:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
 .sp-row-btn:active{background:#eef2f8}
@@ -153,6 +151,7 @@ body{background:#f4f6f9;min-height:100vh}
 <div id="sp-toast" class="sp-toast hidden"></div>
 
 <script>
+/* ===== SUPABASE (BUKAN APPS SCRIPT) ===== */
 const SUPABASE_URL='https://ijefhnwfpkzmqskkqjhr.supabase.co';
 const SUPABASE_KEY='sb_publishable_cmk5cFjdhUZiBaE8kZFvxg_aFRGCr2s';
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -175,7 +174,6 @@ function spAtt(s){return spEsc(s).replace(/'/g,"&#39;")}
 function spFmtD(iso){var p=String(iso||"").split("-");return p.length===3?(p[2]+"/"+p[1]+"/"+p[0]):String(iso||"")}
 function spToday(){var d=new Date();return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2)}
 function spIsRengg(m){return String(m||"").toUpperCase().indexOf("RENG")>=0}
-function spProdTipe(){return spIsRengg(spMESIN)?"RENG":"TRUSS"}
 function spProdukList(){return spIsRengg(spMESIN)?PRODUK_RENGG:PRODUK_TRUSS}
 function spUserNama(){return OPERATOR_DEFAULT}
 function spHariJs(iso){var N=["MINGGU","SENIN","SELASA","RABU","KAMIS","JUMAT","SABTU"];var p=String(iso||"").split("-");if(p.length<3)return "";var dt=new Date(+p[0],(+p[1])-1,+p[2]);return N[dt.getDay()]||""}
@@ -235,22 +233,21 @@ function spGoMesin(){
   spShow("sp-view-mesin");spRenderMesin();
 }
 
-function spCrumbBack(){
-  spGoMesin();
-}
+function spCrumbBack(){spGoMesin()}
 
 async function spGoTanggal(){
   spTAHAP="tanggal";spShow("sp-view-list");
   var box=spEl("sp-list-box");
-  box.innerHTML='<div class="sp-crumb"><button onclick="spCrumbBack()">&#9664;</button><span class="ttl">'+spEsc(spMESIN)+'</span></div><div class="sp-card" style="text-align:center;color:#888">Memuat...</div>';
+  box.innerHTML='<div class="sp-crumb"><button onclick="spCrumbBack()">&#9664;</button><span class="ttl">'+spEsc(spMESIN)+'</span></div><div class="sp-card" style="text-align:center;color:#888">Memuat tanggal...</div>';
   try{
     var r=await sb.from(TABEL).select('TANGGAL,JUMLAH').eq('MESIN',spMESIN).order('TANGGAL',{ascending:false});
     if(r.error)throw r.error;
     var map={};(r.data||[]).forEach(function(x){var k=x.TANGGAL;if(!map[k])map[k]=0;map[k]+=Number(x.JUMLAH)||0});
-    var arr=Object.keys(map).sort(function(a,b){return b.localeCompare(a)}).map(function(k){
+    var arr=Object.keys(map).map(function(k){
       var m=k.match(/^(\d{4})-(\d{2})-(\d{2})/);
       return {tanggal:k,bulan:m?m[0].slice(0,7):'',tgl:m?m[3]+'/'+m[2]:'',total:map[k]};
     });
+    arr.sort(function(a,b){return b.tanggal.localeCompare(a.tanggal)});
     spRenderTanggal(arr);
   }catch(e){
     box.innerHTML='<div class="sp-crumb"><button onclick="spCrumbBack()">&#9664;</button><span class="ttl">'+spEsc(spMESIN)+'</span></div><div class="sp-card" style="color:red;text-align:center">Gagal: '+spEsc(e.message)+'</div>';
@@ -262,7 +259,7 @@ function spRenderTanggal(arr){
   var crumb='<div class="sp-crumb"><button onclick="spCrumbBack()">&#9664;</button><span class="ttl">'+spEsc(spMESIN)+' · PILIH TANGGAL</span><button class="sp-btn-md sp-btn-primary-md" onclick="spOpenForm()">+ADD</button></div>';
   if(!arr.length){box.innerHTML=crumb+'<div class="sp-card" style="text-align:center;color:#888">BELUM ADA DATA<br>Pencet <b>+ADD</b> untuk mulai.</div>';return}
   var rows=arr.map(function(t){
-    return '<div class="sp-date-row" onclick="spPickTanggal(\''+spAtt(t.tanggal)+'\')"><span class="d">'+spEsc(t.tgl)+'</span><span class="sp-date-badge">Total: '+spEsc((t.total||0).toLocaleString("id-ID"))+'</span></div>';
+    return '<div class="sp-date-row" onclick="spPickTanggal(\''+spAtt(t.tanggal)+'\')"><span class="d">'+spEsc(spFmtD(t.tanggal))+'</span><span class="sp-date-badge">Total: '+spEsc((t.total||0).toLocaleString("id-ID"))+'</span></div>';
   }).join("");
   box.innerHTML=crumb+rows;
 }
@@ -315,9 +312,7 @@ function spOpenForm(){
 async function spOpenEdit(idx){
   var p=spLIST[idx];if(!p){spToast("Data tidak ada","err");return}
   spMODE='edit';spEDIT_PAK=p;spROWEDIT=-1;
-  try{
-    spBUF=JSON.parse(p.BATANG||"[]");
-  }catch(e){spBUF=[]}
+  try{ spBUF=JSON.parse(p.BATANG||"[]"); }catch(e){ spBUF=[]; }
   spBACK_FN=spGoData;
   spShow("sp-view-form");
   spRenderForm();
@@ -329,7 +324,7 @@ async function spRenderForm(){
   var box=spEl("sp-form-box");
   var opts='<option value="">- Pilih Produk -</option>'+spProdukList().map(function(x){var sel=edit?(x===p.PRODUK):false;return '<option value="'+spAtt(x)+'"'+(sel?' selected':'')+'>'+spEsc(x)+'</option>'}).join("");
   var crumb='<div class="sp-crumb"><button onclick="spBackToList()">&#9664;</button><span class="ttl">'+(edit?'EDIT PAK · '+spEsc(spMESIN)+' · pack-'+spEsc(p.NOR):spEsc(spMESIN))+'</span></div>';
-  var noVal=edit?spAtt(p.NOR):'000';
+  var noVal=edit?spAtt(p.NOR):'auto';
   var hariVal=edit?spAtt(p.HARI):spAtt(spHariJs(iso));
   var tglField=edit?'<div class="sp-frow"><label>TANGGAL</label><input readonly value="'+spAtt(spFmtD(p.TANGGAL))+'"></div>':'<div class="sp-frow"><label>TANGGAL</label><input id="sp-tgl" type="date" value="'+spAtt(iso)+'" onchange="spRefreshHari()"></div>';
   var opVal=edit?spAtt(p.OPERATOR):spAtt(spUserNama());
@@ -394,7 +389,6 @@ function spUpdateCounter(){
   btn.disabled=(spBufTotal()<=0);
 }
 
-function spRecalcTot(){var el=spEl("sp-scan-tot");if(el){el.textContent=spBufTotal().toLocaleString("id-ID")}spUpdateCounter()}
 function spBufDel(i){spBUF.splice(i,1);spRenderBuf()}
 
 function spOpenRowEdit(i){
@@ -430,7 +424,7 @@ function spScModalConfirm(){
   spRenderBuf();
 }
 
-/* ===== SCAN QR (sama seperti buku & dimensi) ===== */
+/* ===== SCAN QR (html5-qrcode, sama seperti buku & dimensi) ===== */
 function spOpenQR(){
   document.getElementById('qr-modal').classList.add('show');
   document.getElementById('qr-result').textContent='';
@@ -475,9 +469,9 @@ async function spSimpan(){
       if(r2.error)throw r2.error;
     }
     if(btn){btn.disabled=false;btn.textContent=edit?"SIMPAN UBAH":"SIMPAN";}
-    spMODE='bikin';spEDIT_PAK=null;spROWEDIT=-1;
+    spMODE='bikin';spEDIT_PAK=null;spROWEDIT=-1;spBUF=[];
     spToast("DATA TERSIMPAN","ok");
-    spBUF=[];spTANGGAL=tgl;
+    spTANGGAL=tgl;
     setTimeout(spGoData,900);
   }catch(e){
     if(btn){btn.disabled=false;btn.textContent=edit?"SIMPAN UBAH":"SIMPAN"}
