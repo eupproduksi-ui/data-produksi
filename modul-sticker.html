@@ -10,6 +10,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;font-family:'Arial',Helvetica,sans-serif!important;font-size:14px!important;font-weight:bold!important}
+.hidden{display:none!important}
 body{background:#f4f6f9;min-height:100vh}
 .sp-wrap{padding:16px 16px 80px}
 .hd{text-align:center;color:#1155cc;font-size:18px;padding:10px 14px;border-bottom:2px solid #1155cc;margin-bottom:8px}
@@ -297,7 +298,7 @@ function spRenderData(){
     var pluTxt='<div class="sp-plu">'+spEsc(p.KPC||"—")+'</div>';
     var qrCell=qrImg+pluTxt;
     var act='<span style="display:inline-flex;gap:6px">'+
-      '<button class="sp-actbtn" title="Edit" onclick="spOpenEdit('+idx+')"><svg viewBox="0 0 24 24" fill="#0F9488"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg></button>'+
+      '<button class="sp-actbtn" title="Edit" onclick="spOpenEdit('+idx+')"><svg viewBox="0 0 24 24" fill="#0F9488"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg></button>'+
       '<button class="sp-actbtn" title="Download" onclick="spDownload('+idx+')"><svg viewBox="0 0 24 24" fill="#1155cc"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg></button>'+
       '<button class="sp-actbtn" title="Hapus" onclick="spHapus(\''+spAtt(p.id)+'\',\''+spAtt(p.NOR)+'\')"><svg viewBox="0 0 24 24" fill="#d32f2f"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg></button>'+
     '</span>';
@@ -472,128 +473,4 @@ async function spSimpan(){
       if(r.error)throw r.error;
     }else{
       payload.id='SP-'+Date.now();
-      var r2=await sb.from(TABEL).insert([payload]);
-      if(r2.error)throw r2.error;
-    }
-    spToast("DATA TERSIMPAN","ok");
-    spBUF=[];spTANGGAL=tgl;
-    setTimeout(spGoData,900);
-  }catch(e){
-    if(btn){btn.disabled=false;btn.textContent=edit?"SIMPAN UBAH":"SIMPAN"}
-    spToast("Gagal: "+(e.message||e),"err");
-  }
-}
-
-function spHapus(id,nor){
-  spDEL_ID=id;
-  spEl("sp-del-txt").innerHTML="Hapus <b>1 pak</b> <b>pack-"+spEsc(nor)+"</b>?<br><br>Tindakan ini <b>PERMANEN</b>.";
-  var ok=spEl("sp-del-ok");ok.disabled=false;ok.textContent="HAPUS";
-  spEl("sp-del-modal").classList.remove("hidden");
-}
-
-function spCloseHapus(){spEl("sp-del-modal").classList.add("hidden");spDEL_ID=null}
-
-async function spDoHapus(){
-  var ok=spEl("sp-del-ok");if(ok.disabled||!spDEL_ID)return;
-  ok.disabled=true;ok.textContent="MENGHAPUS...";
-  try{
-    var r=await sb.from(TABEL).delete().eq('id',spDEL_ID);
-    if(r.error)throw r.error;
-    spCloseHapus();spToast("PAK DIHAPUS","ok");spGoData();
-  }catch(e){spToast("Gagal hapus: "+e.message,"err");ok.disabled=false;ok.textContent="HAPUS"}
-}
-
-/* ===== DOWNLOAD PDF ===== */
-function spDrawSticker(p,rincian){
-  var W=760,M=30,CW=W-M*2,S=2;
-  var fHead=30,fProd=26,fRinci=24,fQC=28,fName=24,fPlu=28;
-  var rowH=38,pad=12,qrSize=260;
-  var gapHP=46,gapBox=14,gapQC=42,gapQR=30,lineProd=fProd+6;
-  var cv=document.createElement("canvas");
-  var ctx=cv.getContext("2d");
-  function wrap(text,font,maxW){
-    ctx.font=font;var words=String(text==null?"":text).split(" "),lines=[],cur="";
-    for(var i=0;i<words.length;i++){var t=cur?cur+" "+words[i]:words[i];if(ctx.measureText(t).width>maxW&&cur){lines.push(cur);cur=words[i]}else cur=t}
-    if(cur)lines.push(cur);return lines.length?lines:[""];
-  }
-  var _prodFull=String(p.PRODUK||"");
-  var prodLines=wrap(_prodFull,"bold "+fProd+"px Arial",CW);
-  var yHeader=M+fHead;
-  var yProdStart=yHeader+gapHP;
-  var yAfterProd=yProdStart+(prodLines.length-1)*lineProd;
-  var boxTop=yAfterProd+gapBox;
-  var boxH=Math.max(rincian.length,1)*rowH+pad*2;
-  var yQC=boxTop+boxH+gapQC;
-  var qrTop=yQC+gapQR;
-  var H=Math.max(qrTop+qrSize,qrTop+fName+10+fPlu+14)+M;
-  cv.width=W*S;cv.height=H*S;
-  ctx.setTransform(S,0,0,S,0,0);
-  ctx.fillStyle="#fff";ctx.fillRect(0,0,W,H);
-  ctx.textBaseline="alphabetic";
-  ctx.fillStyle="#000";ctx.font="bold "+fHead+"px Arial";ctx.textAlign="left";
-  ctx.fillText(String(p.MESIN||"")+" (pack-"+String(p.NOR||"")+")",M,yHeader);
-  ctx.textAlign="right";
-  ctx.fillText(spFmtD(p.TANGGAL),W-M,yHeader);
-  ctx.textAlign="left";ctx.font="bold "+fProd+"px Arial";
-  for(var q=0;q<prodLines.length;q++){ctx.fillText(prodLines[q],M,yProdStart+q*lineProd)}
-  ctx.strokeStyle="#000";ctx.lineWidth=3;ctx.strokeRect(M,boxTop,CW,boxH);
-  ctx.font="bold "+fRinci+"px Arial";ctx.fillStyle="#000";ctx.textAlign="left";
-  var padL=14,padR=14,numRight=M+CW-padR;
-  var spaceW=ctx.measureText(" ").width,eqW=ctx.measureText("=").width,maxNumW=0;
-  for(var rr=0;rr<rincian.length;rr++){var nw=ctx.measureText(String(rincian[rr].jumlah)).width;if(nw>maxNumW)maxNumW=nw}
-  var eqX=numRight-maxNumW-spaceW-eqW;
-  for(var r=0;r<rincian.length;r++){
-    var ry=boxTop+pad+fRinci+r*rowH;
-    ctx.fillText(rincian[r].kpc,M+padL,ry);
-    ctx.fillText("=",eqX,ry);
-    var numStr=String(rincian[r].jumlah);
-    ctx.fillText(numStr,numRight-ctx.measureText(numStr).width,ry);
-  }
-  ctx.font="bold "+fQC+"px Arial";
-  ctx.fillStyle="#1b7e43";ctx.textAlign="left";ctx.fillText("QC Passed",M+10,yQC);
-  ctx.fillStyle="#000";ctx.textAlign="right";ctx.fillText("Total: "+String(p.JUMLAH||0),W-M,yQC);
-  var qrImg=spMakeQr(p.KPC,qrSize*S);
-  if(qrImg){try{ctx.drawImage(qrImg,M+10,qrTop,qrSize,qrSize)}catch(e){}}
-  else{ctx.strokeStyle="#999";ctx.lineWidth=2;ctx.strokeRect(M+10,qrTop,qrSize,qrSize);ctx.fillStyle="#999";ctx.font="bold 18px Arial";ctx.textAlign="center";ctx.fillText("QR",M+10+qrSize/2,qrTop+qrSize/2)}
-  ctx.fillStyle="#000";
-  ctx.font="bold "+fName+"px Arial";ctx.textAlign="right";
-  ctx.fillText(String(p.OPERATOR||"-")+" / "+String(p.OPERATOR||"-"),W-M,qrTop+fName+10);
-  ctx.font="bold "+fPlu+"px Arial";
-  ctx.fillText(String(p.KPC||"-"),W-M,qrTop+fName+10+fPlu+14);
-  return cv;
-}
-
-function spDownload(idx){
-  var p=spLIST[idx];if(!p){spToast("Data tidak ada","err");return}
-  var rincian=[];
-  try{rincian=JSON.parse(p.BATANG||"[]")}catch(e){rincian=[]}
-  rincian=rincian.filter(function(x){return x.kpc});
-  var cv;
-  try{cv=spDrawSticker(p,rincian)}catch(e){spToast("Gagal gambar: "+((e&&e.message)||e),"err");return}
-  var png;
-  try{png=cv.toDataURL("image/png")}catch(e){spToast("Gagal encode PNG","err");return}
-  var wpx=cv.width,hpx=cv.height;
-  var pdf=null;
-  if(window.jspdf&&window.jspdf.jsPDF){
-    try{
-      var orient=(hpx>=wpx)?'p':'l';
-      var doc=new window.jspdf.jsPDF({orientation:orient,unit:'px',format:[wpx,hpx],compress:true});
-      doc.addImage(png,'PNG',0,0,wpx,hpx);
-      pdf=doc.output('dataurlstring');
-    }catch(e){}
-  }
-  var name=(p.KPC&&String(p.KPC).trim())?String(p.KPC).trim()+".pdf":((spMESIN||"PAK")+"_pack-"+(p.NOR||"")+".pdf");
-  try{
-    var a=document.createElement("a");
-    a.href=pdf||png;a.download=pdf?name:String(name).replace(/\.pdf$/i,'.png');a.rel="noopener";a.style.display="none";
-    document.body.appendChild(a);
-    setTimeout(function(){try{a.click()}catch(e){}setTimeout(function(){try{a.remove()}catch(e){}},2000)},60);
-    spToast("Stiker tersimpan","ok");
-  }catch(e){spToast("Gagal unduh","err")}
-}
-
-// Init
-spRenderMesin();
-</script>
-</body>
-</html>
+      var r2=await sb.from(TABEL).insert
