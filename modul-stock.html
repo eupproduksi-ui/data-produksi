@@ -1,4 +1,4 @@
-<!-- STOCK-BARANG-v6 -->
+<!-- STOCK-BARANG-v7 -->
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -69,7 +69,7 @@ body{background:#f4f6f9;min-height:100vh}
 <body>
 
 <div class="st-wrap">
-  <div class="hd">STOCK BARANG<span class="st-ver">v6</span></div>
+  <div class="hd">STOCK BARANG<span class="st-ver">v7</span></div>
   <div class="st-errbox" id="st-err"></div>
 
   <div class="st-tabs">
@@ -81,7 +81,7 @@ body{background:#f4f6f9;min-height:100vh}
   <section id="st-view-masuk">
     <div class="st-card">
       <h3>Form Pemasukan (per mesin)</h3>
-      <p class="note">1 baris = 1 mesin + 1 produk + jumlah. Mesin produksi 2–4 produk sehari → pakai + Baris. Produk otomatis mengikuti mesin. RENGG: 1 palet = 300 batang; lain: 160 batang.</p>
+      <p class="note">1 baris = 1 mesin + 1 produk + jumlah. Mesin produksi 2–4 produk sehari → pakai + Baris. Produk otomatis mengikuti mesin. RENGG: 1 palet = 300 batang; lain: 160 batang. Inputan di sini terbaca di kolom PRODUKSI HARI INI dan SISA STOCK.</p>
       <table class="st-tbl">
         <thead><tr><th style="width:140px">TANGGAL</th><th style="width:70px">HARI</th><th style="width:150px">MESIN</th><th>NAMA_BARANG</th><th style="width:120px">MASUK</th><th style="width:44px"></th></tr></thead>
         <tbody id="st-masuk-body"></tbody>
@@ -385,7 +385,8 @@ async function stLoadData(){
         if(!prod[t][m])prod[t][m]={};
         prod[t][m][b]=(prod[t][m][b]||0)+q;
       });
-      stDATA_CACHE={masuk:rOld.data||[],keluar:rK.data||[],prod:prod};
+      /* pemasukan mesin DIGABUNG ke hitungan stock (terbaca di SISA & AKHIR) */
+      stDATA_CACHE={masuk:(rOld.data||[]).concat(rP.data||[]),keluar:rK.data||[],prod:prod};
     }
     stRenderData();
   }catch(e){
@@ -450,7 +451,7 @@ function stRenderData(){
       var r=rows[k];
       var pp=perPalet(r.barang);
       var notes=r.keluarList.map(function(kk){return '<div class="st-keluar-note">Keluar '+fmtPalet(kk,pp)+'</div>'}).join('');
-      var sisa=r.akhir;   /* sisa stock = sama dengan stock akhir (mengikuti pengeluaran) */
+      var sisa=r.akhir;   /* SISA STOCK = sama dengan STOCK AKHIR, mengikuti pengeluaran */
       h+='<tr><td>'+no+'</td><td>'+stEsc(r.hari)+'</td><td>'+stEsc(stFmtD(r.tanggal))+'</td>';
       if(k===i){h+='<td class="st-prodcell" rowspan="'+span+'">'+stProdCellHTML(tgl)+'</td>';}
       h+='<td>'+stEsc(r.barang)+'</td>'+
