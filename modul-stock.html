@@ -1,0 +1,316 @@
+<!-- STOCK-BARANG-v1 -->
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stock Barang</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Arial',Helvetica,sans-serif!important;font-size:14px!important;font-weight:bold!important}
+.hidden{display:none!important}
+body{background:#f4f6f9;min-height:100vh}
+.st-wrap{padding:16px 16px 80px}
+.hd{text-align:center;color:#1155cc;font-size:18px;padding:10px 14px;border-bottom:2px solid #1155cc;margin-bottom:12px}
+.st-ver{color:#888;font-size:11px!important;font-weight:normal!important;margin-left:6px}
+.st-errbox{display:none;background:#fdecea;color:#b00020;border:1px solid #b00020;border-radius:8px;padding:10px 12px;margin-bottom:12px;font-size:12px!important;word-break:break-all}
+.st-tabs{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+.st-tab{background:#fff;border:1px solid #dfe4ec;border-radius:8px;padding:10px 16px;color:#1155cc;font-weight:bold;cursor:pointer}
+.st-tab.active{background:#1155cc;color:#fff;border-color:#1155cc}
+.st-card{background:#fff;border:1px solid #e3e7ee;border-radius:8px;padding:16px;margin-bottom:14px}
+.st-card h3{color:#1155cc;font-size:16px;margin-bottom:6px}
+.st-card p.note{color:#666;font-weight:normal!important;font-size:12px!important;margin-bottom:12px;line-height:1.5}
+/* tabel tanpa garis */
+.st-tbl{width:100%;border-collapse:collapse}
+.st-tbl th{background:#eef1f5;color:#555;text-align:left;padding:10px 8px;font-size:12px!important;letter-spacing:.5px;border:none}
+.st-tbl td{padding:8px;border:none;vertical-align:middle}
+.st-tbl input,.st-tbl select{width:100%;padding:11px 12px;border:1px solid #cfd6e0;border-radius:6px;background:#f7f9fc;font-weight:bold;color:#112233}
+.st-tbl input[type=date]{background:#fff}
+.st-hari{color:#112233;padding-left:4px}
+.st-delrow{background:#eef1f5;border:none;border-radius:8px;width:36px;height:36px;cursor:pointer;font-size:16px;color:#112233}
+.st-delrow:active{background:#ffcdd2}
+.st-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px;border-top:1px solid #eef1f5;padding-top:14px}
+.st-simpan{background:#1155cc;color:#fff;border:none;border-radius:8px;padding:12px 26px;font-weight:bold;letter-spacing:1px;cursor:pointer}
+.st-simpan:disabled{background:#c9ced6;cursor:not-allowed}
+.st-addrow{background:#eef1f5;color:#112233;border:none;border-radius:8px;padding:12px 18px;font-weight:bold;cursor:pointer}
+.st-addrow:active{background:#dfe4ec}
+.st-search{width:100%;padding:12px 14px;border:1px solid #cfd6e0;border-radius:8px;background:#f7f9fc;margin-bottom:12px;font-weight:bold;color:#112233}
+.st-data{width:100%;border-collapse:collapse}
+.st-data th{background:#eef1f5;color:#555;text-align:left;padding:10px 8px;font-size:12px!important;letter-spacing:.5px}
+.st-data td{padding:12px 8px;border-bottom:1px solid #f0f2f6;vertical-align:top;color:#112233}
+.st-data td.ak{font-weight:bold}
+.st-keluar-note{color:#c0392b;font-size:12px!important;margin-top:4px}
+.st-riw{width:100%;border-collapse:collapse;margin-top:6px}
+.st-riw th{background:#eef1f5;color:#555;text-align:left;padding:8px;font-size:12px!important}
+.st-riw td{padding:8px;border-bottom:1px solid #f0f2f6;font-size:13px!important}
+.st-riwdel{background:#ffebee;border:none;border-radius:6px;width:30px;height:30px;cursor:pointer;color:#d32f2f;font-weight:bold}
+.st-toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:300;padding:12px 20px;border-radius:8px;font-weight:bold;letter-spacing:.5px;box-shadow:0 6px 18px rgba(0,0,0,.18);max-width:92%;text-align:center}
+.st-toast.hidden{display:none}
+.st-toast-ok{background:#e8f5e9;color:#1b7e43;border:1px solid #1b7e43}
+.st-toast-err{background:#fdecea;color:#b00020;border:1px solid #b00020}
+@media(max-width:700px){
+  .st-tbl th:nth-child(2),.st-tbl td:nth-child(2){display:none}
+  .st-tbl input,.st-tbl select{padding:10px 8px;font-size:13px!important}
+  .st-data{display:block;overflow-x:auto;white-space:nowrap}
+}
+</style>
+</head>
+<body>
+
+<div class="st-wrap">
+  <div class="hd">STOCK BARANG<span class="st-ver">v1</span></div>
+  <div class="st-errbox" id="st-err"></div>
+
+  <div class="st-tabs">
+    <button class="st-tab active" id="tab-masuk" onclick="stShowTab('masuk')">PEMASUKAN</button>
+    <button class="st-tab" id="tab-keluar" onclick="stShowTab('keluar')">PENGELUARAN</button>
+    <button class="st-tab" id="tab-data" onclick="stShowTab('data')">DATA STOCK</button>
+  </div>
+
+  <section id="st-view-masuk">
+    <div class="st-card">
+      <h3>Form Pemasukan</h3>
+      <p class="note">Jumlah pemasukan otomatis menjadi STOCK AWAL di tabel data. Produk RENGG: 1 palet = 300 batang. Produk lain: 1 palet = 160 batang. Isi jumlah dalam batang.</p>
+      <table class="st-tbl">
+        <thead><tr><th style="width:150px">TANGGAL</th><th style="width:80px">HARI</th><th>NAMA_BARANG</th><th style="width:140px">MASUK</th><th style="width:44px"></th></tr></thead>
+        <tbody id="st-masuk-body"></tbody>
+      </table>
+      <div class="st-foot">
+        <button class="st-simpan" onclick="stSimpan('masuk')">Simpan</button>
+        <button class="st-addrow" onclick="stAddRow('masuk')">+ Baris</button>
+      </div>
+    </div>
+    <div class="st-card">
+      <h3>Riwayat Pemasukan</h3>
+      <div id="st-riw-masuk"></div>
+    </div>
+  </section>
+
+  <section id="st-view-keluar" class="hidden">
+    <div class="st-card">
+      <h3>Form Pengeluaran</h3>
+      <p class="note">Jumlah pengeluaran tampil di bawah STOCK AKHIR di tabel data. Produk RENGG: 1 palet = 300 batang. Produk lain: 1 palet = 160 batang. Isi jumlah dalam batang.</p>
+      <table class="st-tbl">
+        <thead><tr><th style="width:150px">TANGGAL</th><th style="width:80px">HARI</th><th>NAMA_BARANG</th><th style="width:140px">KELUAR</th><th style="width:44px"></th></tr></thead>
+        <tbody id="st-keluar-body"></tbody>
+      </table>
+      <div class="st-foot">
+        <button class="st-simpan" onclick="stSimpan('keluar')">Simpan</button>
+        <button class="st-addrow" onclick="stAddRow('keluar')">+ Baris</button>
+      </div>
+    </div>
+    <div class="st-card">
+      <h3>Riwayat Pengeluaran</h3>
+      <div id="st-riw-keluar"></div>
+    </div>
+  </section>
+
+  <section id="st-view-data" class="hidden">
+    <div class="st-card">
+      <input class="st-search" id="st-search" placeholder="Cari nama barang..." oninput="stRenderData()">
+      <div style="overflow-x:auto"><table class="st-data">
+        <thead><tr><th style="width:40px">NO</th><th style="width:70px">HARI</th><th style="width:110px">TANGGAL</th><th>NAMA_BARANG</th><th style="width:170px">STOCK AWAL</th><th style="width:190px">STOCK AKHIR</th></tr></thead>
+        <tbody id="st-data-body"></tbody>
+      </table></div>
+    </div>
+  </section>
+</div>
+
+<div id="st-toast" class="st-toast hidden"></div>
+
+<script>
+function stShowErrBox(m){var d=document.getElementById('st-err');if(d){d.style.display='block';d.textContent='⚠ ERROR: '+m;}}
+window.onerror=function(msg,src,line,col){stShowErrBox(msg+' (baris '+line+')');};
+window.addEventListener('unhandledrejection',function(ev){var m=(ev.reason&&(ev.reason.message||ev.reason))||'Promise gagal';stShowErrBox(String(m));});
+
+const SUPABASE_URL='https://ijefhnwfpkzmqskkqjhr.supabase.co';
+const SUPABASE_KEY='sb_publishable_cmk5cFjdhUZiBaE8kZFvxg_aFRGCr2s';
+const T_MASUK='stock_pemasukan', T_KELUAR='stock_pengeluaran';
+var sb=null;
+function SB(){ if(!sb){ if(!window.supabase){throw new Error("Library Supabase belum termuat. Refresh halaman.");} sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);} return sb; }
+
+const BARANG_RENGG=['TASO (MX) R32.45','KASO (KXO) R32.45','KASO (KXO) R32.40'];
+const BARANG_LAIN=['TASO (TS) C75.75','TASO (TS) C75.65','KASO (KSO) C75.75','KASO (KSO) C75.65'];
+const BARANG_LIST=BARANG_RENGG.concat(BARANG_LAIN);
+function perPalet(n){return BARANG_RENGG.indexOf(n)>=0?300:160;}
+const HARI_LIST=['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+function stHari(iso){var p=String(iso||'').split('-');if(p.length<3)return '';var d=new Date(+p[0],(+p[1])-1,+p[2]);return HARI_LIST[d.getDay()]||'';}
+function stToday(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
+function stFmtD(iso){var p=String(iso||'').split('-');return p.length===3?(p[2]+'/'+p[1]+'/'+p[0]):String(iso||'');}
+function stEsc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function fmtPalet(batang,pp){var b=Math.max(0,Number(batang)||0);var p=Math.floor(b/pp);var s=b%pp;return p+' palet '+s+' batang';}
+
+var stTOAST_T=null;
+function stToast(msg,type){
+  var t=document.getElementById('st-toast');if(!t)return;
+  t.textContent=msg;t.className='st-toast '+(type==='err'?'st-toast-err':'st-toast-ok');
+  if(stTOAST_T){clearTimeout(stTOAST_T);}
+  stTOAST_T=setTimeout(function(){t.className='st-toast hidden';stTOAST_T=null},type==='err'?4000:2200);
+}
+
+function stShowTab(name){
+  ['masuk','keluar','data'].forEach(function(v){
+    document.getElementById('st-view-'+v).classList.toggle('hidden',v!==name);
+    document.getElementById('tab-'+v).classList.toggle('active',v===name);
+  });
+  if(name==='data')stLoadData();
+  if(name==='masuk')stLoadRiwayat('masuk');
+  if(name==='keluar')stLoadRiwayat('keluar');
+}
+
+/* ===== FORM (tabel tanpa garis) ===== */
+function stRowHTML(jenis,idx){
+  var isM=jenis==='masuk';
+  var opts='<option value="">— Pilih produk —</option>'+BARANG_LIST.map(function(b){return '<option value="'+stEsc(b)+'">'+stEsc(b)+'</option>'}).join('');
+  var tgl=stToday();
+  return '<tr data-idx="'+idx+'">'+
+    '<td><input type="date" class="st-tgl" value="'+tgl+'" onchange="stSyncHari(this)"></td>'+
+    '<td><span class="st-hari">'+stEsc(stHari(tgl))+'</span></td>'+
+    '<td><select class="st-brg">'+opts+'</select></td>'+
+    '<td><input type="text" inputmode="numeric" class="st-jml" placeholder="Jumlah (batang)" oninput="this.value=this.value.replace(/[^0-9]/g,\'\')"></td>'+
+    '<td style="text-align:center"><button type="button" class="st-delrow" onclick="stDelRow(this)" title="Hapus baris">✕</button></td>'+
+  '</tr>';
+}
+function stSyncHari(inp){var tr=inp.closest('tr');var h=tr.querySelector('.st-hari');if(h)h.textContent=stHari(inp.value);}
+function stAddRow(jenis){
+  var tb=document.getElementById(jenis==='masuk'?'st-masuk-body':'st-keluar-body');
+  var idx=tb.querySelectorAll('tr').length;
+  tb.insertAdjacentHTML('beforeend',stRowHTML(jenis,idx));
+}
+function stDelRow(btn){
+  var tr=btn.closest('tr');var tb=tr.parentElement;
+  if(tb.querySelectorAll('tr').length<=1){stToast('Minimal 1 baris','err');return;}
+  tr.remove();
+}
+function stInitForms(){
+  document.getElementById('st-masuk-body').innerHTML=stRowHTML('masuk',0);
+  document.getElementById('st-keluar-body').innerHTML=stRowHTML('keluar',0);
+}
+
+async function stSimpan(jenis){
+  var tb=document.getElementById(jenis==='masuk'?'st-masuk-body':'st-keluar-body');
+  var rows=tb.querySelectorAll('tr');
+  var payload=[];
+  rows.forEach(function(tr){
+    var tgl=tr.querySelector('.st-tgl').value;
+    var brg=tr.querySelector('.st-brg').value;
+    var jml=parseInt(tr.querySelector('.st-jml').value,10)||0;
+    if(brg&&jml>0&&tgl)payload.push({TANGGAL:tgl,HARI:stHari(tgl),NAMA_BARANG:brg,(jenis==='masuk'?'MASUK':'KELUAR'):jml});
+  });
+  if(!payload.length){stToast('Isi barang & jumlah dulu','err');return;}
+  try{
+    var recs=payload.map(function(p){p.id='ST-'+Date.now()+'-'+Math.floor(Math.random()*100000);return p;});
+    var r=await SB().from(jenis==='masuk'?T_MASUK:T_KELUAR).insert(recs);
+    if(r.error)throw r.error;
+    stToast('DATA TERSIMPAN','ok');
+    tb.innerHTML=stRowHTML(jenis,0);
+    stLoadRiwayat(jenis);
+    if(jenis==='masuk')stCacheClear();
+    else stCacheClear();
+  }catch(e){stToast('Gagal: '+(e.message||e),'err');}
+}
+
+/* ===== RIWAYAT ===== */
+async function stLoadRiwayat(jenis){
+  var box=document.getElementById(jenis==='masuk'?'st-riw-masuk':'st-riw-keluar');
+  box.innerHTML='<div style="color:#888;padding:8px">Memuat...</div>';
+  try{
+    var col=jenis==='masuk'?'MASUK':'KELUAR';
+    var r=await SB().from(jenis==='masuk'?T_MASUK:T_KELUAR).select('*').order('TANGGAL',{ascending:false}).limit(50);
+    if(r.error)throw r.error;
+    var list=r.data||[];
+    if(!list.length){box.innerHTML='<div style="color:#888;padding:8px">Belum ada riwayat.</div>';return;}
+    var h='<table class="st-riw"><thead><tr><th>TANGGAL</th><th>NAMA_BARANG</th><th>'+(jenis==='masuk'?'MASUK':'KELUAR')+'</th><th></th></tr></thead><tbody>';
+    list.forEach(function(x){
+      h+='<tr><td>'+stEsc(stFmtD(x.TANGGAL))+'</td><td>'+stEsc(x.NAMA_BARANG)+'</td><td>'+Number(x[col]).toLocaleString('id-ID')+' batang</td>'+
+         '<td style="text-align:right"><button class="st-riwdel" onclick="stHapusRiwayat(\''+jenis+'\',\''+stEsc(x.id)+'\')">✕</button></td></tr>';
+    });
+    h+='</tbody></table>';
+    box.innerHTML=h;
+  }catch(e){box.innerHTML='<div style="color:#c0392b;padding:8px">Gagal: '+stEsc(e.message)+'</div>';}
+}
+async function stHapusRiwayat(jenis,id){
+  if(!confirm('Hapus baris riwayat ini?'))return;
+  try{
+    var r=await SB().from(jenis==='masuk'?T_MASUK:T_KELUAR).delete().eq('id',id);
+    if(r.error)throw r.error;
+    stToast('RIWAYAT DIHAPUS','ok');
+    stCacheClear();stLoadRiwayat(jenis);
+    if(!document.getElementById('st-view-data').classList.contains('hidden'))stLoadData();
+  }catch(e){stToast('Gagal hapus: '+e.message,'err');}
+}
+
+/* ===== DATA STOCK ===== */
+var stDATA_CACHE=null;
+function stCacheClear(){stDATA_CACHE=null;}
+async function stLoadData(){
+  var body=document.getElementById('st-data-body');
+  body.innerHTML='<tr><td colspan="6" style="color:#888;padding:14px">Memuat...</td></tr>';
+  try{
+    if(!stDATA_CACHE){
+      var rm=await SB().from(T_MASUK).select('*');
+      if(rm.error)throw rm.error;
+      var rk=await SB().from(T_KELUAR).select('*');
+      if(rk.error)throw rk.error;
+      stDATA_CACHE={masuk:rm.data||[],keluar:rk.data||[]};
+    }
+    stRenderData();
+  }catch(e){
+    body.innerHTML='<tr><td colspan="6" style="color:#c0392b;padding:14px">Gagal: '+stEsc(e.message)+'</td></tr>';
+  }
+}
+function stRenderData(){
+  var body=document.getElementById('st-data-body');
+  var q=(document.getElementById('st-search').value||'').trim().toLowerCase();
+  if(!stDATA_CACHE){body.innerHTML='<tr><td colspan="6" style="color:#888;padding:14px">Memuat...</td></tr>';return;}
+  /* grup per barang per tanggal */
+  var map={};
+  stDATA_CACHE.masuk.forEach(function(x){
+    var k=x.NAMA_BARANG+'|'+x.TANGGAL;
+    if(!map[k])map[k]={barang:x.NAMA_BARANG,tanggal:x.TANGGAL,hari:x.HARI||stHari(x.TANGGAL),masuk:0,keluar:0,keluarList:[]};
+    map[k].masuk+=Number(x.MASUK)||0;
+  });
+  stDATA_CACHE.keluar.forEach(function(x){
+    var k=x.NAMA_BARANG+'|'+x.TANGGAL;
+    if(!map[k])map[k]={barang:x.NAMA_BARANG,tanggal:x.TANGGAL,hari:x.HARI||stHari(x.TANGGAL),masuk:0,keluar:0,keluarList:[]};
+    map[k].keluar+=Number(x.KELUAR)||0;
+    map[k].keluarList.push(Number(x.KELUAR)||0);
+  });
+  /* urutkan per barang theo tanggal asc untuk hitung saldo berjalan */
+  var perBarang={};
+  Object.keys(map).forEach(function(k){
+    var o=map[k];
+    if(!perBarang[o.barang])perBarang[o.barang]=[];
+    perBarang[o.barang].push(o);
+  });
+  var rows=[];
+  Object.keys(perBarang).forEach(function(b){
+    var arr=perBarang[b].sort(function(a,c){return a.tanggal.localeCompare(c.tanggal)});
+    var balance=0;
+    arr.forEach(function(o){
+      var awal=balance+o.masuk;
+      var akhir=awal-o.keluar;
+      balance=akhir;
+      rows.push({tanggal:o.tanggal,hari:o.hari,barang:b,awal:awal,akhir:akhir,keluarList:o.keluarList});
+    });
+  });
+  rows.sort(function(a,c){return c.tanggal.localeCompare(a.tanggal)||a.barang.localeCompare(c.barang)});
+  if(q)rows=rows.filter(function(r){return r.barang.toLowerCase().indexOf(q)>=0});
+  if(!rows.length){body.innerHTML='<tr><td colspan="6" style="color:#888;padding:14px;text-align:center">Tidak ada data.</td></tr>';return;}
+  var h='';
+  rows.forEach(function(r,i){
+    var pp=perPalet(r.barang);
+    var notes=r.keluarList.map(function(k){return '<div class="st-keluar-note">Keluar '+fmtPalet(k,pp)+'</div>'}).join('');
+    h+='<tr><td>'+(i+1)+'</td><td>'+stEsc(r.hari)+'</td><td>'+stEsc(stFmtD(r.tanggal))+'</td><td>'+stEsc(r.barang)+'</td>'+
+       '<td>'+fmtPalet(r.awal,pp)+'</td>'+
+       '<td class="ak">'+fmtPalet(r.akhir,pp)+notes+'</td></tr>';
+  });
+  body.innerHTML=h;
+}
+
+/* init: gambar form dulu (tanpa butuh Supabase) */
+stInitForms();
+stLoadRiwayat('masuk');
+</script>
+</body>
+</html>
