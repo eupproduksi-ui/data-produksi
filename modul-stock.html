@@ -1,4 +1,4 @@
-<!-- STOCK-BARANG-v5 -->
+<!-- STOCK-BARANG-v6 -->
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -41,10 +41,10 @@ body{background:#f4f6f9;min-height:100vh}
 .st-data td{padding:12px 8px;border-bottom:1px solid #f0f2f6;vertical-align:top;color:#112233}
 .st-data td.ak{font-weight:bold}
 .st-keluar-note{color:#c0392b;font-size:12px!important;margin-top:4px}
-.st-prodcell{background:#fbfcfe;border-right:1px solid #f0f2f6;font-size:12px!important;line-height:1.7;vertical-align:top;min-width:250px}
-.st-prodline{margin-bottom:2px}
-.st-prodline .m{color:#1155cc}
-.st-prodline.sub{padding-left:16px;color:#333}
+.st-prodcell{background:#fbfcfe;border-right:1px solid #f0f2f6;font-size:12px!important;line-height:1.6;vertical-align:top;min-width:250px}
+.st-prodm{color:#1155cc;margin-top:6px}
+.st-prodm:first-child{margin-top:0}
+.st-prodp{padding-left:16px;color:#333}
 .st-riw{width:100%;border-collapse:collapse;margin-top:6px}
 .st-riw th{background:#eef1f5;color:#555;text-align:left;padding:8px;font-size:12px!important}
 .st-riw td{padding:8px;border-bottom:1px solid #f0f2f6;font-size:13px!important}
@@ -69,7 +69,7 @@ body{background:#f4f6f9;min-height:100vh}
 <body>
 
 <div class="st-wrap">
-  <div class="hd">STOCK BARANG<span class="st-ver">v5</span></div>
+  <div class="hd">STOCK BARANG<span class="st-ver">v6</span></div>
   <div class="st-errbox" id="st-err"></div>
 
   <div class="st-tabs">
@@ -124,7 +124,7 @@ body{background:#f4f6f9;min-height:100vh}
     <div class="st-card">
       <input class="st-search" id="st-search" placeholder="Cari nama barang..." oninput="stRenderData()">
       <div style="overflow-x:auto"><table class="st-data">
-        <thead><tr><th style="width:40px">NO</th><th style="width:70px">HARI</th><th style="width:100px">TANGGAL</th><th style="width:260px">PRODUKSI HARI INI</th><th>NAMA_BARANG</th><th style="width:150px">STOCK AWAL</th><th style="width:170px">STOCK AKHIR</th></tr></thead>
+        <thead><tr><th style="width:40px">NO</th><th style="width:70px">HARI</th><th style="width:100px">TANGGAL</th><th style="width:260px">PRODUKSI HARI INI</th><th>NAMA_BARANG</th><th style="width:150px">SISA STOCK</th><th style="width:170px">STOCK AKHIR</th></tr></thead>
         <tbody id="st-data-body"></tbody>
       </table></div>
     </div>
@@ -378,7 +378,6 @@ async function stLoadData(){
       if(rK.error)throw rK.error;
       var rP=await SB().from(T_MASUK_BARU).select('*');
       if(rP.error)throw rP.error;
-      /* produksi: map[tanggal][mesin][barang] = qty (TAMPILAN SAJA, belum dihitung) */
       var prod={};
       (rP.data||[]).forEach(function(x){
         var t=x.TANGGAL,m=x.MESIN||'-',b=x.NAMA_BARANG,q=Number(x.MASUK)||0;
@@ -393,18 +392,15 @@ async function stLoadData(){
     body.innerHTML='<tr><td colspan="7" style="color:#c0392b;padding:14px">Gagal: '+stEsc(e.message)+'</td></tr>';
   }
 }
+/* format: nama mesin baris sendiri, produk di bawahnya */
 function stProdCellHTML(tanggal){
   var m=stDATA_CACHE.prod[tanggal];
   if(!m)return '<span style="color:#999">-</span>';
   var out='';
   Object.keys(m).sort().forEach(function(mes){
-    var brs=Object.keys(m[mes]).sort();
-    brs.forEach(function(b,bi){
-      if(bi===0){
-        out+='<div class="st-prodline"><span class="m">'+stEsc(mes)+'</span> '+stEsc(b)+' = <b>'+m[mes][b]+'</b></div>';
-      }else{
-        out+='<div class="st-prodline sub">'+stEsc(b)+' = <b>'+m[mes][b]+'</b></div>';
-      }
+    out+='<div class="st-prodm">'+stEsc(mes)+'</div>';
+    Object.keys(m[mes]).sort().forEach(function(b){
+      out+='<div class="st-prodp">'+stEsc(b)+' = <b>'+m[mes][b]+'</b></div>';
     });
   });
   return out||'<span style="color:#999">-</span>';
@@ -413,7 +409,6 @@ function stRenderData(){
   var body=document.getElementById('st-data-body');
   var q=(document.getElementById('st-search').value||'').trim().toLowerCase();
   if(!stDATA_CACHE){body.innerHTML='<tr><td colspan="7" style="color:#888;padding:14px">Memuat...</td></tr>';return;}
-  /* hitungan stock HANYA dari pemasukan lama + keluar (produksi belum dihitung) */
   var map={};
   stDATA_CACHE.masuk.forEach(function(x){
     var k=x.NAMA_BARANG+'|'+x.TANGGAL;
@@ -440,7 +435,7 @@ function stRenderData(){
       var awal=balance+o.masuk;
       var akhir=awal-o.keluar;
       balance=akhir;
-      rows.push({tanggal:o.tanggal,hari:o.hari,barang:b,awal:awal,akhir:akhir,keluarList:o.keluarList});
+      rows.push({tanggal:o.tanggal,hari:o.hari,barang:b,akhir:akhir,keluarList:o.keluarList});
     });
   });
   rows.sort(function(a,c){return c.tanggal.localeCompare(a.tanggal)||a.barang.localeCompare(c.barang)});
@@ -455,10 +450,11 @@ function stRenderData(){
       var r=rows[k];
       var pp=perPalet(r.barang);
       var notes=r.keluarList.map(function(kk){return '<div class="st-keluar-note">Keluar '+fmtPalet(kk,pp)+'</div>'}).join('');
+      var sisa=r.akhir;   /* sisa stock = sama dengan stock akhir (mengikuti pengeluaran) */
       h+='<tr><td>'+no+'</td><td>'+stEsc(r.hari)+'</td><td>'+stEsc(stFmtD(r.tanggal))+'</td>';
       if(k===i){h+='<td class="st-prodcell" rowspan="'+span+'">'+stProdCellHTML(tgl)+'</td>';}
       h+='<td>'+stEsc(r.barang)+'</td>'+
-         '<td>'+fmtPalet(r.awal,pp)+'</td>'+
+         '<td>'+fmtPalet(sisa,pp)+'</td>'+
          '<td class="ak">'+fmtPalet(r.akhir,pp)+notes+'</td></tr>';
       no++;
     }
