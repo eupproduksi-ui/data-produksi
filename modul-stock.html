@@ -1,4 +1,4 @@
-<!-- STOCK-BARANG-v7 -->
+<!-- STOCK-BARANG-v8 -->
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -40,11 +40,11 @@ body{background:#f4f6f9;min-height:100vh}
 .st-data th{background:#eef1f5;color:#555;text-align:left;padding:10px 8px;font-size:12px!important;letter-spacing:.5px}
 .st-data td{padding:12px 8px;border-bottom:1px solid #f0f2f6;vertical-align:top;color:#112233}
 .st-data td.ak{font-weight:bold}
-.st-keluar-note{color:#c0392b;font-size:12px!important;margin-top:4px}
+.st-data td.kl{font-weight:bold;color:#c0392b}
 .st-prodcell{background:#fbfcfe;border-right:1px solid #f0f2f6;font-size:12px!important;line-height:1.6;vertical-align:top;min-width:250px}
 .st-prodm{color:#1155cc;margin-top:6px}
 .st-prodm:first-child{margin-top:0}
-.st-prodp{padding-left:16px;color:#333}
+.st-prodp{color:#333}
 .st-riw{width:100%;border-collapse:collapse;margin-top:6px}
 .st-riw th{background:#eef1f5;color:#555;text-align:left;padding:8px;font-size:12px!important}
 .st-riw td{padding:8px;border-bottom:1px solid #f0f2f6;font-size:13px!important}
@@ -69,7 +69,7 @@ body{background:#f4f6f9;min-height:100vh}
 <body>
 
 <div class="st-wrap">
-  <div class="hd">STOCK BARANG<span class="st-ver">v7</span></div>
+  <div class="hd">STOCK BARANG<span class="st-ver">v8</span></div>
   <div class="st-errbox" id="st-err"></div>
 
   <div class="st-tabs">
@@ -104,7 +104,7 @@ body{background:#f4f6f9;min-height:100vh}
   <section id="st-view-keluar" class="hidden">
     <div class="st-card">
       <h3>Form Pengeluaran</h3>
-      <p class="note">Jumlah pengeluaran tampil di bawah STOCK AKHIR di tabel data. Produk RENGG: 1 palet = 300 batang. Produk lain: 1 palet = 160 batang. Isi jumlah dalam batang.</p>
+      <p class="note">Jumlah pengeluaran tampil di kolom KELUAR di tabel data (angka saja). Produk RENGG: 1 palet = 300 batang. Produk lain: 1 palet = 160 batang. Isi jumlah dalam batang.</p>
       <table class="st-tbl">
         <thead><tr><th style="width:150px">TANGGAL</th><th style="width:80px">HARI</th><th>NAMA_BARANG</th><th style="width:140px">KELUAR</th><th style="width:44px"></th></tr></thead>
         <tbody id="st-keluar-body"></tbody>
@@ -124,7 +124,7 @@ body{background:#f4f6f9;min-height:100vh}
     <div class="st-card">
       <input class="st-search" id="st-search" placeholder="Cari nama barang..." oninput="stRenderData()">
       <div style="overflow-x:auto"><table class="st-data">
-        <thead><tr><th style="width:40px">NO</th><th style="width:70px">HARI</th><th style="width:100px">TANGGAL</th><th style="width:260px">PRODUKSI HARI INI</th><th>NAMA_BARANG</th><th style="width:150px">SISA STOCK</th><th style="width:170px">STOCK AKHIR</th></tr></thead>
+        <thead><tr><th style="width:40px">NO</th><th style="width:70px">HARI</th><th style="width:100px">TANGGAL</th><th style="width:260px">PRODUKSI HARI INI</th><th>NAMA_BARANG</th><th style="width:160px">SISA STOCK</th><th style="width:140px">KELUAR</th></tr></thead>
         <tbody id="st-data-body"></tbody>
       </table></div>
     </div>
@@ -385,7 +385,6 @@ async function stLoadData(){
         if(!prod[t][m])prod[t][m]={};
         prod[t][m][b]=(prod[t][m][b]||0)+q;
       });
-      /* pemasukan mesin DIGABUNG ke hitungan stock (terbaca di SISA & AKHIR) */
       stDATA_CACHE={masuk:(rOld.data||[]).concat(rP.data||[]),keluar:rK.data||[],prod:prod};
     }
     stRenderData();
@@ -393,7 +392,7 @@ async function stLoadData(){
     body.innerHTML='<tr><td colspan="7" style="color:#c0392b;padding:14px">Gagal: '+stEsc(e.message)+'</td></tr>';
   }
 }
-/* format: nama mesin baris sendiri, produk di bawahnya */
+/* nama mesin & nama produk SEJAJAR kiri */
 function stProdCellHTML(tanggal){
   var m=stDATA_CACHE.prod[tanggal];
   if(!m)return '<span style="color:#999">-</span>';
@@ -413,14 +412,13 @@ function stRenderData(){
   var map={};
   stDATA_CACHE.masuk.forEach(function(x){
     var k=x.NAMA_BARANG+'|'+x.TANGGAL;
-    if(!map[k])map[k]={barang:x.NAMA_BARANG,tanggal:x.TANGGAL,hari:x.HARI||stHari(x.TANGGAL),masuk:0,keluar:0,keluarList:[]};
+    if(!map[k])map[k]={barang:x.NAMA_BARANG,tanggal:x.TANGGAL,hari:x.HARI||stHari(x.TANGGAL),masuk:0,keluar:0};
     map[k].masuk+=Number(x.MASUK)||0;
   });
   stDATA_CACHE.keluar.forEach(function(x){
     var k=x.NAMA_BARANG+'|'+x.TANGGAL;
-    if(!map[k])map[k]={barang:x.NAMA_BARANG,tanggal:x.TANGGAL,hari:x.HARI||stHari(x.TANGGAL),masuk:0,keluar:0,keluarList:[]};
+    if(!map[k])map[k]={barang:x.NAMA_BARANG,tanggal:x.TANGGAL,hari:x.HARI||stHari(x.TANGGAL),masuk:0,keluar:0};
     map[k].keluar+=Number(x.KELUAR)||0;
-    map[k].keluarList.push(Number(x.KELUAR)||0);
   });
   var perBarang={};
   Object.keys(map).forEach(function(k){
@@ -433,10 +431,9 @@ function stRenderData(){
     var arr=perBarang[b].sort(function(a,c){return a.tanggal.localeCompare(c.tanggal)});
     var balance=0;
     arr.forEach(function(o){
-      var awal=balance+o.masuk;
-      var akhir=awal-o.keluar;
-      balance=akhir;
-      rows.push({tanggal:o.tanggal,hari:o.hari,barang:b,akhir:akhir,keluarList:o.keluarList});
+      var sisa=balance+o.masuk-o.keluar;   /* sisa ikut bertambah (pemasukan) & berkurang (keluar) */
+      balance=sisa;
+      rows.push({tanggal:o.tanggal,hari:o.hari,barang:b,sisa:sisa,keluar:o.keluar});
     });
   });
   rows.sort(function(a,c){return c.tanggal.localeCompare(a.tanggal)||a.barang.localeCompare(c.barang)});
@@ -450,13 +447,11 @@ function stRenderData(){
     for(var k=i;k<j;k++){
       var r=rows[k];
       var pp=perPalet(r.barang);
-      var notes=r.keluarList.map(function(kk){return '<div class="st-keluar-note">Keluar '+fmtPalet(kk,pp)+'</div>'}).join('');
-      var sisa=r.akhir;   /* SISA STOCK = sama dengan STOCK AKHIR, mengikuti pengeluaran */
       h+='<tr><td>'+no+'</td><td>'+stEsc(r.hari)+'</td><td>'+stEsc(stFmtD(r.tanggal))+'</td>';
       if(k===i){h+='<td class="st-prodcell" rowspan="'+span+'">'+stProdCellHTML(tgl)+'</td>';}
       h+='<td>'+stEsc(r.barang)+'</td>'+
-         '<td>'+fmtPalet(sisa,pp)+'</td>'+
-         '<td class="ak">'+fmtPalet(r.akhir,pp)+notes+'</td></tr>';
+         '<td>'+fmtPalet(r.sisa,pp)+'</td>'+
+         '<td class="kl">'+(r.keluar>0?fmtPalet(r.keluar,pp):'-')+'</td></tr>';
       no++;
     }
     i=j;
