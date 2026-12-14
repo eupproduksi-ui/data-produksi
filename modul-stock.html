@@ -1,4 +1,4 @@
-<!-- STOCK-BARANG-v2 -->
+<!-- STOCK-BARANG -->
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -6,7 +6,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Stock Barang</title>
 <script>
-/* penangkap error dipasang PALING AWAL supaya tetap hidup walau script utama rusak */
 window.onerror=function(m,s,l,c){var d=document.getElementById('st-err');if(d){d.style.display='block';d.textContent='⚠ ERROR: '+m+' (baris '+l+')';}};
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -34,7 +33,6 @@ body{background:#f4f6f9;min-height:100vh}
 .st-delrow:active{background:#ffcdd2}
 .st-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px;border-top:1px solid #eef1f5;padding-top:14px}
 .st-simpan{background:#1155cc;color:#fff;border:none;border-radius:8px;padding:12px 26px;font-weight:bold;letter-spacing:1px;cursor:pointer}
-.st-simpan:disabled{background:#c9ced6;cursor:not-allowed}
 .st-addrow{background:#eef1f5;color:#112233;border:none;border-radius:8px;padding:12px 18px;font-weight:bold;cursor:pointer}
 .st-addrow:active{background:#dfe4ec}
 .st-search{width:100%;padding:12px 14px;border:1px solid #cfd6e0;border-radius:8px;background:#f7f9fc;margin-bottom:12px;font-weight:bold;color:#112233}
@@ -46,7 +44,12 @@ body{background:#f4f6f9;min-height:100vh}
 .st-riw{width:100%;border-collapse:collapse;margin-top:6px}
 .st-riw th{background:#eef1f5;color:#555;text-align:left;padding:8px;font-size:12px!important}
 .st-riw td{padding:8px;border-bottom:1px solid #f0f2f6;font-size:13px!important}
-.st-riwdel{background:#ffebee;border:none;border-radius:6px;width:30px;height:30px;cursor:pointer;color:#d32f2f;font-weight:bold}
+.st-riwedit,.st-riwdel,.st-riwok,.st-riwcancel{border:none;border-radius:6px;width:32px;height:32px;cursor:pointer;font-size:14px}
+.st-riwedit{background:#e8eefb}
+.st-riwdel{background:#ffebee}
+.st-riwok{background:#e8f5e9;color:#1b7e43}
+.st-riwcancel{background:#eef1f5;color:#555}
+.st-ein{padding:6px 8px;border:1px solid #cfd6e0;border-radius:6px;font-weight:bold;color:#112233;background:#fff}
 .st-toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:300;padding:12px 20px;border-radius:8px;font-weight:bold;letter-spacing:.5px;box-shadow:0 6px 18px rgba(0,0,0,.18);max-width:92%;text-align:center}
 .st-toast.hidden{display:none}
 .st-toast-ok{background:#e8f5e9;color:#1b7e43;border:1px solid #1b7e43}
@@ -54,14 +57,14 @@ body{background:#f4f6f9;min-height:100vh}
 @media(max-width:700px){
   .st-tbl th:nth-child(2),.st-tbl td:nth-child(2){display:none}
   .st-tbl input,.st-tbl select{padding:10px 8px;font-size:13px!important}
-  .st-data{display:block;overflow-x:auto;white-space:nowrap}
+  .st-data,.st-riw{display:block;overflow-x:auto;white-space:nowrap}
 }
 </style>
 </head>
 <body>
 
 <div class="st-wrap">
-  <div class="hd">STOCK BARANG<span class="st-ver">v2</span></div>
+  <div class="hd">STOCK BARANG<span class="st-ver">v3</span></div>
   <div class="st-errbox" id="st-err"></div>
 
   <div class="st-tabs">
@@ -133,6 +136,7 @@ const T_MASUK='stock_pemasukan', T_KELUAR='stock_pengeluaran';
 var sb=null;
 function SB(){ if(!sb){ if(!window.supabase){throw new Error("Library Supabase belum termuat. Refresh halaman.");} sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);} return sb; }
 
+/* ===== PRODUK TIDAK DIUBAH (tetap seperti sekarang) ===== */
 const BARANG_RENGG=['TASO (MX) R32.45','KASO (KXO) R32.45','KASO (KXO) R32.40'];
 const BARANG_LAIN=['TASO (TS) C75.75','TASO (TS) C75.65','KASO (KSO) C75.75','KASO (KSO) C75.65'];
 const BARANG_LIST=BARANG_RENGG.concat(BARANG_LAIN);
@@ -142,7 +146,8 @@ function stHari(iso){var p=String(iso||'').split('-');if(p.length<3)return '';va
 function stToday(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
 function stFmtD(iso){var p=String(iso||'').split('-');return p.length===3?(p[2]+'/'+p[1]+'/'+p[0]):String(iso||'');}
 function stEsc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
-function fmtPalet(batang,pp){var b=Math.max(0,Number(batang)||0);var p=Math.floor(b/pp);var s=b%pp;return p+' palet '+s+' batang';}
+/* sisa 0 -> "3 palet"; ada sisa -> "8 palet 100 batang" */
+function fmtPalet(batang,pp){var b=Math.max(0,Number(batang)||0);var p=Math.floor(b/pp);var s=b%pp;return s===0?(p+' palet'):(p+' palet '+s+' batang');}
 
 var stTOAST_T=null;
 function stToast(msg,type){
@@ -217,24 +222,67 @@ async function stSimpan(jenis){
   }catch(e){stToast('Gagal: '+(e.message||e),'err');}
 }
 
-/* ===== RIWAYAT ===== */
+/* ===== RIWAYAT: NO | HARI | TANGGAL | NAMA_BARANG | JUMLAH(palet) | ✏️ 🗑️ ===== */
+var stRIW={masuk:[],keluar:[]};
 async function stLoadRiwayat(jenis){
   var box=document.getElementById(jenis==='masuk'?'st-riw-masuk':'st-riw-keluar');
   box.innerHTML='<div style="color:#888;padding:8px">Memuat...</div>';
   try{
     var col=jenis==='masuk'?'MASUK':'KELUAR';
-    var r=await SB().from(jenis==='masuk'?T_MASUK:T_KELUAR).select('*').order('TANGGAL',{ascending:false}).limit(50);
+    var r=await SB().from(jenis==='masuk'?T_MASUK:T_KELUAR).select('*').order('TANGGAL',{ascending:false}).limit(100);
     if(r.error)throw r.error;
-    var list=r.data||[];
-    if(!list.length){box.innerHTML='<div style="color:#888;padding:8px">Belum ada riwayat.</div>';return;}
-    var h='<table class="st-riw"><thead><tr><th>TANGGAL</th><th>NAMA_BARANG</th><th>'+(jenis==='masuk'?'MASUK':'KELUAR')+'</th><th></th></tr></thead><tbody>';
-    list.forEach(function(x){
-      h+='<tr><td>'+stEsc(stFmtD(x.TANGGAL))+'</td><td>'+stEsc(x.NAMA_BARANG)+'</td><td>'+Number(x[col]).toLocaleString('id-ID')+' batang</td>'+
-         '<td style="text-align:right"><button class="st-riwdel" onclick="stHapusRiwayat(\''+jenis+'\',\''+stEsc(x.id)+'\')">✕</button></td></tr>';
+    stRIW[jenis]=r.data||[];
+    if(!stRIW[jenis].length){box.innerHTML='<div style="color:#888;padding:8px">Belum ada riwayat.</div>';return;}
+    var h='<table class="st-riw"><thead><tr><th style="width:40px">NO</th><th style="width:70px">HARI</th><th style="width:110px">TANGGAL</th><th>NAMA_BARANG</th><th style="width:170px">JUMLAH</th><th style="width:90px"></th></tr></thead><tbody>';
+    stRIW[jenis].forEach(function(x,i){
+      var v=Number(x[col])||0;
+      h+='<tr id="st-riwrow-'+jenis+'-'+i+'">'+
+         '<td>'+(i+1)+'</td>'+
+         '<td>'+stEsc(x.HARI||stHari(x.TANGGAL))+'</td>'+
+         '<td>'+stEsc(stFmtD(x.TANGGAL))+'</td>'+
+         '<td>'+stEsc(x.NAMA_BARANG)+'</td>'+
+         '<td style="font-weight:bold">'+fmtPalet(v,perPalet(x.NAMA_BARANG))+'</td>'+
+         '<td style="text-align:right;white-space:nowrap">'+
+           '<button class="st-riwedit" title="Edit" onclick="stRiwEdit(\''+jenis+'\','+i+')">✏️</button> '+
+           '<button class="st-riwdel" title="Hapus" onclick="stHapusRiwayat(\''+jenis+'\',\''+stEsc(x.id)+'\')">🗑️</button>'+
+         '</td></tr>';
     });
     h+='</tbody></table>';
     box.innerHTML=h;
   }catch(e){box.innerHTML='<div style="color:#c0392b;padding:8px">Gagal: '+stEsc(e.message)+'</div>';}
+}
+function stRiwEdit(jenis,idx){
+  var x=stRIW[jenis][idx];if(!x)return;
+  var col=jenis==='masuk'?'MASUK':'KELUAR';
+  var tr=document.getElementById('st-riwrow-'+jenis+'-'+idx);if(!tr)return;
+  var opts=BARANG_LIST.map(function(b){return '<option value="'+stEsc(b)+'"'+(b===x.NAMA_BARANG?' selected':'')+'>'+stEsc(b)+'</option>'}).join('');
+  tr.innerHTML=
+    '<td>'+(idx+1)+'</td>'+
+    '<td><span class="st-hari">'+stEsc(x.HARI||stHari(x.TANGGAL))+'</span></td>'+
+    '<td><input type="date" class="st-ein st-e-tgl" value="'+stEsc(x.TANGGAL)+'" onchange="var s=this.closest(\'tr\').querySelector(\'.st-hari\');if(s)s.textContent=stHari(this.value)"></td>'+
+    '<td><select class="st-ein st-e-brg">'+opts+'</select></td>'+
+    '<td><input type="text" inputmode="numeric" class="st-ein st-e-jml" style="width:100px" value="'+(Number(x[col])||0)+'" oninput="this.value=this.value.replace(/[^0-9]/g,\'\')"></td>'+
+    '<td style="text-align:right;white-space:nowrap">'+
+      '<button class="st-riwok" title="Simpan perubahan" onclick="stRiwSave(\''+jenis+'\','+idx+')">✔</button> '+
+      '<button class="st-riwcancel" title="Batal" onclick="stLoadRiwayat(\''+jenis+'\')">✕</button>'+
+    '</td>';
+}
+async function stRiwSave(jenis,idx){
+  var x=stRIW[jenis][idx];if(!x)return;
+  var col=jenis==='masuk'?'MASUK':'KELUAR';
+  var tr=document.getElementById('st-riwrow-'+jenis+'-'+idx);if(!tr)return;
+  var tgl=tr.querySelector('.st-e-tgl').value;
+  var brg=tr.querySelector('.st-e-brg').value;
+  var jml=parseInt(tr.querySelector('.st-e-jml').value,10)||0;
+  if(!tgl||!brg||jml<=0){stToast('Isi lengkap dulu','err');return;}
+  var upd={};upd.TANGGAL=tgl;upd.HARI=stHari(tgl);upd.NAMA_BARANG=brg;upd[col]=jml;
+  try{
+    var r=await SB().from(jenis==='masuk'?T_MASUK:T_KELUAR).update(upd).eq('id',x.id);
+    if(r.error)throw r.error;
+    stToast('DATA DIPERBARUI','ok');
+    stCacheClear();stLoadRiwayat(jenis);
+    if(!document.getElementById('st-view-data').classList.contains('hidden'))stLoadData();
+  }catch(e){stToast('Gagal: '+e.message,'err');}
 }
 async function stHapusRiwayat(jenis,id){
   if(!confirm('Hapus baris riwayat ini?'))return;
