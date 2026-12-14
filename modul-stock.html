@@ -64,7 +64,7 @@ body{background:#f4f6f9;min-height:100vh}
 <body>
 
 <div class="st-wrap">
-  <div class="hd">STOCK BARANG<span class="st-ver">v3</span></div>
+  <div class="hd">STOCK BARANG<span class="st-ver">v4</span></div>
   <div class="st-errbox" id="st-err"></div>
 
   <div class="st-tabs">
@@ -75,10 +75,10 @@ body{background:#f4f6f9;min-height:100vh}
 
   <section id="st-view-masuk">
     <div class="st-card">
-      <h3>Form Pemasukan</h3>
-      <p class="note">Jumlah pemasukan otomatis menjadi STOCK AWAL di tabel data. Produk RENGG: 1 palet = 300 batang. Produk lain: 1 palet = 160 batang. Isi jumlah dalam batang.</p>
+      <h3>Form Pemasukan (per mesin)</h3>
+      <p class="note">1 baris = 1 mesin + 1 produk + jumlah. Mesin produksi 2–3 produk sehari → pakai + Baris. Produk otomatis mengikuti mesin. RENGG: 1 palet = 300 batang; lain: 160 batang.</p>
       <table class="st-tbl">
-        <thead><tr><th style="width:150px">TANGGAL</th><th style="width:80px">HARI</th><th>NAMA_BARANG</th><th style="width:140px">MASUK</th><th style="width:44px"></th></tr></thead>
+        <thead><tr><th style="width:140px">TANGGAL</th><th style="width:70px">HARI</th><th style="width:150px">MESIN</th><th>NAMA_BARANG</th><th style="width:120px">MASUK</th><th style="width:44px"></th></tr></thead>
         <tbody id="st-masuk-body"></tbody>
       </table>
       <div class="st-foot">
@@ -87,8 +87,12 @@ body{background:#f4f6f9;min-height:100vh}
       </div>
     </div>
     <div class="st-card">
-      <h3>Riwayat Pemasukan</h3>
+      <h3>Riwayat Pemasukan (dengan mesin)</h3>
       <div id="st-riw-masuk"></div>
+    </div>
+    <div class="st-card">
+      <h3>Riwayat Pemasukan LAMA (tanpa mesin — tabel lama, terpisah)</h3>
+      <div id="st-riw-masuk-lama"></div>
     </div>
   </section>
 
@@ -132,21 +136,25 @@ window.addEventListener('unhandledrejection',function(ev){
 
 const SUPABASE_URL='https://ijefhnwfpkzmqskkqjhr.supabase.co';
 const SUPABASE_KEY='sb_publishable_cmk5cFjdhUZiBaE8kZFvxg_aFRGCr2s';
-const T_MASUK='stock_pemasukan', T_KELUAR='stock_pengeluaran';
+const T_MASUK_LAMA='stock_pemasukan';          /* tabel lama, TIDAK disentuh isinya */
+const T_MASUK_BARU='stock_pemasukan_mesin';    /* tabel BARU untuk pemasukan ber-mesin */
+const T_KELUAR='stock_pengeluaran';
 var sb=null;
 function SB(){ if(!sb){ if(!window.supabase){throw new Error("Library Supabase belum termuat. Refresh halaman.");} sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);} return sb; }
 
-/* ===== PRODUK TIDAK DIUBAH (tetap seperti sekarang) ===== */
+/* ===== PRODUK TIDAK DIUBAH ===== */
 const BARANG_RENGG=['TASO (MX) R32.45','KASO (KXO) R32.45','KASO (KXO) R32.40'];
 const BARANG_LAIN=['TASO (TS) C75.75','TASO (TS) C75.65','KASO (KSO) C75.75','KASO (KSO) C75.65'];
 const BARANG_LIST=BARANG_RENGG.concat(BARANG_LAIN);
+const MESIN_LIST=['RENGG 031-F','RENGG 033-F','TRUSS-038-F','TRUSS-039-F','TRUSS-043-F'];
 function perPalet(n){return BARANG_RENGG.indexOf(n)>=0?300:160;}
+function isRenggM(m){return String(m||'').toUpperCase().indexOf('RENG')===0;}
+function barangForMesin(m){return isRenggM(m)?BARANG_RENGG:BARANG_LAIN;}
 const HARI_LIST=['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
 function stHari(iso){var p=String(iso||'').split('-');if(p.length<3)return '';var d=new Date(+p[0],(+p[1])-1,+p[2]);return HARI_LIST[d.getDay()]||'';}
 function stToday(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
 function stFmtD(iso){var p=String(iso||'').split('-');return p.length===3?(p[2]+'/'+p[1]+'/'+p[0]):String(iso||'');}
 function stEsc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
-/* sisa 0 -> "3 palet"; ada sisa -> "8 palet 100 batang" */
 function fmtPalet(batang,pp){var b=Math.max(0,Number(batang)||0);var p=Math.floor(b/pp);var s=b%pp;return s===0?(p+' palet'):(p+' palet '+s+' batang');}
 
 var stTOAST_T=null;
@@ -163,21 +171,35 @@ function stShowTab(name){
     document.getElementById('tab-'+v).classList.toggle('active',v===name);
   });
   if(name==='data')stLoadData();
-  if(name==='masuk')stLoadRiwayat('masuk');
+  if(name==='masuk'){stLoadRiwayat('masuk');stLoadRiwayatLama();}
   if(name==='keluar')stLoadRiwayat('keluar');
 }
 
-/* ===== FORM (tabel tanpa garis) ===== */
+/* ===== FORM ===== */
 function stRowHTML(jenis,idx){
-  var opts='<option value="">— Pilih produk —</option>'+BARANG_LIST.map(function(b){return '<option value="'+stEsc(b)+'">'+stEsc(b)+'</option>'}).join('');
   var tgl=stToday();
+  var mesinCell='';
+  if(jenis==='masuk'){
+    var mOpts='<option value="">— Pilih mesin —</option>'+MESIN_LIST.map(function(m){return '<option value="'+stEsc(m)+'">'+stEsc(m)+'</option>'}).join('');
+    mesinCell='<td><select class="st-msn" onchange="stSyncMesin(this)">'+mOpts+'</select></td>';
+  }
+  var opts='<option value="">— Pilih produk —</option>'+BARANG_LIST.map(function(b){return '<option value="'+stEsc(b)+'">'+stEsc(b)+'</option>'}).join('');
   return '<tr data-idx="'+idx+'">'+
     '<td><input type="date" class="st-tgl" value="'+tgl+'" onchange="stSyncHari(this)"></td>'+
     '<td><span class="st-hari">'+stEsc(stHari(tgl))+'</span></td>'+
+    mesinCell+
     '<td><select class="st-brg">'+opts+'</select></td>'+
     '<td><input type="text" inputmode="numeric" class="st-jml" placeholder="Jumlah (batang)" oninput="this.value=this.value.replace(/[^0-9]/g,\'\')"></td>'+
     '<td style="text-align:center"><button type="button" class="st-delrow" onclick="stDelRow(this)" title="Hapus baris">✕</button></td>'+
   '</tr>';
+}
+/* produk otomatis mengikuti mesin */
+function stSyncMesin(sel){
+  var tr=sel.closest('tr');
+  var brg=tr.querySelector('.st-brg');
+  if(!brg)return;
+  var list=sel.value?barangForMesin(sel.value):BARANG_LIST;
+  brg.innerHTML='<option value="">— Pilih produk —</option>'+list.map(function(b){return '<option value="'+stEsc(b)+'">'+stEsc(b)+'</option>'}).join('');
 }
 function stSyncHari(inp){var tr=inp.closest('tr');var h=tr.querySelector('.st-hari');if(h)h.textContent=stHari(inp.value);}
 function stAddRow(jenis){
@@ -203,17 +225,18 @@ async function stSimpan(jenis){
     var tgl=tr.querySelector('.st-tgl').value;
     var brg=tr.querySelector('.st-brg').value;
     var jml=parseInt(tr.querySelector('.st-jml').value,10)||0;
-    if(brg&&jml>0&&tgl){
-      var rec={};
-      rec.TANGGAL=tgl; rec.HARI=stHari(tgl); rec.NAMA_BARANG=brg;
-      if(jenis==='masuk'){rec.MASUK=jml;}else{rec.KELUAR=jml;}
-      payload.push(rec);
+    var msn=tr.querySelector('.st-msn')?tr.querySelector('.st-msn').value:'';
+    if(jenis==='masuk'){
+      if(msn&&brg&&jml>0&&tgl){payload.push({TANGGAL:tgl,HARI:stHari(tgl),MESIN:msn,NAMA_BARANG:brg,MASUK:jml});}
+    }else{
+      if(brg&&jml>0&&tgl){payload.push({TANGGAL:tgl,HARI:stHari(tgl),NAMA_BARANG:brg,KELUAR:jml});}
     }
   });
-  if(!payload.length){stToast('Isi barang & jumlah dulu','err');return;}
+  if(!payload.length){stToast(jenis==='masuk'?'Isi mesin, barang & jumlah dulu':'Isi barang & jumlah dulu','err');return;}
   try{
+    var tbl=jenis==='masuk'?T_MASUK_BARU:T_KELUAR;
     var recs=payload.map(function(p){p.id='ST-'+Date.now()+'-'+Math.floor(Math.random()*100000);return p;});
-    var r=await SB().from(jenis==='masuk'?T_MASUK:T_KELUAR).insert(recs);
+    var r=await SB().from(tbl).insert(recs);
     if(r.error)throw r.error;
     stToast('DATA TERSIMPAN','ok');
     tb.innerHTML=stRowHTML(jenis,0);
@@ -222,24 +245,27 @@ async function stSimpan(jenis){
   }catch(e){stToast('Gagal: '+(e.message||e),'err');}
 }
 
-/* ===== RIWAYAT: NO | HARI | TANGGAL | NAMA_BARANG | JUMLAH(palet) | ✏️ 🗑️ ===== */
+/* ===== RIWAYAT BARU (masuk ber-mesin & keluar) ===== */
 var stRIW={masuk:[],keluar:[]};
 async function stLoadRiwayat(jenis){
   var box=document.getElementById(jenis==='masuk'?'st-riw-masuk':'st-riw-keluar');
   box.innerHTML='<div style="color:#888;padding:8px">Memuat...</div>';
   try{
     var col=jenis==='masuk'?'MASUK':'KELUAR';
-    var r=await SB().from(jenis==='masuk'?T_MASUK:T_KELUAR).select('*').order('TANGGAL',{ascending:false}).limit(100);
+    var tbl=jenis==='masuk'?T_MASUK_BARU:T_KELUAR;
+    var r=await SB().from(tbl).select('*').order('TANGGAL',{ascending:false}).limit(100);
     if(r.error)throw r.error;
     stRIW[jenis]=r.data||[];
     if(!stRIW[jenis].length){box.innerHTML='<div style="color:#888;padding:8px">Belum ada riwayat.</div>';return;}
-    var h='<table class="st-riw"><thead><tr><th style="width:40px">NO</th><th style="width:70px">HARI</th><th style="width:110px">TANGGAL</th><th>NAMA_BARANG</th><th style="width:170px">JUMLAH</th><th style="width:90px"></th></tr></thead><tbody>';
+    var withM=jenis==='masuk';
+    var h='<table class="st-riw"><thead><tr><th style="width:40px">NO</th><th style="width:70px">HARI</th><th style="width:100px">TANGGAL</th>'+(withM?'<th style="width:120px">MESIN</th>':'')+'<th>NAMA_BARANG</th><th style="width:150px">JUMLAH</th><th style="width:90px"></th></tr></thead><tbody>';
     stRIW[jenis].forEach(function(x,i){
       var v=Number(x[col])||0;
       h+='<tr id="st-riwrow-'+jenis+'-'+i+'">'+
          '<td>'+(i+1)+'</td>'+
          '<td>'+stEsc(x.HARI||stHari(x.TANGGAL))+'</td>'+
          '<td>'+stEsc(stFmtD(x.TANGGAL))+'</td>'+
+         (withM?'<td>'+stEsc(x.MESIN||'-')+'</td>':'')+
          '<td>'+stEsc(x.NAMA_BARANG)+'</td>'+
          '<td style="font-weight:bold">'+fmtPalet(v,perPalet(x.NAMA_BARANG))+'</td>'+
          '<td style="text-align:right;white-space:nowrap">'+
@@ -255,13 +281,21 @@ function stRiwEdit(jenis,idx){
   var x=stRIW[jenis][idx];if(!x)return;
   var col=jenis==='masuk'?'MASUK':'KELUAR';
   var tr=document.getElementById('st-riwrow-'+jenis+'-'+idx);if(!tr)return;
+  var withM=jenis==='masuk';
+  var mesinCell='';
+  if(withM){
+    var mOpts=MESIN_LIST.map(function(m){return '<option value="'+stEsc(m)+'"'+(m===x.MESIN?' selected':'')+'>'+stEsc(m)+'</option>'}).join('');
+    mesinCell='<td><select class="st-ein st-e-msn">'+mOpts+'</select></td>';
+  }
+  var list=withM?barangForMesin(x.MESIN):BARANG_LIST;
   var opts=BARANG_LIST.map(function(b){return '<option value="'+stEsc(b)+'"'+(b===x.NAMA_BARANG?' selected':'')+'>'+stEsc(b)+'</option>'}).join('');
   tr.innerHTML=
     '<td>'+(idx+1)+'</td>'+
     '<td><span class="st-hari">'+stEsc(x.HARI||stHari(x.TANGGAL))+'</span></td>'+
     '<td><input type="date" class="st-ein st-e-tgl" value="'+stEsc(x.TANGGAL)+'" onchange="var s=this.closest(\'tr\').querySelector(\'.st-hari\');if(s)s.textContent=stHari(this.value)"></td>'+
+    mesinCell+
     '<td><select class="st-ein st-e-brg">'+opts+'</select></td>'+
-    '<td><input type="text" inputmode="numeric" class="st-ein st-e-jml" style="width:100px" value="'+(Number(x[col])||0)+'" oninput="this.value=this.value.replace(/[^0-9]/g,\'\')"></td>'+
+    '<td><input type="text" inputmode="numeric" class="st-ein st-e-jml" style="width:90px" value="'+(Number(x[col])||0)+'" oninput="this.value=this.value.replace(/[^0-9]/g,\'\')"></td>'+
     '<td style="text-align:right;white-space:nowrap">'+
       '<button class="st-riwok" title="Simpan perubahan" onclick="stRiwSave(\''+jenis+'\','+idx+')">✔</button> '+
       '<button class="st-riwcancel" title="Batal" onclick="stLoadRiwayat(\''+jenis+'\')">✕</button>'+
@@ -270,14 +304,17 @@ function stRiwEdit(jenis,idx){
 async function stRiwSave(jenis,idx){
   var x=stRIW[jenis][idx];if(!x)return;
   var col=jenis==='masuk'?'MASUK':'KELUAR';
+  var tbl=jenis==='masuk'?T_MASUK_BARU:T_KELUAR;
   var tr=document.getElementById('st-riwrow-'+jenis+'-'+idx);if(!tr)return;
   var tgl=tr.querySelector('.st-e-tgl').value;
   var brg=tr.querySelector('.st-e-brg').value;
   var jml=parseInt(tr.querySelector('.st-e-jml').value,10)||0;
-  if(!tgl||!brg||jml<=0){stToast('Isi lengkap dulu','err');return;}
+  var msn=tr.querySelector('.st-e-msn')?tr.querySelector('.st-e-msn').value:'';
+  if(!tgl||!brg||jml<=0||(jenis==='masuk'&&!msn)){stToast('Isi lengkap dulu','err');return;}
   var upd={};upd.TANGGAL=tgl;upd.HARI=stHari(tgl);upd.NAMA_BARANG=brg;upd[col]=jml;
+  if(jenis==='masuk')upd.MESIN=msn;
   try{
-    var r=await SB().from(jenis==='masuk'?T_MASUK:T_KELUAR).update(upd).eq('id',x.id);
+    var r=await SB().from(tbl).update(upd).eq('id',x.id);
     if(r.error)throw r.error;
     stToast('DATA DIPERBARUI','ok');
     stCacheClear();stLoadRiwayat(jenis);
@@ -286,8 +323,9 @@ async function stRiwSave(jenis,idx){
 }
 async function stHapusRiwayat(jenis,id){
   if(!confirm('Hapus baris riwayat ini?'))return;
+  var tbl=jenis==='masuk'?T_MASUK_BARU:T_KELUAR;
   try{
-    var r=await SB().from(jenis==='masuk'?T_MASUK:T_KELUAR).delete().eq('id',id);
+    var r=await SB().from(tbl).delete().eq('id',id);
     if(r.error)throw r.error;
     stToast('RIWAYAT DIHAPUS','ok');
     stCacheClear();stLoadRiwayat(jenis);
@@ -295,7 +333,36 @@ async function stHapusRiwayat(jenis,id){
   }catch(e){stToast('Gagal hapus: '+e.message,'err');}
 }
 
-/* ===== DATA STOCK ===== */
+/* ===== RIWAYAT LAMA (tabel lama, terpisah, hanya baca + hapus) ===== */
+async function stLoadRiwayatLama(){
+  var box=document.getElementById('st-riw-masuk-lama');
+  box.innerHTML='<div style="color:#888;padding:8px">Memuat...</div>';
+  try{
+    var r=await SB().from(T_MASUK_LAMA).select('*').order('TANGGAL',{ascending:false}).limit(100);
+    if(r.error)throw r.error;
+    var list=r.data||[];
+    if(!list.length){box.innerHTML='<div style="color:#888;padding:8px">Tidak ada data lama.</div>';return;}
+    var h='<table class="st-riw"><thead><tr><th style="width:40px">NO</th><th style="width:110px">TANGGAL</th><th>NAMA_BARANG</th><th style="width:170px">JUMLAH</th><th style="width:50px"></th></tr></thead><tbody>';
+    list.forEach(function(x,i){
+      h+='<tr><td>'+(i+1)+'</td><td>'+stEsc(stFmtD(x.TANGGAL))+'</td><td>'+stEsc(x.NAMA_BARANG)+'</td><td style="font-weight:bold">'+fmtPalet(Number(x.MASUK)||0,perPalet(x.NAMA_BARANG))+'</td>'+
+         '<td style="text-align:right"><button class="st-riwdel" title="Hapus data lama" onclick="stHapusLama(\''+stEsc(x.id)+'\')">🗑️</button></td></tr>';
+    });
+    h+='</tbody></table>';
+    box.innerHTML=h;
+  }catch(e){box.innerHTML='<div style="color:#c0392b;padding:8px">Gagal: '+stEsc(e.message)+'</div>';}
+}
+async function stHapusLama(id){
+  if(!confirm('Hapus baris data LAMA ini?'))return;
+  try{
+    var r=await SB().from(T_MASUK_LAMA).delete().eq('id',id);
+    if(r.error)throw r.error;
+    stToast('DATA LAMA DIHAPUS','ok');
+    stCacheClear();stLoadRiwayatLama();
+    if(!document.getElementById('st-view-data').classList.contains('hidden'))stLoadData();
+  }catch(e){stToast('Gagal hapus: '+e.message,'err');}
+}
+
+/* ===== DATA STOCK (pemasukan lama + baru, pengeluaran tetap) ===== */
 var stDATA_CACHE=null;
 function stCacheClear(){stDATA_CACHE=null;}
 async function stLoadData(){
@@ -303,11 +370,13 @@ async function stLoadData(){
   body.innerHTML='<tr><td colspan="6" style="color:#888;padding:14px">Memuat...</td></tr>';
   try{
     if(!stDATA_CACHE){
-      var rm=await SB().from(T_MASUK).select('*');
-      if(rm.error)throw rm.error;
-      var rk=await SB().from(T_KELUAR).select('*');
-      if(rk.error)throw rk.error;
-      stDATA_CACHE={masuk:rm.data||[],keluar:rk.data||[]};
+      var rOld=await SB().from(T_MASUK_LAMA).select('*');
+      if(rOld.error)throw rOld.error;
+      var rNew=await SB().from(T_MASUK_BARU).select('*');
+      if(rNew.error)throw rNew.error;
+      var rK=await SB().from(T_KELUAR).select('*');
+      if(rK.error)throw rK.error;
+      stDATA_CACHE={masuk:(rOld.data||[]).concat(rNew.data||[]),keluar:rK.data||[]};
     }
     stRenderData();
   }catch(e){
@@ -363,6 +432,7 @@ function stRenderData(){
 
 stInitForms();
 stLoadRiwayat('masuk');
+stLoadRiwayatLama();
 </script>
 </body>
 </html>
