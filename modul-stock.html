@@ -1,4 +1,4 @@
-<!-- STOCK-BARANG-v9 -->
+<!-- STOCK-BARANG-v10 -->
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -23,9 +23,6 @@ body{background:#f4f6f9;min-height:100vh}
 .st-card{background:#fff;border:1px solid #e3e7ee;border-radius:8px;padding:16px;margin-bottom:14px}
 .st-card h3{color:#1155cc;font-size:16px;margin-bottom:6px}
 .st-card p.note{color:#666;font-weight:normal!important;font-size:12px!important;margin-bottom:12px;line-height:1.5}
-.st-riwcard{background:#fff;border:1px solid #e3e7ee;border-radius:8px;padding:12px 14px;margin-bottom:10px}
-.st-riwhd{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px;color:#1155cc;font-size:14px;flex-wrap:wrap}
-.st-riwhd .tag{background:#e8eefb;color:#1155cc;border-radius:6px;padding:3px 8px;font-size:11px!important}
 .st-tbl{width:100%;border-collapse:collapse}
 .st-tbl th{background:#eef1f5;color:#555;text-align:left;padding:10px 8px;font-size:12px!important;letter-spacing:.5px;border:none}
 .st-tbl td{padding:8px;border:none;vertical-align:middle}
@@ -72,7 +69,7 @@ body{background:#f4f6f9;min-height:100vh}
 <body>
 
 <div class="st-wrap">
-  <div class="hd">STOCK BARANG<span class="st-ver">v9</span></div>
+  <div class="hd">STOCK BARANG<span class="st-ver">v10</span></div>
   <div class="st-errbox" id="st-err"></div>
 
   <div class="st-tabs">
@@ -107,7 +104,7 @@ body{background:#f4f6f9;min-height:100vh}
   <section id="st-view-keluar" class="hidden">
     <div class="st-card">
       <h3>Form Pengeluaran</h3>
-      <p class="note">Setiap kali SIMPAN = 1 tabel riwayat sendiri (tidak digabung). Produk RENGG: 1 palet = 300 batang. Produk lain: 1 palet = 160 batang. Isi jumlah dalam batang.</p>
+      <p class="note">Setiap baris pengeluaran = 1 baris di riwayat (satu tabel, tidak digabung). Produk RENGG: 1 palet = 300 batang. Produk lain: 1 palet = 160 batang. Isi jumlah dalam batang.</p>
       <table class="st-tbl">
         <thead><tr><th style="width:150px">TANGGAL</th><th style="width:80px">HARI</th><th>NAMA_BARANG</th><th style="width:140px">KELUAR</th><th style="width:44px"></th></tr></thead>
         <tbody id="st-keluar-body"></tbody>
@@ -118,7 +115,7 @@ body{background:#f4f6f9;min-height:100vh}
       </div>
     </div>
     <div class="st-card">
-      <h3>Riwayat Pengeluaran (1 tabel per pengeluaran)</h3>
+      <h3>Riwayat Pengeluaran</h3>
       <div id="st-riw-keluar"></div>
     </div>
   </section>
@@ -241,8 +238,6 @@ async function stSimpan(jenis){
   if(!payload.length){stToast(jenis==='masuk'?'Isi mesin, barang & jumlah dulu':'Isi barang & jumlah dulu','err');return;}
   try{
     var tbl=jenis==='masuk'?T_MASUK_BARU:T_KELUAR;
-    /* setiap simpan pengeluaran = 1 GRUP = 1 tabel riwayat */
-    if(jenis==='keluar'){var gid='G-'+Date.now();payload.forEach(function(p){p.GRUP=gid;});}
     var recs=payload.map(function(p){p.id='ST-'+Date.now()+'-'+Math.floor(Math.random()*100000);return p;});
     var r=await SB().from(tbl).insert(recs);
     if(r.error)throw r.error;
@@ -253,7 +248,7 @@ async function stSimpan(jenis){
   }catch(e){stToast('Gagal: '+(e.message||e),'err');}
 }
 
-/* ===== RIWAYAT ===== */
+/* ===== RIWAYAT (SATU TABEL, PER BARIS) ===== */
 var stRIW={masuk:[],keluar:[]};
 function stRiwFind(jenis,id){
   var a=stRIW[jenis]||[];
@@ -268,67 +263,27 @@ async function stLoadRiwayat(jenis){
     var r=await SB().from(tbl).select('*').order('TANGGAL',{ascending:false}).limit(300);
     if(r.error)throw r.error;
     stRIW[jenis]=r.data||[];
-    if(jenis==='masuk'){box.innerHTML=stRenderRiwayatMasuk(stRIW.masuk);}
-    else{box.innerHTML=stRenderRiwayatKeluar(stRIW.keluar);}
-  }catch(e){box.innerHTML='<div style="color:#c0392b;padding:8px">Gagal: '+stEsc(e.message)+'</div>';}
-}
-/* pemasukan: tetap 1 tabel (tidak diubah) */
-function stRenderRiwayatMasuk(list){
-  if(!list.length)return '<div style="color:#888;padding:8px">Belum ada riwayat.</div>';
-  var h='<table class="st-riw"><thead><tr><th style="width:40px">NO</th><th style="width:70px">HARI</th><th style="width:100px">TANGGAL</th><th style="width:120px">MESIN</th><th>NAMA_BARANG</th><th style="width:150px">JUMLAH</th><th style="width:90px"></th></tr></thead><tbody>';
-  list.forEach(function(x,i){
-    h+='<tr id="st-riwrow-masuk-'+x.id+'">'+
-       '<td>'+(i+1)+'</td>'+
-       '<td>'+stEsc(x.HARI||stHari(x.TANGGAL))+'</td>'+
-       '<td>'+stEsc(stFmtD(x.TANGGAL))+'</td>'+
-       '<td>'+stEsc(x.MESIN||'-')+'</td>'+
-       '<td>'+stEsc(x.NAMA_BARANG)+'</td>'+
-       '<td style="font-weight:bold">'+fmtPalet(Number(x.MASUK)||0,perPalet(x.NAMA_BARANG))+'</td>'+
-       '<td style="text-align:right;white-space:nowrap">'+
-         '<button class="st-riwedit" title="Edit" onclick="stRiwEdit(\'masuk\',\''+x.id+'\')">✏️</button> '+
-         '<button class="st-riwdel" title="Hapus" onclick="stHapusRiwayat(\'masuk\',\''+x.id+'\')">🗑️</button>'+
-       '</td></tr>';
-  });
-  h+='</tbody></table>';
-  return h;
-}
-/* pengeluaran: 1 GRUP (1x simpan) = 1 tabel sendiri */
-function stRenderRiwayatKeluar(list){
-  if(!list.length)return '<div style="color:#888;padding:8px">Belum ada riwayat.</div>';
-  var groups={};
-  list.forEach(function(x){
-    var g=x.GRUP||('solo-'+x.id);
-    if(!groups[g])groups[g]=[];
-    groups[g].push(x);
-  });
-  var keys=Object.keys(groups).sort(function(a,b){
-    var ta=groups[a][0].TANGGAL||'',tb=groups[b][0].TANGGAL||'';
-    if(ta!==tb)return tb.localeCompare(ta);
-    return b.localeCompare(a);
-  });
-  var h='';
-  for(var n=0;n<keys.length;n++){
-    var g=keys[n],rowsG=groups[g];
-    var tgl=rowsG[0].TANGGAL;
-    var solo=(g.indexOf('solo-')===0);
-    var tot=0;rowsG.forEach(function(x){tot+=Number(x.KELUAR)||0;});
-    h+='<div class="st-riwcard">';
-    h+='<div class="st-riwhd"><span>PENGELUARAN #'+(n+1)+' · '+stEsc(stHari(tgl))+', '+stEsc(stFmtD(tgl))+(solo?' <span class="tag">data lama</span>':'')+'</span><span class="tag">Total: '+fmtPalet(tot,perPalet(rowsG[0].NAMA_BARANG))+'</span></div>';
-    h+='<table class="st-riw"><thead><tr><th style="width:40px">NO</th><th style="width:70px">HARI</th><th>NAMA_BARANG</th><th style="width:150px">JUMLAH</th><th style="width:90px"></th></tr></thead><tbody>';
-    rowsG.forEach(function(x,i){
-      h+='<tr id="st-riwrow-keluar-'+x.id+'">'+
+    if(!stRIW[jenis].length){box.innerHTML='<div style="color:#888;padding:8px">Belum ada riwayat.</div>';return;}
+    var col=jenis==='masuk'?'MASUK':'KELUAR';
+    var withM=jenis==='masuk';
+    var h='<table class="st-riw"><thead><tr><th style="width:40px">NO</th><th style="width:70px">HARI</th><th style="width:100px">TANGGAL</th>'+(withM?'<th style="width:120px">MESIN</th>':'')+'<th>NAMA_BARANG</th><th style="width:150px">JUMLAH</th><th style="width:90px"></th></tr></thead><tbody>';
+    stRIW[jenis].forEach(function(x,i){
+      var v=Number(x[col])||0;
+      h+='<tr id="st-riwrow-'+jenis+'-'+x.id+'">'+
          '<td>'+(i+1)+'</td>'+
          '<td>'+stEsc(x.HARI||stHari(x.TANGGAL))+'</td>'+
+         '<td>'+stEsc(stFmtD(x.TANGGAL))+'</td>'+
+         (withM?'<td>'+stEsc(x.MESIN||'-')+'</td>':'')+
          '<td>'+stEsc(x.NAMA_BARANG)+'</td>'+
-         '<td style="font-weight:bold">'+fmtPalet(Number(x.KELUAR)||0,perPalet(x.NAMA_BARANG))+'</td>'+
+         '<td style="font-weight:bold">'+fmtPalet(v,perPalet(x.NAMA_BARANG))+'</td>'+
          '<td style="text-align:right;white-space:nowrap">'+
-           '<button class="st-riwedit" title="Edit" onclick="stRiwEdit(\'keluar\',\''+x.id+'\')">✏️</button> '+
-           '<button class="st-riwdel" title="Hapus" onclick="stHapusRiwayat(\'keluar\',\''+x.id+'\')">🗑️</button>'+
+           '<button class="st-riwedit" title="Edit" onclick="stRiwEdit(\''+jenis+'\',\''+x.id+'\')">✏️</button> '+
+           '<button class="st-riwdel" title="Hapus" onclick="stHapusRiwayat(\''+jenis+'\',\''+x.id+'\')">🗑️</button>'+
          '</td></tr>';
     });
-    h+='</tbody></table></div>';
-  }
-  return h;
+    h+='</tbody></table>';
+    box.innerHTML=h;
+  }catch(e){box.innerHTML='<div style="color:#c0392b;padding:8px">Gagal: '+stEsc(e.message)+'</div>';}
 }
 function stRiwEdit(jenis,id){
   var x=stRiwFind(jenis,id);if(!x)return;
@@ -342,9 +297,8 @@ function stRiwEdit(jenis,id){
   }
   var opts=BARANG_LIST.map(function(b){return '<option value="'+stEsc(b)+'"'+(b===x.NAMA_BARANG?' selected':'')+'>'+stEsc(b)+'</option>'}).join('');
   tr.innerHTML=
-    '<td>'+(tr.rowIndex)+'</td>'+
+    '<td>'+tr.rowIndex+'</td>'+
     '<td><span class="st-hari">'+stEsc(x.HARI||stHari(x.TANGGAL))+'</span></td>'+
-    (withM?'':'')+
     '<td><input type="date" class="st-ein st-e-tgl" value="'+stEsc(x.TANGGAL)+'" onchange="var s=this.closest(\'tr\').querySelector(\'.st-hari\');if(s)s.textContent=stHari(this.value)"></td>'+
     mesinCell+
     '<td><select class="st-ein st-e-brg">'+opts+'</select></td>'+
@@ -353,11 +307,6 @@ function stRiwEdit(jenis,id){
       '<button class="st-riwok" title="Simpan perubahan" onclick="stRiwSave(\''+jenis+'\',\''+id+'\')">✔</button> '+
       '<button class="st-riwcancel" title="Batal" onclick="stLoadRiwayat(\''+jenis+'\')">✕</button>'+
     '</td>';
-  if(withM){
-    /* susun ulang urutan sel: NO | HARI | TANGGAL | MESIN | BARANG | JUMLAH | AKSI */
-    var tds=tr.children;
-    if(tds.length===7){tr.insertBefore(tds[3],tds[2]);}
-  }
 }
 async function stRiwSave(jenis,id){
   var x=stRiwFind(jenis,id);if(!x)return;
