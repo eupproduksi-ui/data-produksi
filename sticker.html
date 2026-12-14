@@ -1,4 +1,4 @@
-<!-- STICKER-SUPABASE-v2 -->
+<!-- STICKER-SUPABASE-v3 -->
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -15,6 +15,8 @@
 body{background:#f4f6f9;min-height:100vh}
 .sp-wrap{padding:16px 16px 80px}
 .hd{text-align:center;color:#1155cc;font-size:18px;padding:10px 14px;border-bottom:2px solid #1155cc;margin-bottom:8px}
+.sp-ver{color:#888;font-size:11px!important;font-weight:normal!important;margin-left:6px}
+.sp-errbox{display:none;background:#fdecea;color:#b00020;border:1px solid #b00020;border-radius:8px;padding:10px 12px;margin-bottom:12px;font-size:12px!important;word-break:break-all}
 .sp-crumb{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
 .sp-crumb button{background:#fff;border:1px solid #dfe4ec;border-radius:8px;padding:8px 14px;color:#1155cc;cursor:pointer;font-weight:bold}
 .sp-crumb .ttl{color:#1155cc;letter-spacing:1px;text-transform:uppercase;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -93,7 +95,8 @@ body{background:#f4f6f9;min-height:100vh}
 <body>
 
 <div class="sp-wrap">
-  <div class="hd">STICKER PAKING</div>
+  <div class="hd">STICKER PAKING<span class="sp-ver">v3</span></div>
+  <div class="sp-errbox" id="sp-err"></div>
   <div id="sp-msg"></div>
   <section id="sp-view-mesin"><div class="sp-mesin-grid" id="sp-mesin-grid"></div></section>
   <section id="sp-view-list" class="hidden"><div id="sp-list-box"></div></section>
@@ -146,11 +149,30 @@ body{background:#f4f6f9;min-height:100vh}
 <div id="sp-toast" class="sp-toast hidden"></div>
 
 <script>
-console.log("STICKER-SUPABASE-v2 loaded");
+/* ===== KOTAK ERROR OTOMATIS (biar tidak perlu buka Console) ===== */
+function spShowErrBox(m){
+  var d=document.getElementById('sp-err');
+  if(d){ d.style.display='block'; d.textContent='⚠ ERROR: '+m; }
+}
+window.onerror=function(msg,src,line,col){ spShowErrBox(msg+' (baris '+line+')'); };
+window.addEventListener('unhandledrejection',function(ev){
+  var m=(ev.reason&&(ev.reason.message||ev.reason))||'Promise gagal';
+  spShowErrBox(String(m));
+});
+
 const SUPABASE_URL='https://ijefhnwfpkzmqskkqjhr.supabase.co';
 const SUPABASE_KEY='sb_publishable_cmk5cFjdhUZiBaE8kZFvxg_aFRGCr2s';
-const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const TABEL='sticker_paking';
+
+/* koneksi DIBUAT SAAT DIPAKAI saja (tidak di atas) */
+var sb=null;
+function SB(){
+  if(!sb){
+    if(!window.supabase){ throw new Error("Library Supabase belum termuat. Cek internet / CDN, lalu refresh."); }
+    sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+  }
+  return sb;
+}
 
 const MESIN_LIST=['RENGG 031-F','RENGG 033-F','TRUSS-038-F','TRUSS-039-F','TRUSS-043-F'];
 const PRODUK_RENGG=['TASO (MX) R32.45','KASO (KXO) R32.45','KASO (KXO) R32.40'];
@@ -182,6 +204,15 @@ function spShow(v){
   ["sp-view-mesin","sp-view-list","sp-view-form"].forEach(function(x){spEl(x).classList.add("hidden")});
   spEl(v).classList.remove("hidden");
 }
+
+/* ===== GAMBAR MESIN DULU (tanpa butuh Supabase) ===== */
+function spRenderMesin(){
+  spEl("sp-mesin-grid").innerHTML=MESIN_LIST.map(function(m){
+    return '<div class="sp-mesin-card" onclick="spOpenList(\''+spAtt(m)+'\')">'+spEsc(m)+'</div>';
+  }).join("");
+}
+spRenderMesin();   /* <-- langsung jalan, halaman pasti ada isinya */
+
 function spMakeQr(text,px){
   if(typeof qrcode==="undefined"||!text)return null;
   try{
@@ -200,17 +231,12 @@ function spQrSrc(text,px){
 }
 async function spFetchNextNor(mesin,tanggal){
   try{
-    var r=await sb.from(TABEL).select('NOR').eq('MESIN',mesin).eq('TANGGAL',tanggal);
+    var r=await SB().from(TABEL).select('NOR').eq('MESIN',mesin).eq('TANGGAL',tanggal);
     var mx=0;(r.data||[]).forEach(function(x){var n=Number(x.NOR)||0;if(n>mx)mx=n});
     return ("000"+(mx+1)).slice(-3);
   }catch(e){return "001"}
 }
 
-function spRenderMesin(){
-  spEl("sp-mesin-grid").innerHTML=MESIN_LIST.map(function(m){
-    return '<div class="sp-mesin-card" onclick="spOpenList(\''+spAtt(m)+'\')">'+spEsc(m)+'</div>';
-  }).join("");
-}
 function spOpenList(m){ spMESIN=m; spTANGGAL=spToday(); spGoTanggal(); }
 function spGoMesin(){ spMESIN=null;spTAHAP=null;spTANGGAL=null; spShow("sp-view-mesin"); spRenderMesin(); }
 function spCrumbBack(){ spGoMesin(); }
@@ -220,7 +246,7 @@ async function spGoTanggal(){
   var box=spEl("sp-list-box");
   box.innerHTML='<div class="sp-crumb"><button onclick="spCrumbBack()">&#9664;</button><span class="ttl">'+spEsc(spMESIN)+' · PILIH TANGGAL</span><button class="sp-btn-md sp-btn-primary-md" onclick="spOpenForm()">+ADD</button></div><div class="sp-card" style="text-align:center;color:#888">Memuat tanggal...</div>';
   try{
-    var r=await sb.from(TABEL).select('TANGGAL,JUMLAH').eq('MESIN',spMESIN);
+    var r=await SB().from(TABEL).select('TANGGAL,JUMLAH').eq('MESIN',spMESIN);
     if(r.error)throw r.error;
     var map={};(r.data||[]).forEach(function(x){var k=x.TANGGAL;if(!map[k])map[k]=0;map[k]+=Number(x.JUMLAH)||0});
     var arr=Object.keys(map).map(function(k){return{tanggal:k,total:map[k]}});
@@ -246,7 +272,7 @@ async function spGoData(){
   var box=spEl("sp-list-box");
   box.innerHTML='<div class="sp-crumb"><button onclick="spGoTanggal()">&#9664;</button><span class="ttl">'+spEsc(spMESIN)+'</span></div><div class="sp-card" style="text-align:center;color:#888">Memuat data...</div>';
   try{
-    var r=await sb.from(TABEL).select('*').eq('MESIN',spMESIN).eq('TANGGAL',spTANGGAL).order('NOR',{ascending:true});
+    var r=await SB().from(TABEL).select('*').eq('MESIN',spMESIN).eq('TANGGAL',spTANGGAL).order('NOR',{ascending:true});
     if(r.error)throw r.error;
     spLIST=r.data||[];
     spRenderData();
@@ -375,8 +401,8 @@ function spScModalConfirm(){
   spRenderBuf();
 }
 
-/* SCAN QR = sama seperti buku & dimensi */
 function spOpenQR(){
+  if(typeof Html5Qrcode==="undefined"){spToast("Library scan belum siap. Refresh halaman.","err");return}
   document.getElementById('qr-modal').classList.add('show');
   document.getElementById('qr-result').textContent='';
   if(isScanning)return;
@@ -411,11 +437,11 @@ async function spSimpan(){
       JUMLAH:tot,KPC:primaryKpc,BATANG:JSON.stringify(spBUF)
     };
     if(edit){
-      var r=await sb.from(TABEL).update(payload).eq('id',spEDIT_PAK.id);
+      var r=await SB().from(TABEL).update(payload).eq('id',spEDIT_PAK.id);
       if(r.error)throw r.error;
     }else{
       payload.id='SP-'+Date.now();
-      var r2=await sb.from(TABEL).insert([payload]);
+      var r2=await SB().from(TABEL).insert([payload]);
       if(r2.error)throw r2.error;
     }
     if(btn){btn.disabled=false;btn.textContent=edit?"SIMPAN UBAH":"SIMPAN";}
@@ -440,13 +466,12 @@ async function spDoHapus(){
   var ok=spEl("sp-del-ok");if(ok.disabled||!spDEL_ID)return;
   ok.disabled=true;ok.textContent="MENGHAPUS...";
   try{
-    var r=await sb.from(TABEL).delete().eq('id',spDEL_ID);
+    var r=await SB().from(TABEL).delete().eq('id',spDEL_ID);
     if(r.error)throw r.error;
     spCloseHapus();spToast("PAK DIHAPUS","ok");spGoData();
   }catch(e){spToast("Gagal hapus: "+e.message,"err");ok.disabled=false;ok.textContent="HAPUS"}
 }
 
-/* DOWNLOAD PDF sticker */
 function spDrawSticker(p,rincian){
   var W=760,M=30,CW=W-M*2,S=2;
   var fHead=30,fProd=26,fRinci=24,fQC=28,fName=24,fPlu=28;
@@ -532,8 +557,6 @@ function spDownload(idx){
     spToast("Stiker tersimpan","ok");
   }catch(e){spToast("Gagal unduh","err")}
 }
-
-spRenderMesin();
 </script>
 </body>
 </html>
