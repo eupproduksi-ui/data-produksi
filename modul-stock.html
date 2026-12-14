@@ -1,10 +1,14 @@
-<!-- STOCK-BARANG-v1 -->
+<!-- STOCK-BARANG-v2 -->
 <!DOCTYPE html>
 <html lang="id">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Stock Barang</title>
+<script>
+/* penangkap error dipasang PALING AWAL supaya tetap hidup walau script utama rusak */
+window.onerror=function(m,s,l,c){var d=document.getElementById('st-err');if(d){d.style.display='block';d.textContent='⚠ ERROR: '+m+' (baris '+l+')';}};
+</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;font-family:'Arial',Helvetica,sans-serif!important;font-size:14px!important;font-weight:bold!important}
@@ -20,7 +24,6 @@ body{background:#f4f6f9;min-height:100vh}
 .st-card{background:#fff;border:1px solid #e3e7ee;border-radius:8px;padding:16px;margin-bottom:14px}
 .st-card h3{color:#1155cc;font-size:16px;margin-bottom:6px}
 .st-card p.note{color:#666;font-weight:normal!important;font-size:12px!important;margin-bottom:12px;line-height:1.5}
-/* tabel tanpa garis */
 .st-tbl{width:100%;border-collapse:collapse}
 .st-tbl th{background:#eef1f5;color:#555;text-align:left;padding:10px 8px;font-size:12px!important;letter-spacing:.5px;border:none}
 .st-tbl td{padding:8px;border:none;vertical-align:middle}
@@ -58,7 +61,7 @@ body{background:#f4f6f9;min-height:100vh}
 <body>
 
 <div class="st-wrap">
-  <div class="hd">STOCK BARANG<span class="st-ver">v1</span></div>
+  <div class="hd">STOCK BARANG<span class="st-ver">v2</span></div>
   <div class="st-errbox" id="st-err"></div>
 
   <div class="st-tabs">
@@ -119,9 +122,10 @@ body{background:#f4f6f9;min-height:100vh}
 <div id="st-toast" class="st-toast hidden"></div>
 
 <script>
-function stShowErrBox(m){var d=document.getElementById('st-err');if(d){d.style.display='block';d.textContent='⚠ ERROR: '+m;}}
-window.onerror=function(msg,src,line,col){stShowErrBox(msg+' (baris '+line+')');};
-window.addEventListener('unhandledrejection',function(ev){var m=(ev.reason&&(ev.reason.message||ev.reason))||'Promise gagal';stShowErrBox(String(m));});
+window.addEventListener('unhandledrejection',function(ev){
+  var m=(ev.reason&&(ev.reason.message||ev.reason))||'Promise gagal';
+  var d=document.getElementById('st-err');if(d){d.style.display='block';d.textContent='⚠ ERROR: '+String(m);}
+});
 
 const SUPABASE_URL='https://ijefhnwfpkzmqskkqjhr.supabase.co';
 const SUPABASE_KEY='sb_publishable_cmk5cFjdhUZiBaE8kZFvxg_aFRGCr2s';
@@ -160,7 +164,6 @@ function stShowTab(name){
 
 /* ===== FORM (tabel tanpa garis) ===== */
 function stRowHTML(jenis,idx){
-  var isM=jenis==='masuk';
   var opts='<option value="">— Pilih produk —</option>'+BARANG_LIST.map(function(b){return '<option value="'+stEsc(b)+'">'+stEsc(b)+'</option>'}).join('');
   var tgl=stToday();
   return '<tr data-idx="'+idx+'">'+
@@ -195,7 +198,12 @@ async function stSimpan(jenis){
     var tgl=tr.querySelector('.st-tgl').value;
     var brg=tr.querySelector('.st-brg').value;
     var jml=parseInt(tr.querySelector('.st-jml').value,10)||0;
-    if(brg&&jml>0&&tgl)payload.push({TANGGAL:tgl,HARI:stHari(tgl),NAMA_BARANG:brg,(jenis==='masuk'?'MASUK':'KELUAR'):jml});
+    if(brg&&jml>0&&tgl){
+      var rec={};
+      rec.TANGGAL=tgl; rec.HARI=stHari(tgl); rec.NAMA_BARANG=brg;
+      if(jenis==='masuk'){rec.MASUK=jml;}else{rec.KELUAR=jml;}
+      payload.push(rec);
+    }
   });
   if(!payload.length){stToast('Isi barang & jumlah dulu','err');return;}
   try{
@@ -204,9 +212,8 @@ async function stSimpan(jenis){
     if(r.error)throw r.error;
     stToast('DATA TERSIMPAN','ok');
     tb.innerHTML=stRowHTML(jenis,0);
+    stCacheClear();
     stLoadRiwayat(jenis);
-    if(jenis==='masuk')stCacheClear();
-    else stCacheClear();
   }catch(e){stToast('Gagal: '+(e.message||e),'err');}
 }
 
@@ -263,7 +270,6 @@ function stRenderData(){
   var body=document.getElementById('st-data-body');
   var q=(document.getElementById('st-search').value||'').trim().toLowerCase();
   if(!stDATA_CACHE){body.innerHTML='<tr><td colspan="6" style="color:#888;padding:14px">Memuat...</td></tr>';return;}
-  /* grup per barang per tanggal */
   var map={};
   stDATA_CACHE.masuk.forEach(function(x){
     var k=x.NAMA_BARANG+'|'+x.TANGGAL;
@@ -276,7 +282,6 @@ function stRenderData(){
     map[k].keluar+=Number(x.KELUAR)||0;
     map[k].keluarList.push(Number(x.KELUAR)||0);
   });
-  /* urutkan per barang theo tanggal asc untuk hitung saldo berjalan */
   var perBarang={};
   Object.keys(map).forEach(function(k){
     var o=map[k];
@@ -308,7 +313,6 @@ function stRenderData(){
   body.innerHTML=h;
 }
 
-/* init: gambar form dulu (tanpa butuh Supabase) */
 stInitForms();
 stLoadRiwayat('masuk');
 </script>
