@@ -63,7 +63,7 @@ function toast(m,t){
 function renderTodayTable(rows){
   const box=document.getElementById('today-table');
   document.getElementById('today-title').textContent='📋 DATA HARI INI · '+fmtTgl(currentToday)+' · '+rows.length+' data';
-  if(!rows.length){box.innerHTML='<div class="empty-state">Belum ada data hari ini.<br>Data kemarin otomatis hilang setelah jam 12 malam.</div>';return;}
+  if(!rows.length){box.innerHTML='<div class="empty-state">BELUM ADA DATA</div>';return;}
   const byMesin={};
   rows.forEach(r=>{if(!byMesin[r.mesin])byMesin[r.mesin]=[];byMesin[r.mesin].push(r);});
   let html='';
