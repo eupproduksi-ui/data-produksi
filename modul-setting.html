@@ -1,3 +1,4 @@
+<!-- SETTING-MESIN v2 : status tampil semua + tabel di desktop, kartu di HP -->
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -40,6 +41,14 @@ body{background:#f4f6f9;min-height:100vh}
 .stm-rec-val{flex:1;color:#112233;word-break:break-word}
 .badge{display:inline-block;padding:3px 8px;border-radius:4px;font-size:11px}
 .st-Pending{background:#fff3cd;color:#8a6d00}
+.st-Approved{background:#e8f5e9;color:#1b7e43}
+/* ===== TABEL (desktop/tablet/laptop) ===== */
+.stm-tbl-wrap{display:none;overflow-x:auto;border:1px solid #e3e7ee;border-radius:6px;background:#fff}
+.stm-tbl{border-collapse:collapse;white-space:nowrap;width:100%}
+.stm-tbl th{background:#1155cc;color:#fff;padding:9px 10px;border:1px solid #0d3f92;text-align:center;font-size:12px!important;letter-spacing:.5px}
+.stm-tbl td{padding:9px 10px;border:1px solid #e3e7ee;text-align:center;font-size:13px!important;color:#112233;vertical-align:top}
+.stm-tbl tr:nth-child(even) td{background:#f7f9fc}
+.stm-tbl td.l{text-align:left;white-space:normal;min-width:160px}
 .err-msg{color:red;text-align:center;padding:20px;font-weight:bold;background:#fee;border-radius:8px}
 .empty-state{text-align:center;padding:40px;color:#888}
 .stm-modal{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:200;display:flex;align-items:center;justify-content:center;padding:16px}
@@ -55,6 +64,10 @@ body{background:#f4f6f9;min-height:100vh}
 .stm-toast.hidden{display:none}
 .stm-toast-ok{background:#e8f5e9;color:#1b7e43;border:1px solid #1b7e43}
 .stm-toast-err{background:#fdecea;color:#b00020;border:1px solid #b00020}
+@media(min-width:701px){
+  .stm-tbl-wrap{display:block}
+  .stm-cards{display:none}
+}
 @media(max-width:700px){
 .stm-frow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin-bottom:12px}
 .stm-frow>label{flex:0 0 100%;width:auto;min-width:0;white-space:normal;margin:0}
@@ -141,7 +154,7 @@ function stmToast(msg,type){
 var STM_ICO_EDIT='<svg width="16" height="16" viewBox="0 0 24 24"><path fill="#1155cc" d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a.996.996 0 0 0 0-1.41l-2.34-2.34a.996.996 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>';
 var STM_ICO_DEL='<svg width="16" height="16" viewBox="0 0 24 24"><path fill="#d32f2f" d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>';
 
-/* field kartu: [label, kolomDB, isDate, isStatus] */
+/* field kartu: [label, kolomDB, isDate, isStatus] — URUTAN TIDAK DIUBAH */
 var STM_FIELDS=[
   ["HARI","HARI",0,0],
   ["OPERATOR","OPERATOR",0,0],
@@ -179,6 +192,7 @@ function ensureOpt(sel,val){
   var o=document.createElement("option");o.value=val;o.textContent=val;sel.appendChild(o);
 }
 
+/* ===== KARTU (HP) — STATUS SELALU TAMPIL ===== */
 function stmCard(r){
   var la="data-id='"+att(r.id)+"' data-no='"+att(r.NO)+"' data-tgl='"+att(r.TANGGAL)+"' data-msin='"+att(r.MESIN)+"'";
   var acts="<span class='stm-act'>"+
@@ -190,8 +204,8 @@ function stmCard(r){
   for(var i=0;i<STM_FIELDS.length;i++){
     var f=STM_FIELDS[i],v=r[f[1]],vh;
     if(f[3]){
-      if(String(v||"").toUpperCase()!=="PENDING")continue;
-      vh='<span class="badge st-'+esc(v||"Pending")+'">'+esc(v||"Pending")+'</span>';
+      var st=String(v||"Pending");
+      vh='<span class="badge st-'+esc(st)+'">'+esc(st)+'</span>';
     }else{
       v=f[2]?fmtD(v):v;
       vh=(v===""||v==null||v===undefined)?"-":esc(v);
@@ -199,6 +213,33 @@ function stmCard(r){
     rows+='<div class="stm-rec-row"><span class="stm-rec-lbl">'+f[0]+'</span><span class="stm-rec-val">'+vh+'</span></div>';
   }
   return '<div class="stm-rec">'+hd+rows+'</div>';
+}
+
+/* ===== TABEL (desktop/tablet/laptop) ===== */
+function stmTable(rows){
+  var head='<tr><th>NO</th><th>TANGGAL</th><th>HARI</th><th>OPERATOR</th><th>MESIN</th><th>PENGECEKAN</th><th>TINDAKAN</th><th>TEKNISI</th><th>STATUS</th><th>TGL BRIFING</th><th>KETERANGAN</th><th>AKSI</th></tr>';
+  var body='';
+  rows.forEach(function(r){
+    var la="data-id='"+att(r.id)+"' data-no='"+att(r.NO)+"' data-tgl='"+att(r.TANGGAL)+"' data-msin='"+att(r.MESIN)+"'";
+    var acts="<span class='stm-act'>"+
+      "<button class='stm-ico' title='Edit' onclick='stmEdit(this)' "+la+">"+STM_ICO_EDIT+"</button>"+
+      "<button class='stm-ico' title='Hapus' onclick='stmHapus(this)' "+la+">"+STM_ICO_DEL+"</button></span>";
+    var st=String(r.STATUS||"Pending");
+    body+='<tr>'+
+      '<td>'+esc(r.NO||"-")+'</td>'+
+      '<td>'+esc(fmtD(r.TANGGAL))+'</td>'+
+      '<td>'+esc(r.HARI||namaHari(r.TANGGAL))+'</td>'+
+      '<td>'+esc(r.OPERATOR||"-")+'</td>'+
+      '<td>'+esc(r.MESIN||"-")+'</td>'+
+      '<td class="l">'+esc(r.PENGECEKAN||"-")+'</td>'+
+      '<td class="l">'+esc(r.TINDAKAN||"-")+'</td>'+
+      '<td>'+esc(r.TEKNISI||"-")+'</td>'+
+      '<td><span class="badge st-'+esc(st)+'">'+esc(st)+'</span></td>'+
+      '<td>'+esc(r.TANGGAL_BRIFING?fmtD(r.TANGGAL_BRIFING):"-")+'</td>'+
+      '<td class="l">'+esc(r.BRIFING_EUP||"-")+'</td>'+
+      '<td>'+acts+'</td></tr>';
+  });
+  return '<table class="stm-tbl">'+head+body+'</table>';
 }
 
 async function loadData(){
@@ -209,7 +250,7 @@ async function loadData(){
   var rows=r.data||[];
   STM_ROWS=rows;
   if(!rows.length){area.innerHTML='<div class="empty-state">BELUM ADA DATA<br>Tekan tombol + untuk input data pertama</div>';return}
-  area.innerHTML=rows.map(stmCard).join("");
+  area.innerHTML='<div class="stm-tbl-wrap">'+stmTable(rows)+'</div><div class="stm-cards">'+rows.map(stmCard).join("")+'</div>';
 }
 
 function openForm(){
