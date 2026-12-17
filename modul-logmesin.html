@@ -1,4 +1,4 @@
-<!-- LOG-MESIN v3 : tabel desktop + kartu HP + tombol gaya approved (sedang) -->
+<!-- LOG-MESIN v4 : tombol approve & download ikon saja (semua perangkat) -->
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -12,11 +12,18 @@
 body{background:#f4f6f9;min-height:100vh}
 .lg-container{padding:16px;padding-bottom:100px}
 .hd{text-align:center;color:#1155cc;font-size:18px;padding:14px;border-bottom:2px solid #1155cc;margin-bottom:16px}
-.lg-bar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
-/* ===== TOMBOL GAYA APPROVED: putih + hijau, pill, ukuran SEDANG ===== */
-.lg-btn{background:#fff;color:#1b9e4b;border:1px solid #e3e7ee;border-radius:999px;padding:10px 20px;font-weight:bold;letter-spacing:1px;cursor:pointer;display:inline-flex;align-items:center;gap:8px;box-shadow:0 1px 4px rgba(0,0,0,.10);font-size:13px!important}
-.lg-btn:active{background:#f2f6fc}
-.lg-btn:disabled{opacity:.6;cursor:wait}
+.lg-bar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;align-items:center}
+/* ===== TOMBOL IKON (sedang, semua perangkat) ===== */
+.lg-iconbtn{width:46px;height:46px;border:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.15);padding:0;transition:transform .1s}
+.lg-iconbtn:active{transform:scale(.94)}
+.lg-iconbtn svg{width:24px;height:24px;display:block}
+.lg-iconbtn:disabled{opacity:.55;cursor:wait;transform:none}
+/* approve: lingkaran biru + centang putih (seperti gambar) */
+.lg-approve{background:#2196f3;border-radius:50%}
+.lg-approve:active{background:#1976d2}
+/* download: kotak putih membulat + panah biru */
+.lg-dlbtn{background:#fff;border:1px solid #e3e7ee;border-radius:12px}
+.lg-dlbtn:active{background:#f2f6fc}
 .lg-rec{background:#fff;border:1px solid #e3e7ee;border-radius:8px;margin-bottom:12px;overflow:hidden}
 .lg-rec-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:10px 12px;background:#f7f9fc;border-bottom:1px solid #e3e7ee}
 .lg-rec-left{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -57,7 +64,8 @@ body{background:#f4f6f9;min-height:100vh}
 }
 @media(max-width:700px){
 .lg-rec-lbl{flex:0 0 110px}
-.lg-btn{padding:10px 16px;font-size:12px!important}
+.lg-iconbtn{width:42px;height:42px}
+.lg-iconbtn svg{width:22px;height:22px}
 }
 </style>
 </head>
@@ -66,8 +74,12 @@ body{background:#f4f6f9;min-height:100vh}
 <div class="lg-container">
   <div class="hd">LOG MESIN</div>
   <div class="lg-bar">
-    <button class="lg-btn" id="lg-approve" onclick="lgApproveAll()">&#10004;&#65038; APPROVE SEMUA</button>
-    <button class="lg-btn" id="lg-dl" onclick="lgDownload()">&#11015;&#65038; DOWNLOAD (1 HALAMAN)</button>
+    <button class="lg-iconbtn lg-approve" id="lg-approve" onclick="lgApproveAll()" title="Approve semua">
+      <svg viewBox="0 0 24 24"><path fill="#ffffff" d="M9 16.2L4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4L9 16.2z"/></svg>
+    </button>
+    <button class="lg-iconbtn lg-dlbtn" id="lg-dl" onclick="lgDownload()" title="Download 1 halaman">
+      <svg viewBox="0 0 24 24"><path fill="#1155cc" d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
+    </button>
   </div>
   <div id="lg-area"></div>
 </div>
@@ -79,8 +91,6 @@ const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const NAMA_HARI=['MINGGU','SENIN','SELASA','RABU','KAMIS','JUMAT','SABTU'];
 const KOL_KET={setting_mesin:'BRIFING_EUP',perbaikan_mesin:'KETERANGAN',kerusakan_mesin:'KETERANGAN',servis_berkala:'KETERANGAN'};
 const LABEL_SRC={setting_mesin:'SETTING',perbaikan_mesin:'PERBAIKAN',kerusakan_mesin:'KERUSAKAN',servis_berkala:'SERVIS'};
-const LBL_APPROVE='\u2714\uFE0E APPROVE SEMUA';
-const LBL_DL='\u2B07\uFE0E DOWNLOAD (1 HALAMAN)';
 var LG_ROWS=[];
 
 function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
@@ -212,7 +222,7 @@ async function lgLoad(){
 async function lgApproveAll(){
   var pending=LG_ROWS.filter(function(r){return String(r.STATUS||"Pending").toUpperCase()==="PENDING"});
   if(!pending.length){lgToast("Tidak ada data Pending untuk di-approve.","err");return}
-  var btn=document.getElementById("lg-approve");btn.disabled=true;btn.textContent="MEN-APPROVE...";
+  var btn=document.getElementById("lg-approve");btn.disabled=true;
   var tgl=today();
   try{
     await Promise.all(pending.map(function(r){
@@ -220,16 +230,16 @@ async function lgApproveAll(){
       upd[KOL_KET[r._src]]='BRIFING EUP';
       return sb.from(r._src).update(upd).eq('id',r.id);
     }));
-    btn.disabled=false;btn.textContent=LBL_APPROVE;
+    btn.disabled=false;
     lgToast(pending.length+" data DI-APPROVE.","ok");
     lgLoad();
-  }catch(e){btn.disabled=false;btn.textContent=LBL_APPROVE;lgToast("Gagal approve: "+e.message,"err")}
+  }catch(e){btn.disabled=false;lgToast("Gagal approve: "+e.message,"err")}
 }
 
 function lgDownload(){
   if(typeof html2canvas==="undefined"){lgToast("Library gambar belum siap.","err");return}
   if(!LG_ROWS.length){lgToast("Tidak ada data untuk di-download.","err");return}
-  var btn=document.getElementById("lg-dl");btn.disabled=true;btn.textContent="MEMBUAT...";
+  var btn=document.getElementById("lg-dl");btn.disabled=true;
   var host=document.createElement("div");host.className="lg-dl-host";
   host.innerHTML=LG_ROWS.map(function(r){return lgCard(r,true)}).join("")+'<div class="lg-dl-footer">&copy; '+new Date().getFullYear()+' EUP GUDANG TAIPA - LOG MESIN</div>';
   document.body.appendChild(host);
@@ -239,10 +249,10 @@ function lgDownload(){
       var a=document.createElement("a");a.href=canvas.toDataURL("image/png");
       a.download="LOG_MESIN_"+today()+".png";
       document.body.appendChild(a);a.click();document.body.removeChild(a);
-      btn.disabled=false;btn.textContent=LBL_DL;
+      btn.disabled=false;
       lgToast("Gambar 1 halaman tersimpan.","ok");
-    }catch(e){btn.disabled=false;btn.textContent=LBL_DL;lgToast("Gagal gambar: "+e.message,"err")}
-  }).catch(function(e){if(host.parentNode)document.body.removeChild(host);btn.disabled=false;btn.textContent=LBL_DL;lgToast("Gagal: "+(e&&e.message||e),"err")});
+    }catch(e){btn.disabled=false;lgToast("Gagal gambar: "+e.message,"err")}
+  }).catch(function(e){if(host.parentNode)document.body.removeChild(host);btn.disabled=false;lgToast("Gagal: "+(e&&e.message||e),"err")});
 }
 
 lgLoad();
