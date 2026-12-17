@@ -52,7 +52,7 @@ tr:nth-child(even) td{background:#f7f9fc}
       <div class="data-header">
         <div style="display:flex;align-items:center;gap:10px">
           <button class="back-btn" onclick="rkShow('mesin')">◀</button>
-          <h2 id="rk-title">📐 REKAP DIMENSI</h2>
+          <h2 id="rk-title">REKAP DIMENSI</h2>
         </div>
         <button class="btn-outline" onclick="loadRekap()">🔄 REFRESH</button>
       </div>
@@ -100,7 +100,7 @@ function renderMesinGrid(){
 }
 function pilihMesin(m){
   CURRENT_MESIN=m;
-  document.getElementById('rk-title').textContent='📐 REKAP DIMENSI '+m;
+  document.getElementById('rk-title').textContent='REKAP DIMENSI '+m;
   rkShow('list');loadRekap();
 }
 
