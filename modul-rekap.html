@@ -33,7 +33,6 @@ tr:nth-child(even) td{background:#f7f9fc}
 .empty-state{text-align:center;padding:50px;color:#888}
 .empty-state h3{font-size:20px;margin-bottom:10px;color:#1155cc}
 .footer{text-align:center;padding:20px;color:#666;font-size:12px;font-weight:bold;letter-spacing:1px;margin-top:auto;position:static}
-.info-bar{display:flex;gap:20px;flex-wrap:wrap;margin-bottom:12px;font-size:13px;font-weight:bold;color:#112233}
 </style>
 </head>
 <body>
@@ -56,7 +55,6 @@ tr:nth-child(even) td{background:#f7f9fc}
         </div>
         <button class="btn-outline" onclick="loadRekap()">🔄 REFRESH</button>
       </div>
-      <div class="info-bar" id="rk-info"></div>
       <div id="rk-table"></div>
     </div>
   </div>
@@ -76,7 +74,7 @@ let CURRENT_MESIN='';
 
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
 function fmt2(v){if(v===null||v===undefined||v==='')return '0.00';const n=Number(v);return isNaN(n)?'0.00':n.toFixed(2);}
-/* ===== BARU: 0 atau kosong tampil "0", ada nilai tampil 2 desimal (BOW/CEMBER/TWIST/BERAT) ===== */
+/* ===== 0 atau kosong tampil "0", ada nilai tampil 2 desimal (BOW/CEMBER/TWIST/BERAT) ===== */
 function fmt0(v){
   if(v===null||v===undefined||v==='')return '0';
   const n=Number(v);
@@ -110,11 +108,7 @@ async function loadRekap(){
   const {data,error}=await sb.from('dimensi').select('*').eq('mesin',CURRENT_MESIN);
   if(error){box.innerHTML='<div class="status err">'+error.message+'</div>';return;}
   const arr=(data||[]).sort((a,b)=>String(a.tanggal).localeCompare(String(b.tanggal))||Number(a.nor)-Number(b.nor));
-  if(!arr.length){box.innerHTML='<div class="empty-state"><h3>Belum ada data</h3><p>Tidak ada data dimensi untuk '+esc(CURRENT_MESIN)+'</p></div>';document.getElementById('rk-info').innerHTML='';return;}
-
-  /* info ringkas */
-  const tglSet={};arr.forEach(r=>tglSet[r.tanggal]=1);
-  document.getElementById('rk-info').innerHTML='<span>📅 Total: <b>'+arr.length+'</b> data</span><span>🗓️ Tanggal: <b>'+Object.keys(tglSet).length+'</b></span>';
+  if(!arr.length){box.innerHTML='<div class="empty-state"><h3>Belum ada data</h3><p>Tidak ada data dimensi untuk '+esc(CURRENT_MESIN)+'</p></div>';return;}
 
   const bases=dimBases(CURRENT_MESIN);
   /* header: kolom tetap + (basis x 3 baris) + ekstra */
