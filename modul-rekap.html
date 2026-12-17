@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Rekap Dimensi</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
 html{height:100%}
@@ -17,8 +20,11 @@ body{background:#f4f6f9;min-height:100vh;display:flex;flex-direction:column}
 .btn-outline:hover{background:#e8f0fe}
 .back-btn{background:#fff;border:1px solid #1155cc;color:#1155cc;border-radius:6px;width:36px;height:36px;cursor:pointer;font-size:18px}
 .mesin-list{display:flex;flex-direction:column;gap:12px}
-.mesin-card{background:#f7f9fc;border:none;border-radius:8px;padding:18px 20px;text-align:left;cursor:pointer;font-weight:bold;color:#1155cc;font-size:16px;transition:all .15s;box-shadow:0 1px 3px rgba(0,0,0,.06)}
-.mesin-card:hover,.mesin-card:active{background:#1155cc;color:#fff}
+.mesin-card{background:#f7f9fc;border:none;border-radius:8px;padding:18px 20px;text-align:left;cursor:pointer;font-weight:bold;color:#1155cc;font-size:16px;transition:all .15s;box-shadow:0 1px 3px rgba(0,0,0,.06);display:flex;align-items:center;justify-content:space-between;gap:10px}
+.mesin-card:hover,.mesin-card:active{background:#eef2f8}
+.mc-name{flex:1;min-width:0}
+.mc-exp{background:#1155cc;color:#fff;border:none;border-radius:6px;padding:8px 14px;font-weight:bold;font-size:12px;letter-spacing:1px;cursor:pointer;flex:0 0 auto}
+.mc-exp:active{background:#0d3f92}
 .table-wrap{overflow-x:auto;border:1px solid #e3e7ee;border-radius:6px}
 table{border-collapse:collapse;white-space:nowrap}
 th,td{padding:9px 12px;border:1px solid #e3e7ee;text-align:center;font-size:13px;font-weight:bold}
@@ -33,6 +39,18 @@ tr:nth-child(even) td{background:#f7f9fc}
 .empty-state{text-align:center;padding:50px;color:#888}
 .empty-state h3{font-size:20px;margin-bottom:10px;color:#1155cc}
 .footer{text-align:center;padding:20px;color:#666;font-size:12px;font-weight:bold;letter-spacing:1px;margin-top:auto;position:static}
+/* dropdown EXPORT */
+.mc-menu{position:absolute;z-index:300;background:#fff;border:1px solid #dfe4ec;border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.18);padding:6px;min-width:140px;display:flex;flex-direction:column;gap:2px}
+.mc-menu.hidden{display:none}
+.mc-menu button{background:none;border:none;text-align:left;padding:9px 12px;font-weight:bold;color:#112233;cursor:pointer;border-radius:6px;font-size:14px}
+.mc-menu button:hover{background:#eef2f8}
+/* print */
+#mc-print{display:none}
+@page{size:A3 landscape;margin:8mm}
+@media print{
+  body.mc-printing > *:not(#mc-print){display:none!important}
+  #mc-print{display:block!important}
+}
 </style>
 </head>
 <body>
@@ -61,6 +79,14 @@ tr:nth-child(even) td{background:#f7f9fc}
 </main>
 <footer class="footer">EUP GUDANG TAIPA</footer>
 
+<div id="mc-menu" class="mc-menu hidden">
+  <button onclick="mcAct('copy')">Copy</button>
+  <button onclick="mcAct('csv')">CSV</button>
+  <button onclick="mcAct('excel')">Excel</button>
+  <button onclick="mcAct('pdf')">PDF</button>
+  <button onclick="mcAct('print')">Print</button>
+</div>
+
 <script>
 const SUPABASE_URL='https://ijefhnwfpkzmqskkqjhr.supabase.co';
 const SUPABASE_KEY='sb_publishable_cmk5cFjdhUZiBaE8kZFvxg_aFRGCr2s';
@@ -68,21 +94,15 @@ const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const MESIN_LIST=['RENGG 031-F','RENGG 033-F','TRUSS-038-F','TRUSS-039-F','TRUSS-043-F'];
 function isRengg(m){return String(m||'').toUpperCase().indexOf('RENGG')===0;}
 function dimBases(m){return isRengg(m)?[32,24,10,10,3,3]:[74,35,32,8,8];}
-/* prefix kolom DB per posisi (urutan sama dgn input dimensi) */
 const DB_PREFIX=['dim_32_','dim_24_','dim_10a_','dim_10b_','dim_3a_','dim_3b_'];
 let CURRENT_MESIN='';
+var MC_MESIN='';
 
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
 function fmt2(v){if(v===null||v===undefined||v==='')return '0.00';const n=Number(v);return isNaN(n)?'0.00':n.toFixed(2);}
-/* ===== 0 atau kosong tampil "0", ada nilai tampil 2 desimal (BOW/CEMBER/TWIST/BERAT) ===== */
-function fmt0(v){
-  if(v===null||v===undefined||v==='')return '0';
-  const n=Number(v);
-  if(isNaN(n))return '0';
-  if(n===0)return '0';
-  return n.toFixed(2);
-}
+function fmt0(v){if(v===null||v===undefined||v==='')return '0';const n=Number(v);if(isNaN(n))return '0';if(n===0)return '0';return n.toFixed(2);}
 function fmtTgl(s){if(!s)return '-';const m=s.match(/^(\d{4})-(\d{2})-(\d{2})/);if(m)return m[3]+'/'+m[2]+'/'+m[1];return s;}
+function today(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
 function toast(m,t){
   const el=document.createElement('div');
   el.className='status '+(t||'ok');el.textContent=m;
@@ -94,7 +114,12 @@ function rkShow(name){
   window.scrollTo(0,0);
 }
 function renderMesinGrid(){
-  document.getElementById('mesin-grid').innerHTML=MESIN_LIST.map(m=>'<div class="mesin-card" onclick="pilihMesin(\''+m+'\')">'+m+'</div>').join('');
+  document.getElementById('mesin-grid').innerHTML=MESIN_LIST.map(function(m){
+    return '<div class="mesin-card" onclick="pilihMesin(\''+m+'\')">'+
+      '<span class="mc-name">'+esc(m)+'</span>'+
+      '<button class="mc-exp" onclick="event.stopPropagation();mcExportOpen(\''+m+'\',this)">EXPORT ▾</button>'+
+    '</div>';
+  }).join('');
 }
 function pilihMesin(m){
   CURRENT_MESIN=m;
@@ -111,7 +136,6 @@ async function loadRekap(){
   if(!arr.length){box.innerHTML='<div class="empty-state"><h3>Belum ada data</h3><p>Tidak ada data dimensi untuk '+esc(CURRENT_MESIN)+'</p></div>';return;}
 
   const bases=dimBases(CURRENT_MESIN);
-  /* header: kolom tetap + (basis x 3 baris) + ekstra */
   let head='<tr><th>NO</th><th>TANGGAL</th><th>OPERATOR</th><th>MESIN</th><th>NAMA PRODUK</th><th>KPC</th><th>PANJANG</th>';
   for(let row=1;row<=3;row++){bases.forEach(b=>head+='<th>'+b+' ± 1</th>');}
   head+='<th>LEBAR BAWAH</th><th>BOW</th><th>CEMBER</th><th>TWIST</th><th>BERAT</th></tr>';
@@ -122,12 +146,120 @@ async function loadRekap(){
     for(let row=1;row<=3;row++){
       bases.forEach((b,c)=>{body+='<td>'+fmt2(r[DB_PREFIX[c]+row])+'</td>';});
     }
-    /* L.B tetap fmt2; BOW/CEMBER/TWIST/BERAT pakai fmt0 */
     body+='<td>'+fmt2(r.lb)+'</td><td>'+fmt0(r.bow)+'</td><td>'+fmt0(r.cember)+'</td><td>'+fmt0(r.twist)+'</td><td>'+fmt0(r.berat)+'</td></tr>';
   });
 
   box.innerHTML='<div class="table-wrap"><table>'+head+body+'</table></div>';
   toast('✅ Rekap dimuat ('+arr.length+' data)','ok');
+}
+
+/* ================= EXPORT PER MESIN ================= */
+function mcExportOpen(m,btn){
+  MC_MESIN=m;
+  var menu=document.getElementById('mc-menu');
+  var r=btn.getBoundingClientRect();
+  var mw=150;
+  var left=r.left+window.scrollX;
+  var maxLeft=window.scrollX+document.documentElement.clientWidth-mw-8;
+  if(left>maxLeft)left=maxLeft;
+  if(left<window.scrollX+8)left=window.scrollX+8;
+  menu.style.left=left+'px';
+  menu.style.top=(r.bottom+window.scrollY+4)+'px';
+  menu.classList.remove('hidden');
+}
+function mcCloseMenu(){document.getElementById('mc-menu').classList.add('hidden');}
+document.addEventListener('click',function(e){
+  if(!e.target.closest('#mc-menu')&&!e.target.closest('.mc-exp'))mcCloseMenu();
+});
+window.addEventListener('scroll',mcCloseMenu,{passive:true});
+
+async function mcFetch(m){
+  const {data,error}=await sb.from('dimensi').select('*').eq('mesin',m);
+  if(error)throw error;
+  return (data||[]).sort((a,b)=>String(a.tanggal).localeCompare(String(b.tanggal))||Number(a.nor)-Number(b.nor));
+}
+function mcBuild(m,rows){
+  const bases=dimBases(m);
+  const head=['NO','TANGGAL','OPERATOR','MESIN','NAMA PRODUK','KPC','PANJANG'];
+  for(let row=1;row<=3;row++){bases.forEach(b=>head.push(b+' ± 1'));}
+  head.push('LEBAR BAWAH','BOW','CEMBER','TWIST','BERAT');
+  const body=rows.map(r=>{
+    const a=[r.nor,fmtTgl(r.tanggal),r.operator,r.mesin,r.nama_produk,r.kpc_produk,r.panjang_produk||'-'];
+    for(let row=1;row<=3;row++){bases.forEach((b,c)=>a.push(fmt2(r[DB_PREFIX[c]+row])));}
+    a.push(fmt2(r.lb),fmt0(r.bow),fmt0(r.cember),fmt0(r.twist),fmt0(r.berat));
+    return a;
+  });
+  return {head,body};
+}
+function mcFileName(m,ext){
+  return 'DIMENSI_'+String(m).replace(/[^A-Za-z0-9]+/g,'_')+'_'+today()+'.'+ext;
+}
+function csvCell(v){v=String(v==null?'':v);return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}
+function dlBlob(blob,name){
+  const url=URL.createObjectURL(blob);const a=document.createElement('a');
+  a.href=url;a.download=name;document.body.appendChild(a);a.click();document.body.removeChild(a);
+  setTimeout(()=>URL.revokeObjectURL(url),1500);
+}
+function mcPrintHtml(t,m){
+  let h='<div style="font-family:Arial"><h3 style="color:#1155cc;margin:0 0 8px">DIMENSI '+esc(m)+' · '+fmtTgl(today())+'</h3>';
+  h+='<table style="border-collapse:collapse;width:100%;font-size:8px"><thead><tr>';
+  t.head.forEach(c=>h+='<th style="border:1px solid #888;padding:3px;background:#1155cc;color:#fff">'+esc(c)+'</th>');
+  h+='</tr></thead><tbody>';
+  t.body.forEach(r=>{h+='<tr>';r.forEach(c=>h+='<td style="border:1px solid #bbb;padding:3px">'+esc(c)+'</td>');h+='</tr>';});
+  h+='</tbody></table></div>';
+  return h;
+}
+function mcDoPrint(html){
+  var old=document.getElementById('mc-print');if(old)old.remove();
+  var d=document.createElement('div');d.id='mc-print';d.innerHTML=html;document.body.appendChild(d);
+  document.body.classList.add('mc-printing');
+  var done=function(){document.body.classList.remove('mc-printing');if(d.parentNode)d.remove();window.removeEventListener('afterprint',done);};
+  window.addEventListener('afterprint',done);
+  setTimeout(function(){window.print();},60);
+}
+
+async function mcAct(act){
+  var m=MC_MESIN;mcCloseMenu();
+  if(!m)return;
+  toast('MEMUAT DATA '+m+'...','ok');
+  try{
+    var rows=await mcFetch(m);
+    if(!rows.length){toast('Tidak ada data untuk '+m,'err');return;}
+    var t=mcBuild(m,rows);
+    if(act==='copy'){
+      var txt=[t.head].concat(t.body).map(r=>r.map(v=>String(v==null?'':v)).join('\t')).join('\n');
+      if(navigator.clipboard&&navigator.clipboard.writeText){
+        await navigator.clipboard.writeText(txt);
+      }else{
+        var ta=document.createElement('textarea');ta.value=txt;ta.style.position='fixed';ta.style.left='-9999px';
+        document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();
+      }
+      toast('✅ Tersalin ke clipboard ('+rows.length+' baris)','ok');
+    }
+    else if(act==='csv'){
+      var lines=[t.head.map(csvCell).join(',')];
+      t.body.forEach(r=>lines.push(r.map(csvCell).join(',')));
+      dlBlob(new Blob(['\uFEFF'+lines.join('\r\n')],{type:'text/csv;charset=utf-8;'}),mcFileName(m,'csv'));
+      toast('✅ CSV terunduh','ok');
+    }
+    else if(act==='excel'){
+      if(typeof XLSX==='undefined'){toast('Library Excel belum siap.','err');return;}
+      var ws=XLSX.utils.aoa_to_sheet([t.head].concat(t.body));
+      var wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Dimensi');
+      XLSX.writeFile(wb,mcFileName(m,'xlsx'));
+      toast('✅ Excel terunduh','ok');
+    }
+    else if(act==='pdf'){
+      if(!window.jspdf||!window.jspdf.jsPDF){toast('Library PDF belum siap.','err');return;}
+      var doc=new window.jspdf.jsPDF({orientation:'landscape',unit:'mm',format:'a3'});
+      doc.autoTable({head:[t.head],body:t.body,styles:{fontSize:6,cellPadding:1},headStyles:{fillColor:[17,85,204]},didDrawPage:function(d){d.doc.setFontSize(9);d.doc.text('DIMENSI '+m+' · '+fmtTgl(today()),10,8);}});
+      doc.save(mcFileName(m,'pdf'));
+      toast('✅ PDF terunduh','ok');
+    }
+    else if(act==='print'){
+      mcDoPrint(mcPrintHtml(t,m));
+    }
+  }catch(e){toast('Gagal: '+(e.message||e),'err');}
 }
 
 renderMesinGrid();
