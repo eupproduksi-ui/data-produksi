@@ -1,4 +1,4 @@
-<!-- LOG-MESIN v4 : tombol approve & download ikon saja (semua perangkat) -->
+<!-- LOG-MESIN v5 : section terpisah per sumber, NO tetap urut global -->
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -13,17 +13,17 @@ body{background:#f4f6f9;min-height:100vh}
 .lg-container{padding:16px;padding-bottom:100px}
 .hd{text-align:center;color:#1155cc;font-size:18px;padding:14px;border-bottom:2px solid #1155cc;margin-bottom:16px}
 .lg-bar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;align-items:center}
-/* ===== TOMBOL IKON (sedang, semua perangkat) ===== */
 .lg-iconbtn{width:46px;height:46px;border:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.15);padding:0;transition:transform .1s}
 .lg-iconbtn:active{transform:scale(.94)}
 .lg-iconbtn svg{width:24px;height:24px;display:block}
 .lg-iconbtn:disabled{opacity:.55;cursor:wait;transform:none}
-/* approve: lingkaran biru + centang putih (seperti gambar) */
 .lg-approve{background:#2196f3;border-radius:50%}
 .lg-approve:active{background:#1976d2}
-/* download: kotak putih membulat + panah biru */
 .lg-dlbtn{background:#fff;border:1px solid #e3e7ee;border-radius:12px}
 .lg-dlbtn:active{background:#f2f6fc}
+/* judul section per sumber */
+.lg-sec{color:#1155cc;font-size:15px;font-weight:bold;margin:18px 0 8px;letter-spacing:1px;border-bottom:2px solid #1155cc;padding-bottom:6px}
+.lg-sec:first-of-type{margin-top:4px}
 .lg-rec{background:#fff;border:1px solid #e3e7ee;border-radius:8px;margin-bottom:12px;overflow:hidden}
 .lg-rec-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:10px 12px;background:#f7f9fc;border-bottom:1px solid #e3e7ee}
 .lg-rec-left{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -37,7 +37,6 @@ body{background:#f4f6f9;min-height:100vh}
 .lg-rec-row:last-child{border-bottom:none}
 .lg-rec-lbl{flex:0 0 140px;color:#666;letter-spacing:.5px;text-transform:uppercase;font-size:12px;padding-top:2px}
 .lg-rec-val{flex:1;color:#112233;word-break:break-word}
-/* ===== TABEL (desktop/tablet/laptop) ===== */
 .lg-tbl-wrap{display:none;overflow-x:auto;border:1px solid #e3e7ee;border-radius:6px;background:#fff}
 .lg-tbl{border-collapse:collapse;white-space:nowrap;width:100%}
 .lg-tbl th{background:#1155cc;color:#fff;padding:9px 10px;border:1px solid #0d3f92;text-align:center;font-size:12px!important;letter-spacing:.5px}
@@ -57,6 +56,7 @@ body{background:#f4f6f9;min-height:100vh}
 .lg-dl-host .lg-src{background:#fff;color:#1155cc}
 .lg-dl-host .lg-rec-tgl{color:#fff}
 .lg-dl-host .lg-rec-lbl{color:#1155cc}
+.lg-dl-host .lg-sec{color:#1155cc}
 .lg-dl-host .lg-dl-footer{text-align:center;color:#555;font-style:italic;font-size:13px;padding:14px 0 4px;border-top:1px solid #d8dde6;margin-top:6px}
 @media(min-width:701px){
   .lg-tbl-wrap{display:block}
@@ -91,6 +91,9 @@ const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const NAMA_HARI=['MINGGU','SENIN','SELASA','RABU','KAMIS','JUMAT','SABTU'];
 const KOL_KET={setting_mesin:'BRIFING_EUP',perbaikan_mesin:'KETERANGAN',kerusakan_mesin:'KETERANGAN',servis_berkala:'KETERANGAN'};
 const LABEL_SRC={setting_mesin:'SETTING',perbaikan_mesin:'PERBAIKAN',kerusakan_mesin:'KERUSAKAN',servis_berkala:'SERVIS'};
+/* urutan section tampilan */
+const SRC_ORDER=['setting_mesin','kerusakan_mesin','perbaikan_mesin','servis_berkala'];
+const SEC_TITLE={setting_mesin:'SETTING MESIN',kerusakan_mesin:'KERUSAKAN MESIN',perbaikan_mesin:'PERBAIKAN MESIN',servis_berkala:'SERVIS BERKALA'};
 var LG_ROWS=[];
 
 function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
@@ -206,6 +209,7 @@ async function lgLoad(){
       if(res.error)throw res.error;
       (res.data||[]).forEach(function(x){x._src=tables[i];all.push(x)});
     });
+    /* urut global theo tanggal -> NO tetap berurutan 1..N */
     all.sort(function(a,b){
       var ta=String(a.TANGGAL||""),tb=String(b.TANGGAL||"");
       if(ta!==tb)return ta<tb?-1:1;
@@ -214,8 +218,16 @@ async function lgLoad(){
     all.forEach(function(x,i){x._nor=i+1});
     LG_ROWS=all;
     if(!all.length){area.innerHTML='<div class="empty-state">BELUM ADA DATA di Log Mesin.</div>';return}
-    var cardsHtml=all.map(function(r){return lgCard(r,false)}).join("");
-    area.innerHTML='<div class="lg-tbl-wrap">'+lgTable(all)+'</div><div class="lg-cards">'+cardsHtml+'</div>';
+    /* render per section sumber (terpisah, tidak campur) */
+    var html='';
+    SRC_ORDER.forEach(function(src){
+      var rowsSrc=all.filter(function(r){return r._src===src});
+      if(!rowsSrc.length)return;
+      html+='<div class="lg-sec">'+esc(SEC_TITLE[src])+'</div>';
+      html+='<div class="lg-tbl-wrap">'+lgTable(rowsSrc)+'</div>';
+      html+='<div class="lg-cards">'+rowsSrc.map(function(r){return lgCard(r,false)}).join("")+'</div>';
+    });
+    area.innerHTML=html;
   }catch(e){area.innerHTML='<div class="err-msg">GAGAL MUAT: '+esc(e.message)+'</div>'}
 }
 
@@ -241,7 +253,15 @@ function lgDownload(){
   if(!LG_ROWS.length){lgToast("Tidak ada data untuk di-download.","err");return}
   var btn=document.getElementById("lg-dl");btn.disabled=true;
   var host=document.createElement("div");host.className="lg-dl-host";
-  host.innerHTML=LG_ROWS.map(function(r){return lgCard(r,true)}).join("")+'<div class="lg-dl-footer">&copy; '+new Date().getFullYear()+' EUP GUDANG TAIPA - LOG MESIN</div>';
+  /* download tetap urut tanggal + judul section, biar rapi */
+  var inner='';
+  SRC_ORDER.forEach(function(src){
+    var rowsSrc=LG_ROWS.filter(function(r){return r._src===src});
+    if(!rowsSrc.length)return;
+    inner+='<div class="lg-sec">'+esc(SEC_TITLE[src])+'</div>';
+    inner+=rowsSrc.map(function(r){return lgCard(r,true)}).join("");
+  });
+  host.innerHTML=inner+'<div class="lg-dl-footer">&copy; '+new Date().getFullYear()+' EUP GUDANG TAIPA - LOG MESIN</div>';
   document.body.appendChild(host);
   html2canvas(host,{backgroundColor:"#f4f6f9",scale:2,useCORS:true}).then(function(canvas){
     if(host.parentNode)document.body.removeChild(host);
