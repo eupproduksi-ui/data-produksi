@@ -1,4 +1,4 @@
-<!-- LOG-MESIN v5 : section terpisah per sumber, NO tetap urut global -->
+<!-- LOG-MESIN v7 : kolom kerusakan/servis 13 urut sesuai ACC; setting/perbaikan konsisten -->
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -21,7 +21,6 @@ body{background:#f4f6f9;min-height:100vh}
 .lg-approve:active{background:#1976d2}
 .lg-dlbtn{background:#fff;border:1px solid #e3e7ee;border-radius:12px}
 .lg-dlbtn:active{background:#f2f6fc}
-/* judul section per sumber */
 .lg-sec{color:#1155cc;font-size:15px;font-weight:bold;margin:18px 0 8px;letter-spacing:1px;border-bottom:2px solid #1155cc;padding-bottom:6px}
 .lg-sec:first-of-type{margin-top:4px}
 .lg-rec{background:#fff;border:1px solid #e3e7ee;border-radius:8px;margin-bottom:12px;overflow:hidden}
@@ -91,7 +90,6 @@ const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const NAMA_HARI=['MINGGU','SENIN','SELASA','RABU','KAMIS','JUMAT','SABTU'];
 const KOL_KET={setting_mesin:'BRIFING_EUP',perbaikan_mesin:'KETERANGAN',kerusakan_mesin:'KETERANGAN',servis_berkala:'KETERANGAN'};
 const LABEL_SRC={setting_mesin:'SETTING',perbaikan_mesin:'PERBAIKAN',kerusakan_mesin:'KERUSAKAN',servis_berkala:'SERVIS'};
-/* urutan section tampilan */
 const SRC_ORDER=['setting_mesin','kerusakan_mesin','perbaikan_mesin','servis_berkala'];
 const SEC_TITLE={setting_mesin:'SETTING MESIN',kerusakan_mesin:'KERUSAKAN MESIN',perbaikan_mesin:'PERBAIKAN MESIN',servis_berkala:'SERVIS BERKALA'};
 var LG_ROWS=[];
@@ -118,49 +116,40 @@ function lgParseSpare(r){
   if(!arr.length)return s;
   return arr.map(function(x){return (x.j||"")+(x.q?" ("+x.q+")":"")}).filter(Boolean).join(", ");
 }
+function lgTeknisi(r){return (r._src==='kerusakan_mesin'||r._src==='servis_berkala')?(r.PELAKSANA||r.TEKNISI||""):(r.TEKNISI||"");}
+function lgStatusCls(st){return String(st||"").toUpperCase()==="PENDING"?"st-Pending":"st-Approved";}
 
+/* ===== KARTU (HP) : urutan field sesuai ACC ===== */
 function lgFieldRows(r){
   var src=r._src, rows="";
   function row(lbl,val){rows+='<div class="lg-rec-row"><span class="lg-rec-lbl">'+esc(lbl)+'</span><span class="lg-rec-val">'+((val===""||val==null||val===undefined)?"-":esc(val))+'</span></div>'}
   function rowStatus(){
     var st=String(r.STATUS||"Pending");
-    var cls=(st.toUpperCase()==="PENDING")?"st-Pending":"st-Approved";
-    rows+='<div class="lg-rec-row"><span class="lg-rec-lbl">STATUS</span><span class="lg-rec-val"><span class="badge '+cls+'">'+esc(st)+'</span></span></div>';
+    rows+='<div class="lg-rec-row"><span class="lg-rec-lbl">STATUS</span><span class="lg-rec-val"><span class="badge '+lgStatusCls(st)+'">'+esc(st)+'</span></span></div>';
   }
+  function rowTail(){
+    rowStatus();
+    row("TGL BRIFING",fmtD(r.TANGGAL_BRIFING));
+    row("KETERANGAN",r[KOL_KET[src]]);
+  }
+  row("OPERATOR",r.OPERATOR);                       /* 4 */
+  row("MESIN",r.MESIN);                              /* 5 */
   if(src==='setting_mesin'||src==='perbaikan_mesin'){
-    row("OPERATOR",r.OPERATOR);
-    row("MESIN",r.MESIN);
     row("PENGECEKAN",r.PENGECEKAN);
-    row("TINDAKAN",r.TINDAKAN);
-    row("TEKNISI",r.TEKNISI);
-    rowStatus();
-    row("TGL BRIFING",fmtD(r.TANGGAL_BRIFING));
-    row("KETERANGAN",r[KOL_KET[src]]);
+    row("TINDAKAN",r.TINDAKAN);                      /* 8 */
   }else if(src==='kerusakan_mesin'){
-    row("OPERATOR",r.OPERATOR);
-    row("MESIN",r.MESIN);
-    row("KERUSAKAN",r.KERUSAKAN);
-    row("PENGECEKAN KERUSAKAN",r.PENGECEKAN_KERUSAKAN);
-    row("TINDAKAN",r.TINDAKAN);
-    row("SPAREPART",lgParseSpare(r));
-    row("HASIL",r.HASIL);
-    row("TEKNISI",r.PELAKSANA||r.TEKNISI);
-    rowStatus();
-    row("TGL BRIFING",fmtD(r.TANGGAL_BRIFING));
-    row("KETERANGAN",r[KOL_KET[src]]);
+    row("KERUSAKAN",r.KERUSAKAN);                    /* 6 */
+    row("PENGECEKAN KERUSAKAN",r.PENGECEKAN_KERUSAKAN); /* 7 */
+    row("TINDAKAN",r.TINDAKAN);                      /* 8 */
+    row("JENIS SPAREPART",lgParseSpare(r));          /* 9 */
   }else{
-    row("OPERATOR",r.OPERATOR);
-    row("MESIN",r.MESIN);
-    row("SERVIS BERKALA",r.SERVIS_BERKALA);
-    row("PENGECEKAN",r.PENGECEKAN);
-    row("TINDAKAN",r.TINDAKAN);
-    row("SPAREPART",lgParseSpare(r));
-    row("HASIL",r.HASIL);
-    row("TEKNISI",r.PELAKSANA||r.TEKNISI);
-    rowStatus();
-    row("TGL BRIFING",fmtD(r.TANGGAL_BRIFING));
-    row("KETERANGAN",r[KOL_KET[src]]);
+    row("SERVIS BERKALA",r.SERVIS_BERKALA);          /* 6 */
+    row("PENGECEKAN",r.PENGECEKAN);                  /* 7 */
+    row("TINDAKAN",r.TINDAKAN);                      /* 8 */
+    row("JENIS SPAREPART",lgParseSpare(r));          /* 9 */
   }
+  row("TEKNISI",lgTeknisi(r));                       /* 10 */
+  rowTail();                                         /* 11-13 */
   return rows;
 }
 
@@ -169,31 +158,40 @@ function lgCard(r,dlMode){
   return '<div class="lg-rec">'+hd+lgFieldRows(r)+'</div>';
 }
 
+/* ===== TABEL (desktop) : urutan kolom sesuai ACC ===== */
 function lgTable(rows){
-  var head='<tr><th>NO</th><th>TANGGAL</th><th>HARI</th><th>SUMBER</th><th>OPERATOR</th><th>MESIN</th><th>PENGECEKAN</th><th>TINDAKAN</th><th>TEKNISI</th><th>STATUS</th><th>TGL BRIFING</th><th>KETERANGAN</th></tr>';
+  if(!rows.length)return '';
+  var src=rows[0]._src;
+  var isK=(src==='kerusakan_mesin'), isS=(src==='servis_berkala');
+  var head='<tr><th>NO</th><th>HARI</th><th>TANGGAL</th><th>OPERATOR</th><th>MESIN</th>';   /* 1-5 */
+  if(isK){head+='<th>KERUSAKAN</th><th>PENGECEKAN KERUSAKAN</th>';}                          /* 6-7 */
+  else if(isS){head+='<th>SERVIS BERKALA</th><th>PENGECEKAN</th>';}                          /* 6-7 */
+  else{head+='<th>PENGECEKAN</th>';}
+  head+='<th>TINDAKAN</th>';                                                                /* 8 */
+  if(isK||isS){head+='<th>JENIS SPAREPART</th>';}                                           /* 9 */
+  head+='<th>TEKNISI</th><th>STATUS</th><th>TGL BRIFING</th><th>KETERANGAN</th></tr>';       /* 10-13 */
   var body='';
   rows.forEach(function(r){
-    var src=r._src;
-    var pengecekan = (src==='kerusakan_mesin')? (r.KERUSAKAN||"-") : (r.PENGECEKAN||"-");
-    if(src==='kerusakan_mesin' && r.PENGECEKAN_KERUSAKAN) pengecekan = (r.KERUSAKAN||"") + (r.PENGECEKAN_KERUSAKAN?" — "+r.PENGECEKAN_KERUSAKAN:"");
-    if(src==='servis_berkala' && r.SERVIS_BERKALA) pengecekan = (r.SERVIS_BERKALA||"") + (r.PENGECEKAN?" — "+r.PENGECEKAN:"");
-    var teknisi = (src==='kerusakan_mesin'||src==='servis_berkala')? (r.PELAKSANA||r.TEKNISI||"-") : (r.TEKNISI||"-");
     var st=String(r.STATUS||"Pending");
-    var stCls=(st.toUpperCase()==="PENDING")?"st-Pending":"st-Approved";
     body+='<tr>'+
       '<td>'+esc(r._nor)+'</td>'+
-      '<td>'+esc(fmtD(r.TANGGAL))+'</td>'+
       '<td>'+esc(r.HARI||namaHari(r.TANGGAL))+'</td>'+
-      '<td>'+esc(LABEL_SRC[src])+'</td>'+
+      '<td>'+esc(fmtD(r.TANGGAL))+'</td>'+
       '<td>'+esc(r.OPERATOR||"-")+'</td>'+
-      '<td>'+esc(r.MESIN||"-")+'</td>'+
-      '<td class="l">'+esc(pengecekan)+'</td>'+
-      '<td class="l">'+esc(r.TINDAKAN||"-")+'</td>'+
-      '<td>'+esc(teknisi)+'</td>'+
-      '<td><span class="badge '+stCls+'">'+esc(st)+'</span></td>'+
-      '<td>'+esc(r.TANGGAL_BRIFING?fmtD(r.TANGGAL_BRIFING):"-")+'</td>'+
-      '<td class="l">'+esc(r[KOL_KET[src]]||"-")+'</td>'+
-      '</tr>';
+      '<td>'+esc(r.MESIN||"-")+'</td>';
+    if(isK){
+      body+='<td class="l">'+esc(r.KERUSAKAN||"-")+'</td><td class="l">'+esc(r.PENGECEKAN_KERUSAKAN||"-")+'</td>';
+    }else if(isS){
+      body+='<td class="l">'+esc(r.SERVIS_BERKALA||"-")+'</td><td class="l">'+esc(r.PENGECEKAN||"-")+'</td>';
+    }else{
+      body+='<td class="l">'+esc(r.PENGECEKAN||"-")+'</td>';
+    }
+    body+='<td class="l">'+esc(r.TINDAKAN||"-")+'</td>';
+    if(isK||isS){body+='<td class="l">'+esc(lgParseSpare(r)||"-")+'</td>';}
+    body+='<td>'+esc(lgTeknisi(r)||"-")+'</td>'+
+          '<td><span class="badge '+lgStatusCls(st)+'">'+esc(st)+'</span></td>'+
+          '<td>'+esc(r.TANGGAL_BRIFING?fmtD(r.TANGGAL_BRIFING):"-")+'</td>'+
+          '<td class="l">'+esc(r[KOL_KET[src]]||"-")+'</td></tr>';
   });
   return '<table class="lg-tbl">'+head+body+'</table>';
 }
@@ -209,7 +207,6 @@ async function lgLoad(){
       if(res.error)throw res.error;
       (res.data||[]).forEach(function(x){x._src=tables[i];all.push(x)});
     });
-    /* urut global theo tanggal -> NO tetap berurutan 1..N */
     all.sort(function(a,b){
       var ta=String(a.TANGGAL||""),tb=String(b.TANGGAL||"");
       if(ta!==tb)return ta<tb?-1:1;
@@ -218,7 +215,6 @@ async function lgLoad(){
     all.forEach(function(x,i){x._nor=i+1});
     LG_ROWS=all;
     if(!all.length){area.innerHTML='<div class="empty-state">BELUM ADA DATA di Log Mesin.</div>';return}
-    /* render per section sumber (terpisah, tidak campur) */
     var html='';
     SRC_ORDER.forEach(function(src){
       var rowsSrc=all.filter(function(r){return r._src===src});
@@ -253,7 +249,6 @@ function lgDownload(){
   if(!LG_ROWS.length){lgToast("Tidak ada data untuk di-download.","err");return}
   var btn=document.getElementById("lg-dl");btn.disabled=true;
   var host=document.createElement("div");host.className="lg-dl-host";
-  /* download tetap urut tanggal + judul section, biar rapi */
   var inner='';
   SRC_ORDER.forEach(function(src){
     var rowsSrc=LG_ROWS.filter(function(r){return r._src===src});
