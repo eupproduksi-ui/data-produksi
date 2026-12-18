@@ -25,6 +25,8 @@ body{background:#f4f6f9;min-height:100vh;display:flex;flex-direction:column}
 .mc-name{flex:1;min-width:0}
 .mc-exp{background:#1155cc;color:#fff;border:none;border-radius:6px;padding:8px 14px;font-weight:bold;font-size:12px;letter-spacing:1px;cursor:pointer;flex:0 0 auto}
 .mc-exp:active{background:#0d3f92}
+/* ===== TOMBOL EXPORT DISEMBUNYIKAN SEMENTARA (nanti dibuat ulang) ===== */
+.mc-exp{display:none!important}
 .table-wrap{overflow-x:auto;border:1px solid #e3e7ee;border-radius:6px}
 table{border-collapse:collapse;white-space:nowrap}
 th,td{padding:9px 12px;border:1px solid #e3e7ee;text-align:center;font-size:13px;font-weight:bold}
@@ -154,7 +156,7 @@ async function loadRekap(){
   toast('✅ Rekap dimuat ('+arr.length+' data)','ok');
 }
 
-/* ================= EXPORT PER MESIN ================= */
+/* ================= EXPORT PER MESIN (logika utuh, tombol disembunyikan) ================= */
 function mcExportOpen(m,btn){
   MC_MESIN=m;
   var menu=document.getElementById('mc-menu');
@@ -257,7 +259,6 @@ function mcExcelWeb(){
   var hasCI=!!(window.ClipboardItem&&navigator.clipboard&&navigator.clipboard.write);
 
   if(hasCI){
-    /* catat janji salin SAAT klik (fokus & activation valid), lalu buka tab sinkron */
     var htmlP=fp.then(function(d){return new Blob([mcHtmlTable(d.t)],{type:'text/html'});});
     var txtP=fp.then(function(d){return new Blob([d.txt],{type:'text/plain'});});
     var clipP;
@@ -280,7 +281,6 @@ function mcExcelWeb(){
     return;
   }
 
-  /* fallback tanpa ClipboardItem: salin saat fokus dulu, baru buka tab */
   toast('MEMUAT DATA '+m+'...','ok');
   fp.then(function(d){
     return copyText(d.txt).then(function(ok){
