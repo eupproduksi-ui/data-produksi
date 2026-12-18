@@ -1,4 +1,4 @@
-<!-- LOG-MESIN v9 : isolasi data per operator (5 op lihat miliknya, viewer lihat semua) -->
+<!-- LOG-MESIN v10 : judul tanpa nama operator -->
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -238,8 +238,7 @@ function lgRender(){
   var rows=lgRowsByMode();
   var hdEl=document.getElementById("lg-hd");
   if(hdEl){
-    var base=LG_MODE==='arsip'?'LOG MESIN · ARSIP':'LOG MESIN';
-    hdEl.textContent=base+(IS_OP5?' · '+SESS_NAME:'');
+    hdEl.textContent=LG_MODE==='arsip'?'LOG MESIN · ARSIP':'LOG MESIN';
   }
   var ab=document.getElementById("lg-arsip");
   var al=document.getElementById("lg-arsip-lbl");
@@ -294,7 +293,6 @@ function lgToggleMode(){
 async function lgApproveAll(){
   var pending=LG_ALL.filter(function(r){
     if(isApproved(r))return false;
-    /* 5 operator hanya approve miliknya; viewer bisa approve semua */
     if(IS_OP5 && !isMine(r))return false;
     return true;
   });
