@@ -55,6 +55,7 @@ body{background:#f4f6f9;min-height:100vh}
 .pb-toast.hidden{display:none}
 .pb-toast-ok{background:#e8f5e9;color:#1b7e43;border:1px solid #1b7e43}
 .pb-toast-err{background:#fdecea;color:#b00020;border:1px solid #b00020}
+.pb-owner-badge{display:inline-block;background:#e8eefb;color:#1155cc;border-radius:6px;padding:3px 8px;font-size:10px;letter-spacing:.5px;margin-left:6px}
 @media(max-width:700px){
 .pb-frow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin-bottom:12px}
 .pb-frow>label{flex:0 0 100%;width:auto;min-width:0;white-space:normal;margin:0}
@@ -118,8 +119,18 @@ const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const TABEL='perbaikan_mesin';
 const LIST_MSIN=['RENGG 031-F','RENGG 033-F','TRUSS-038-F','TRUSS-039-F','TRUSS-043-F'];
 const LIST_TEK=['WINGGLI','DEDI','RISNO','HENDRIK','DIKI'];
-const USER_NAMA='DEDI';
 const NAMA_HARI=['MINGGU','SENIN','SELASA','RABU','KAMIS','JUMAT','SABTU'];
+
+/* ===== FILTER AKSES PER OPERATOR ===== */
+const OP_5=['DEDI','RISNO','HENDRIK','DIKI','WAHID'];
+function getSessionName(){
+  try{var s=localStorage.getItem('EUP_SESSION');if(s){var o=JSON.parse(s);return String(o.nama||o.username||'').toUpperCase();}}catch(e){}
+  return 'DEDI';
+}
+const SESS_NAME=getSessionName();
+const IS_OP5=OP_5.indexOf(SESS_NAME)>=0;
+function isMine(rec){return String(rec.OPERATOR||'').toUpperCase()===SESS_NAME;}
+function canEdit(rec){return !IS_OP5 || isMine(rec);}
 
 var PB_EDIT_ID=null, PB_DEL_LOC=null, PB_ROWS=[];
 
@@ -160,18 +171,23 @@ async function refreshNo(){
   var t=f.tanggal.value,ym=t.slice(0,7),p=ym.split('-'),y=+p[0],m=+p[1];
   var last=new Date(y,m,0).getDate();
   var awal=ym+'-01',akhir=ym+'-'+String(last).padStart(2,'0');
-  var r=await sb.from(TABEL).select('"NO"').eq('MESIN',f.mesin.value).gte('TANGGAL',awal).lte('TANGGAL',akhir);
+  var q=sb.from(TABEL).select('"NO"').eq('MESIN',f.mesin.value).gte('TANGGAL',awal).lte('TANGGAL',akhir);
+  if(IS_OP5)q=q.eq('OPERATOR',SESS_NAME);
+  var r=await q;
   var mx=0;(r.data||[]).forEach(function(x){var n=Number(x.NO)||0;if(n>mx)mx=n});
   f.no.value=mx+1;
 }
 function ensureOpt(sel,val){if(!sel||val==null||val==="")return;val=String(val);for(var i=0;i<sel.options.length;i++){if(String(sel.options[i].value)===val)return}var o=document.createElement("option");o.value=val;o.textContent=val;sel.appendChild(o)}
 
 function pbCard(r){
+  var mine=isMine(r);
+  var canEd=canEdit(r);
   var la="data-id='"+att(r.id)+"' data-no='"+att(r.NO)+"' data-tgl='"+att(r.TANGGAL)+"' data-msin='"+att(r.MESIN)+"'";
   var acts="<span class='pb-act'>"+
-    "<button class='pb-ico' title='Edit' onclick='pbEdit(this)' "+la+">"+PB_ICO_EDIT+"</button>"+
-    "<button class='pb-ico' title='Hapus' onclick='pbHapus(this)' "+la+">"+PB_ICO_DEL+"</button></span>";
-  var hd='<div class="pb-rec-hd"><span class="pb-rec-left"><span class="pb-rec-no">NO '+esc(r.NO||"-")+'</span>'+acts+'</span><span class="pb-rec-tgl">'+esc(r.HARI||namaHari(r.TANGGAL))+' · '+esc(fmtD(r.TANGGAL))+'</span></div>';
+    (canEd?"<button class='pb-ico' title='Edit' onclick='pbEdit(this)' "+la+">"+PB_ICO_EDIT+"</button>":"")+
+    (canEd?"<button class='pb-ico' title='Hapus' onclick='pbHapus(this)' "+la+">"+PB_ICO_DEL+"</button>":"")+"</span>";
+  var badgeMine=(IS_OP5&&mine)?'<span class="pb-owner-badge">MILIK SAYA</span>':'';
+  var hd='<div class="pb-rec-hd"><span class="pb-rec-left"><span class="pb-rec-no">NO '+esc(r.NO||"-")+'</span>'+badgeMine+acts+'</span><span class="pb-rec-tgl">'+esc(r.HARI||namaHari(r.TANGGAL))+' · '+esc(fmtD(r.TANGGAL))+'</span></div>';
   var rows="";
   for(var i=0;i<PB_FIELDS.length;i++){
     var f=PB_FIELDS[i],v=r[f[1]],vh;
@@ -190,10 +206,16 @@ function pbCard(r){
 async function loadData(){
   var area=document.getElementById("table-area");
   area.innerHTML='<div class="empty-state">Memuat...</div>';
-  var r=await sb.from(TABEL).select('*').order('TANGGAL',{ascending:true}).order('NO',{ascending:true});
+  var q=sb.from(TABEL).select('*').order('TANGGAL',{ascending:true}).order('NO',{ascending:true});
+  if(IS_OP5)q=q.eq('OPERATOR',SESS_NAME);
+  var r=await q;
   if(r.error){area.innerHTML='<div class="err-msg">GAGAL MUAT: '+esc(r.error.message)+'</div>';return}
   var rows=r.data||[];PB_ROWS=rows;
-  if(!rows.length){area.innerHTML='<div class="empty-state">BELUM ADA DATA<br>Tekan tombol + untuk input data pertama</div>';return}
+  if(!rows.length){
+    var info=IS_OP5?'BELUM ADA DATA MILIK '+esc(SESS_NAME)+'<br>Tekan tombol + untuk input data pertama':'BELUM ADA DATA<br>Tekan tombol + untuk input data pertama';
+    area.innerHTML='<div class="empty-state">'+info+'</div>';
+    return;
+  }
   area.innerHTML=rows.map(pbCard).join("");
 }
 function openForm(){
@@ -203,7 +225,7 @@ function openForm(){
   document.getElementById("fab").classList.add("is-hidden");
   var f=document.querySelector("#view-form form");f.reset();
   f.tanggal.value=today();
-  document.getElementById("opfld").value=USER_NAMA;
+  document.getElementById("opfld").value=SESS_NAME;
   document.getElementById("pb-crumb-t").textContent="INPUT DATA PERBAIKAN MESIN";
   document.getElementById("pb-h3").textContent="INPUT DATA PERBAIKAN MESIN";
   var b=document.getElementById("sbm");if(b){b.disabled=false;b.textContent="SIMPAN"}
@@ -219,6 +241,7 @@ function pbEdit(btn){
   var d=btn.dataset||{},rec=null;
   for(var i=0;i<PB_ROWS.length;i++){if(String(PB_ROWS[i].id)===String(d.id)){rec=PB_ROWS[i];break}}
   if(!rec){pbToast("Data tidak ditemukan","err");loadData();return}
+  if(!canEdit(rec)){pbToast("Bukan data milik Anda.","err");return}
   PB_EDIT_ID=d.id;
   document.getElementById("view-main").style.display="none";
   document.getElementById("view-form").style.display="block";
@@ -236,7 +259,11 @@ function pbEdit(btn){
   var b=document.getElementById("sbm");if(b){b.disabled=false;b.textContent="SIMPAN PERUBAHAN"}
 }
 function pbHapus(btn){
-  var d=btn.dataset||{};PB_DEL_LOC={id:d.id||"",no:d.no||"",tanggal:d.tgl||"",mesin:d.msin||""};
+  var d=btn.dataset||{};
+  var rec=null;for(var i=0;i<PB_ROWS.length;i++){if(String(PB_ROWS[i].id)===String(d.id)){rec=PB_ROWS[i];break}}
+  if(!rec){pbToast("Data tidak ditemukan","err");return}
+  if(!canEdit(rec)){pbToast("Bukan data milik Anda.","err");return}
+  PB_DEL_LOC={id:d.id||"",no:d.no||"",tanggal:d.tgl||"",mesin:d.msin||""};
   document.getElementById("pb-del-txt").innerHTML="Anda akan menghapus <b>1 data</b> Perbaikan Mesin:<br><br>NO <b>"+esc(PB_DEL_LOC.no||"-")+"</b> · Tgl <b>"+esc(fmtD(PB_DEL_LOC.tanggal))+"</b> · Mesin <b>"+esc(PB_DEL_LOC.mesin||"-")+"</b><br><br>Tindakan ini <b>PERMANEN</b>.";
   var ok=document.getElementById("pb-del-ok");ok.disabled=false;ok.textContent="HAPUS";
   document.getElementById("pb-del-modal").classList.remove("hidden");
@@ -252,12 +279,16 @@ async function pbDoHapus(){
 }
 async function simpan(){
   var f=document.querySelector("#view-form form"),btn=document.getElementById("sbm");
+  if(IS_OP5 && PB_EDIT_ID){
+    var rec=null;for(var i=0;i<PB_ROWS.length;i++){if(String(PB_ROWS[i].id)===String(PB_EDIT_ID)){rec=PB_ROWS[i];break}}
+    if(rec && !isMine(rec)){pbToast("Bukan data milik Anda.","err");return}
+  }
   btn.disabled=true;btn.textContent="MENYIMPAN...";
   var base={
     NO:Number(f.no.value)||1,
     HARI:namaHari(f.tanggal.value),
     TANGGAL:f.tanggal.value,
-    OPERATOR:USER_NAMA,
+    OPERATOR:SESS_NAME,
     MESIN:f.mesin.value,
     PENGECEKAN:f.pengecekan.value,
     TINDAKAN:f.tindakan.value,
