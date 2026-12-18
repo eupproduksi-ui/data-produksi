@@ -55,6 +55,9 @@ body{background:#f4f6f9;min-height:100vh;display:flex;flex-direction:column}
 .data-table th{background:#1155cc;color:#fff;padding:10px;border:1px solid #0d3f92;font-size:13px;font-weight:bold}
 .data-table td{padding:10px;border:1px solid #e3e7ee;text-align:center;font-size:14px;font-weight:bold}
 .data-table tr:nth-child(even){background:#f7f9fc}
+/* ===== KUNCI FONT DOWNLOAD 24px SEMUA PERANGKAT ===== */
+.dim-dl .data-table th{font-size:24px!important}
+.dim-dl .data-table td{font-size:24px!important}
 .tbl-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
 .extra-v{display:none;margin-top:10px}
 .extra-v .xrow{display:flex;padding:8px 4px;border-bottom:1px solid #f0f2f6}
@@ -247,7 +250,7 @@ const DIM_IDS=[['d32_1','d32_2','d32_3'],['d24_1','d24_2','d24_3'],['d10a_1','d1
 let CURRENT_MESIN='';
 let html5QrCode=null,isScanning=false;
 
-const ICO_EDIT='<svg viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>';
+const ICO_EDIT='<svg viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c.39-.39.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>';
 const ICO_DL='<svg viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>';
 const ICO_FS='<svg viewBox="0 0 24 24"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>';
 const ICO_DEL='<svg viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>';
@@ -562,7 +565,7 @@ function closeFullscreen(){document.getElementById('fs-modal').classList.remove(
 function buildDownloadHTML(r){
   const bases=dimBases(r.mesin),pv=posVals(r);
   const S="font-family:'Times New Roman',Times,serif;";
-  let h='<div style="background:#eef2f7;padding:40px 50px;'+S+'color:#12263f;">';
+  let h='<div class="dim-dl" style="background:#eef2f7;padding:40px 50px;'+S+'color:#12263f;">';
   h+='<div style="text-align:center;font-size:30px;font-weight:bold;letter-spacing:1px;">DATA DIMENSI '+esc(r.mesin)+'</div>';
   h+='<div style="height:7px;background:#1155cc;margin:14px 0 26px;"></div>';
   h+='<div style="text-align:center;font-size:22px;font-weight:bold;margin-bottom:26px;">[NO '+esc(r.nor)+']</div>';
