@@ -1,4 +1,4 @@
-<!-- LOG-MESIN v8 : tombol arsip (approved=arsip, pending=log), tanpa tabel/kolom baru -->
+<!-- LOG-MESIN v9 : isolasi data per operator (5 op lihat miliknya, viewer lihat semua) -->
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -21,7 +21,6 @@ body{background:#f4f6f9;min-height:100vh}
 .lg-approve:active{background:#1976d2}
 .lg-dlbtn{background:#fff;border:1px solid #e3e7ee;border-radius:12px}
 .lg-dlbtn:active{background:#f2f6fc}
-/* tombol arsip (toggle, ada label kecil) */
 .lg-arsipbtn{width:auto;height:auto;padding:9px 14px;gap:6px;background:#fff;border:1px solid #e3e7ee;border-radius:12px;color:#1155cc}
 .lg-arsipbtn svg{width:20px;height:20px}
 .lg-arsipbtn .lg-arsip-lbl{font-size:11px;letter-spacing:1px}
@@ -64,6 +63,7 @@ body{background:#f4f6f9;min-height:100vh}
 .lg-dl-host .lg-rec-lbl{color:#1155cc}
 .lg-dl-host .lg-sec{color:#1155cc}
 .lg-dl-host .lg-dl-footer{text-align:center;color:#555;font-style:italic;font-size:13px;padding:14px 0 4px;border-top:1px solid #d8dde6;margin-top:6px}
+.lg-owner-badge{display:inline-block;background:#e8eefb;color:#1155cc;border-radius:6px;padding:3px 8px;font-size:10px;letter-spacing:.5px;margin-left:4px}
 @media(min-width:701px){
   .lg-tbl-wrap{display:block}
   .lg-cards{display:none}
@@ -105,8 +105,19 @@ const KOL_KET={setting_mesin:'BRIFING_EUP',perbaikan_mesin:'KETERANGAN',kerusaka
 const LABEL_SRC={setting_mesin:'SETTING',perbaikan_mesin:'PERBAIKAN',kerusakan_mesin:'KERUSAKAN',servis_berkala:'SERVIS'};
 const SRC_ORDER=['setting_mesin','kerusakan_mesin','perbaikan_mesin','servis_berkala'];
 const SEC_TITLE={setting_mesin:'SETTING MESIN',kerusakan_mesin:'KERUSAKAN MESIN',perbaikan_mesin:'PERBAIKAN MESIN',servis_berkala:'SERVIS BERKALA'};
-var LG_ALL=[];          /* semua baris (belum difilter) */
-var LG_MODE='log';      /* 'log' = pending, 'arsip' = approved */
+
+/* ===== FILTER AKSES PER OPERATOR ===== */
+const OP_5=['DEDI','RISNO','HENDRIK','DIKI','WAHID'];
+function getSessionName(){
+  try{var s=localStorage.getItem('EUP_SESSION');if(s){var o=JSON.parse(s);return String(o.nama||o.username||'').toUpperCase();}}catch(e){}
+  return 'DEDI';
+}
+const SESS_NAME=getSessionName();
+const IS_OP5=OP_5.indexOf(SESS_NAME)>=0;
+function isMine(rec){return String(rec.OPERATOR||'').toUpperCase()===SESS_NAME;}
+
+var LG_ALL=[];
+var LG_MODE='log';
 
 function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
 function fmtD(v){if(!v)return"";if(/^\d{4}-\d{2}-\d{2}/.test(String(v))){var p=String(v).split("-");return p[2]+"/"+p[1]+"/"+p[0]}return String(v)}
@@ -134,7 +145,6 @@ function lgParseSpare(r){
 function lgTeknisi(r){return (r._src==='kerusakan_mesin'||r._src==='servis_berkala')?(r.PELAKSANA||r.TEKNISI||""):(r.TEKNISI||"");}
 function lgStatusCls(st){return String(st||"").toUpperCase()==="PENDING"?"st-Pending":"st-Approved";}
 
-/* filter sesuai mode + hitung NO ulang 1..N urut tanggal */
 function lgRowsByMode(){
   var arr=LG_ALL.filter(function(r){return LG_MODE==='arsip'?isApproved(r):!isApproved(r)});
   arr.sort(function(a,b){
@@ -180,7 +190,9 @@ function lgFieldRows(r){
 }
 
 function lgCard(r,dlMode){
-  var hd='<div class="lg-rec-hd"><span class="lg-rec-left"><span class="lg-rec-no">NO '+esc(r._nor)+'</span><span class="lg-src">'+LABEL_SRC[r._src]+'</span></span><span class="lg-rec-tgl">'+esc(r.HARI||namaHari(r.TANGGAL))+' · '+esc(fmtD(r.TANGGAL))+'</span></div>';
+  var mine=isMine(r);
+  var badgeMine=(IS_OP5&&mine)?'<span class="lg-owner-badge">MILIK SAYA</span>':'';
+  var hd='<div class="lg-rec-hd"><span class="lg-rec-left"><span class="lg-rec-no">NO '+esc(r._nor)+'</span><span class="lg-src">'+LABEL_SRC[r._src]+'</span>'+badgeMine+'</span><span class="lg-rec-tgl">'+esc(r.HARI||namaHari(r.TANGGAL))+' · '+esc(fmtD(r.TANGGAL))+'</span></div>';
   return '<div class="lg-rec">'+hd+lgFieldRows(r)+'</div>';
 }
 
@@ -221,20 +233,21 @@ function lgTable(rows){
   return '<table class="lg-tbl">'+head+body+'</table>';
 }
 
-/* render sesuai mode (tanpa reload DB) */
 function lgRender(){
   var area=document.getElementById("lg-area");
   var rows=lgRowsByMode();
-  /* judul halaman */
   var hdEl=document.getElementById("lg-hd");
-  if(hdEl)hdEl.textContent=LG_MODE==='arsip'?'LOG MESIN · ARSIP':'LOG MESIN';
-  /* tombol arsip */
+  if(hdEl){
+    var base=LG_MODE==='arsip'?'LOG MESIN · ARSIP':'LOG MESIN';
+    hdEl.textContent=base+(IS_OP5?' · '+SESS_NAME:'');
+  }
   var ab=document.getElementById("lg-arsip");
   var al=document.getElementById("lg-arsip-lbl");
   if(ab){ab.classList.toggle("is-arsip",LG_MODE==='arsip');}
   if(al){al.textContent=LG_MODE==='arsip'?'LOG':'ARSIP';}
   if(!rows.length){
-    area.innerHTML='<div class="empty-state">'+(LG_MODE==='arsip'?'BELUM ADA ARSIP':'BELUM ADA DATA')+'</div>';
+    var info=LG_MODE==='arsip'?'BELUM ADA ARSIP':(IS_OP5?'BELUM ADA DATA MILIK '+esc(SESS_NAME):'BELUM ADA DATA');
+    area.innerHTML='<div class="empty-state">'+info+'</div>';
     return;
   }
   var html='';
@@ -253,7 +266,11 @@ async function lgLoad(){
   area.innerHTML='<div class="empty-state">Memuat...</div>';
   var tables=['setting_mesin','perbaikan_mesin','kerusakan_mesin','servis_berkala'];
   try{
-    var results=await Promise.all(tables.map(function(t){return sb.from(t).select('*')}));
+    var results=await Promise.all(tables.map(function(t){
+      var q=sb.from(t).select('*');
+      if(IS_OP5)q=q.eq('OPERATOR',SESS_NAME);
+      return q;
+    }));
     var all=[];
     results.forEach(function(res,i){
       if(res.error)throw res.error;
@@ -275,7 +292,12 @@ function lgToggleMode(){
 }
 
 async function lgApproveAll(){
-  var pending=LG_ALL.filter(function(r){return !isApproved(r)});
+  var pending=LG_ALL.filter(function(r){
+    if(isApproved(r))return false;
+    /* 5 operator hanya approve miliknya; viewer bisa approve semua */
+    if(IS_OP5 && !isMine(r))return false;
+    return true;
+  });
   if(!pending.length){lgToast("Tidak ada data Pending untuk di-approve.","err");return}
   var btn=document.getElementById("lg-approve");btn.disabled=true;
   var tgl=today();
@@ -287,7 +309,7 @@ async function lgApproveAll(){
     }));
     btn.disabled=false;
     lgToast(pending.length+" data DI-APPROVE.","ok");
-    await lgLoad();   /* data refresh; log otomatis kosong, arsip terisi */
+    await lgLoad();
   }catch(e){btn.disabled=false;lgToast("Gagal approve: "+e.message,"err")}
 }
 
