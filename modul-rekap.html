@@ -219,7 +219,7 @@ function mcDoPrint(html){
   setTimeout(function(){window.print();},60);
 }
 
-/* ===== EXCEL WEB: salin tercatat saat klik + tab terbuka sinkron ===== */
+/* ===== EXCEL WEB: clipboard TABEL HTML (angka bersih) + TSV cadangan ===== */
 function legacyCopy(txt){
   try{
     var ta=document.createElement('textarea');ta.value=txt;ta.setAttribute('readonly','');
@@ -237,28 +237,36 @@ function copyText(txt){
 function mcTsv(t){
   return [t.head].concat(t.body).map(function(r){return r.map(function(v){return String(v==null?'':v);}).join('\t');}).join('\n');
 }
+function mcHtmlTable(t){
+  var h='<table><thead><tr>';
+  t.head.forEach(function(c){h+='<th>'+esc(c)+'</th>';});
+  h+='</tr></thead><tbody>';
+  t.body.forEach(function(r){h+='<tr>';r.forEach(function(c){h+='<td>'+esc(c)+'</td>';});h+='</tr>';});
+  h+='</tbody></table>';
+  return h;
+}
 function mcExcelWeb(){
   var m=MC_MESIN;mcCloseMenu();
   if(!m)return;
   var fp=mcFetch(m).then(function(rows){
-    if(!rows.length){var e=new Error('Tidak ada data untuk '+m);throw e;}
+    if(!rows.length){throw new Error('Tidak ada data untuk '+m);}
     var t=mcBuild(m,rows);
-    return {txt:mcTsv(t),n:rows.length};
+    return {t:t, txt:mcTsv(t), n:rows.length};
   });
 
   var hasCI=!!(window.ClipboardItem&&navigator.clipboard&&navigator.clipboard.write);
 
   if(hasCI){
     /* catat janji salin SAAT klik (fokus & activation valid), lalu buka tab sinkron */
-    var blobP=fp.then(function(d){return new Blob([d.txt],{type:'text/plain'});});
+    var htmlP=fp.then(function(d){return new Blob([mcHtmlTable(d.t)],{type:'text/html'});});
+    var txtP=fp.then(function(d){return new Blob([d.txt],{type:'text/plain'});});
     var clipP;
-    try{clipP=navigator.clipboard.write([new ClipboardItem({'text/plain':blobP})]);}
+    try{clipP=navigator.clipboard.write([new ClipboardItem({'text/html':htmlP,'text/plain':txtP})]);}
     catch(e){clipP=Promise.reject(e);}
     var ciOkP=clipP.then(function(){return true;},function(){return false;});
     var win=null;try{win=window.open('about:blank','_blank');}catch(e){win=null;}
 
     if(!win){
-      /* popup diblokir: salin deferred tetap jalan, beri tahu setelah settle */
       Promise.all([fp,ciOkP]).then(function(r){
         toast(r[1]?('✅ Data tersalin. Popup diblokir — izinkan popup atau buka Excel Web manual, lalu Paste di A1.'):'⚠️ Salin gagal. Tekan menu Copy lalu Paste.',r[1]?'ok':'err');
       }).catch(function(e){toast('Gagal: '+(e.message||e),'err');});
