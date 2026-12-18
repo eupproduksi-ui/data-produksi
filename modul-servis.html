@@ -97,6 +97,7 @@ table.sv-tbl{width:100%;border-collapse:collapse;min-width:620px;background:#fff
 .sv-dl-host .sv-tbl th{background:#1155cc;color:#fff;border-color:#0d3f92}
 .sv-dl-host .sv-sign-tbl th{background:#1155cc;color:#fff;border-color:#0d3f92}
 .sv-dl-host .sv-dl-footer{text-align:center;color:#555;font-style:italic;font-size:13px;padding:14px 0 4px;border-top:1px solid #d8dde6;margin-top:6px}
+.sv-owner-badge{display:inline-block;background:#e8eefb;color:#1155cc;border-radius:6px;padding:3px 8px;font-size:10px;letter-spacing:.5px;margin-left:6px}
 @media(max-width:700px){
 #view-form .sv-crumb{background:#fff;border-bottom:2px solid #1155cc;padding-bottom:12px}
 #view-form .sv-card>h3{display:none}
@@ -214,8 +215,18 @@ const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const TABEL='servis_berkala';
 const LIST_MSIN=['RENGG 031-F','RENGG 033-F','TRUSS-038-F','TRUSS-039-F','TRUSS-043-F'];
 const LIST_TEK=['WINGGLI','DEDI','RISNO','HENDRIK','DIKI'];
-const USER_NAMA='DEDI';
 const NAMA_HARI=['MINGGU','SENIN','SELASA','RABU','KAMIS','JUMAT','SABTU'];
+
+/* ===== FILTER AKSES PER OPERATOR ===== */
+const OP_5=['DEDI','RISNO','HENDRIK','DIKI','WAHID'];
+function getSessionName(){
+  try{var s=localStorage.getItem('EUP_SESSION');if(s){var o=JSON.parse(s);return String(o.nama||o.username||'').toUpperCase();}}catch(e){}
+  return 'DEDI';
+}
+const SESS_NAME=getSessionName();
+const IS_OP5=OP_5.indexOf(SESS_NAME)>=0;
+function isMine(rec){return String(rec.OPERATOR||'').toUpperCase()===SESS_NAME;}
+function canEdit(rec){return !IS_OP5 || isMine(rec);}
 
 var SV_EDIT_ID=null, SV_DEL_LOC=null, SV_ROWS=[];
 
@@ -249,7 +260,9 @@ async function refreshNo(){
   var t=f.tanggal.value,ym=t.slice(0,7),p=ym.split('-'),y=+p[0],m=+p[1];
   var last=new Date(y,m,0).getDate();
   var awal=ym+'-01',akhir=ym+'-'+String(last).padStart(2,'0');
-  var r=await sb.from(TABEL).select('"NO"').eq('MESIN',f.mesin.value).gte('TANGGAL',awal).lte('TANGGAL',akhir);
+  var q=sb.from(TABEL).select('"NO"').eq('MESIN',f.mesin.value).gte('TANGGAL',awal).lte('TANGGAL',akhir);
+  if(IS_OP5)q=q.eq('OPERATOR',SESS_NAME);
+  var r=await q;
   var mx=0;(r.data||[]).forEach(function(x){var n=Number(x.NO)||0;if(n>mx)mx=n});
   f.no.value=mx+1;
 }
@@ -338,12 +351,15 @@ function svCardDl(r){
   return'<div class="sv-rec">'+hd+svTopCard(r)+svFieldRows(SVH_MID,r,true)+svSpCard(r)+svWkCard(r)+svFieldRows(SVH_BEFORE_SIGN,r,true)+svSignCard(r)+'<div class="sv-dl-footer">&copy; '+new Date().getFullYear()+' EUP GUDANG TAIPA</div></div>';
 }
 function svCard(r){
+  var mine=isMine(r);
+  var canEd=canEdit(r);
   var la="data-id='"+att(r.id)+"' data-no='"+att(r.NO)+"' data-tgl='"+att(r.TANGGAL)+"' data-msin='"+att(r.MESIN)+"'";
   var acts="<span class='sv-act'>"+
-    "<button class='sv-ico' title='Edit' onclick='svEdit(this)' "+la+">"+SV_ICO_EDIT+"</button>"+
+    (canEd?"<button class='sv-ico' title='Edit' onclick='svEdit(this)' "+la+">"+SV_ICO_EDIT+"</button>":"")+
     "<button class='sv-dlbtn' title='Download' onclick='svDoDownload(this)' "+la+">"+SV_ICO_DL+"</button>"+
-    "<button class='sv-ico' title='Hapus' onclick='svHapus(this)' "+la+">"+SV_ICO_DEL+"</button></span>";
-  var hd='<div class="sv-rec-hd"><span class="sv-rec-left"><span class="sv-rec-no">NO '+esc(r.NO||"-")+'</span>'+acts+'</span><span class="sv-rec-tgl">'+esc(r.HARI||namaHari(r.TANGGAL))+' · '+esc(fmtD(r.TANGGAL))+'</span></div>';
+    (canEd?"<button class='sv-ico' title='Hapus' onclick='svHapus(this)' "+la+">"+SV_ICO_DEL+"</button>":"")+"</span>";
+  var badgeMine=(IS_OP5&&mine)?'<span class="sv-owner-badge">MILIK SAYA</span>':'';
+  var hd='<div class="sv-rec-hd"><span class="sv-rec-left"><span class="sv-rec-no">NO '+esc(r.NO||"-")+'</span>'+badgeMine+acts+'</span><span class="sv-rec-tgl">'+esc(r.HARI||namaHari(r.TANGGAL))+' · '+esc(fmtD(r.TANGGAL))+'</span></div>';
   return'<div class="sv-rec">'+hd+svTopCard(r)+svFieldRows(SVH_MID,r)+svSpCard(r)+svWkCard(r)+svFieldRows(SVH_BEFORE_SIGN,r)+svSignCard(r)+svFieldRows(SVH_AFTER_SIGN,r)+'</div>';
 }
 function svDoDownload(btn){
@@ -367,10 +383,16 @@ function svDoDownload(btn){
 async function loadData(){
   var area=document.getElementById("table-area");
   area.innerHTML='<div class="empty-state">Memuat...</div>';
-  var r=await sb.from(TABEL).select('*').order('TANGGAL',{ascending:true}).order('NO',{ascending:true});
+  var q=sb.from(TABEL).select('*').order('TANGGAL',{ascending:true}).order('NO',{ascending:true});
+  if(IS_OP5)q=q.eq('OPERATOR',SESS_NAME);
+  var r=await q;
   if(r.error){area.innerHTML='<div class="err-msg">GAGAL MUAT: '+esc(r.error.message)+'</div>';return}
   var rows=r.data||[];SV_ROWS=rows;
-  if(!rows.length){area.innerHTML='<div class="empty-state">BELUM ADA DATA<br>Tekan tombol + untuk input data pertama</div>';return}
+  if(!rows.length){
+    var info=IS_OP5?'BELUM ADA DATA MILIK '+esc(SESS_NAME)+'<br>Tekan tombol + untuk input data pertama':'BELUM ADA DATA<br>Tekan tombol + untuk input data pertama';
+    area.innerHTML='<div class="empty-state">'+info+'</div>';
+    return;
+  }
   area.innerHTML=rows.map(svCard).join("");
 }
 function openForm(){
@@ -381,8 +403,8 @@ function openForm(){
   var f=document.querySelector("#view-form form");f.reset();
   f.tanggal.value=today();f.mulaiTgl.value=today();f.selesaiTgl.value=today();
   svSpFill([]);
-  document.getElementById("opfld").value=USER_NAMA;
-  f.pelapor.value=USER_NAMA;f.verivikasi.value="";f.pelaksana.value="";f.mengetahui.value="";
+  document.getElementById("opfld").value=SESS_NAME;
+  f.pelapor.value=SESS_NAME;f.verivikasi.value="";f.pelaksana.value="";f.mengetahui.value="";
   f.status.value="Pending";f.tglBrifing.value="";
   document.getElementById("sv-crumb-t").textContent="INPUT DATA SERVIS BERKALA";
   document.getElementById("sv-h3").textContent="INPUT DATA SERVIS BERKALA";
@@ -399,6 +421,7 @@ function svEdit(btn){
   var d=btn.dataset||{},rec=null;
   for(var i=0;i<SV_ROWS.length;i++){if(String(SV_ROWS[i].id)===String(d.id)){rec=SV_ROWS[i];break}}
   if(!rec){svToast("Data tidak ditemukan","err");loadData();return}
+  if(!canEdit(rec)){svToast("Bukan data milik Anda.","err");return}
   SV_EDIT_ID=d.id;
   document.getElementById("view-main").style.display="none";
   document.getElementById("view-form").style.display="block";
@@ -429,7 +452,11 @@ function svEdit(btn){
   var b=document.getElementById("sbm");if(b){b.disabled=false;b.textContent="SIMPAN PERUBAHAN"}
 }
 function svHapus(btn){
-  var d=btn.dataset||{};SV_DEL_LOC={id:d.id||"",no:d.no||"",tanggal:d.tgl||"",mesin:d.msin||""};
+  var d=btn.dataset||{};
+  var rec=null;for(var i=0;i<SV_ROWS.length;i++){if(String(SV_ROWS[i].id)===String(d.id)){rec=SV_ROWS[i];break}}
+  if(!rec){svToast("Data tidak ditemukan","err");return}
+  if(!canEdit(rec)){svToast("Bukan data milik Anda.","err");return}
+  SV_DEL_LOC={id:d.id||"",no:d.no||"",tanggal:d.tgl||"",mesin:d.msin||""};
   document.getElementById("sv-del-txt").innerHTML="Anda akan menghapus <b>1 data</b> Servis Berkala:<br><br>NO <b>"+esc(SV_DEL_LOC.no||"-")+"</b> · Tgl <b>"+esc(fmtD(SV_DEL_LOC.tanggal))+"</b> · Mesin <b>"+esc(SV_DEL_LOC.mesin||"-")+"</b><br><br>Tindakan ini <b>PERMANEN</b>.";
   var ok=document.getElementById("sv-del-ok");ok.disabled=false;ok.textContent="HAPUS";
   document.getElementById("sv-del-modal").classList.remove("hidden");
@@ -450,7 +477,7 @@ function svPayload(){
     NO:Number(f.no.value)||1,
     HARI:namaHari(f.tanggal.value),
     TANGGAL:orNull(f.tanggal.value),
-    OPERATOR:document.getElementById("opfld").value,
+    OPERATOR:SESS_NAME,
     MESIN:f.mesin.value,
     JAM_BERHENTI:orNull(f.jamBerhenti.value),
     SERVIS_BERKALA:f.servisBerkala.value,
@@ -475,6 +502,10 @@ function svPayload(){
 }
 async function simpan(){
   var f=document.querySelector("#view-form form"),btn=document.getElementById("sbm");
+  if(IS_OP5 && SV_EDIT_ID){
+    var rec=null;for(var i=0;i<SV_ROWS.length;i++){if(String(SV_ROWS[i].id)===String(SV_EDIT_ID)){rec=SV_ROWS[i];break}}
+    if(rec && !isMine(rec)){svToast("Bukan data milik Anda.","err");return}
+  }
   btn.disabled=true;btn.textContent="MENYIMPAN...";
   try{
     if(SV_EDIT_ID){
