@@ -40,7 +40,7 @@ tr:nth-child(even) td{background:#f7f9fc}
 .empty-state h3{font-size:20px;margin-bottom:10px;color:#1155cc}
 .footer{text-align:center;padding:20px;color:#666;font-size:12px;font-weight:bold;letter-spacing:1px;margin-top:auto;position:static}
 /* dropdown EXPORT */
-.mc-menu{position:absolute;z-index:300;background:#fff;border:1px solid #dfe4ec;border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.18);padding:6px;min-width:140px;display:flex;flex-direction:column;gap:2px}
+.mc-menu{position:absolute;z-index:300;background:#fff;border:1px solid #dfe4ec;border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.18);padding:6px;min-width:150px;display:flex;flex-direction:column;gap:2px}
 .mc-menu.hidden{display:none}
 .mc-menu button{background:none;border:none;text-align:left;padding:9px 12px;font-weight:bold;color:#112233;cursor:pointer;border-radius:6px;font-size:14px}
 .mc-menu button:hover{background:#eef2f8}
@@ -83,6 +83,7 @@ tr:nth-child(even) td{background:#f7f9fc}
   <button onclick="mcAct('copy')">Copy</button>
   <button onclick="mcAct('csv')">CSV</button>
   <button onclick="mcAct('excel')">Excel</button>
+  <button onclick="mcExcelWeb()">Excel Web</button>
   <button onclick="mcAct('pdf')">PDF</button>
   <button onclick="mcAct('print')">Print</button>
 </div>
@@ -158,7 +159,7 @@ function mcExportOpen(m,btn){
   MC_MESIN=m;
   var menu=document.getElementById('mc-menu');
   var r=btn.getBoundingClientRect();
-  var mw=150;
+  var mw=160;
   var left=r.left+window.scrollX;
   var maxLeft=window.scrollX+document.documentElement.clientWidth-mw-8;
   if(left>maxLeft)left=maxLeft;
@@ -216,6 +217,44 @@ function mcDoPrint(html){
   var done=function(){document.body.classList.remove('mc-printing');if(d.parentNode)d.remove();window.removeEventListener('afterprint',done);};
   window.addEventListener('afterprint',done);
   setTimeout(function(){window.print();},60);
+}
+
+/* ===== EXCEL WEB: buka tab + salin data, tinggal paste ===== */
+function legacyCopy(txt){
+  try{
+    var ta=document.createElement('textarea');ta.value=txt;ta.setAttribute('readonly','');
+    ta.style.position='fixed';ta.style.top='0';ta.style.left='-9999px';
+    document.body.appendChild(ta);ta.select();ta.setSelectionRange(0,txt.length);
+    var ok=document.execCommand('copy');ta.remove();return !!ok;
+  }catch(e){return false;}
+}
+function copyText(txt){
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    return navigator.clipboard.writeText(txt).then(function(){return true;}).catch(function(){return legacyCopy(txt);});
+  }
+  return Promise.resolve(legacyCopy(txt));
+}
+function mcExcelWeb(){
+  var m=MC_MESIN;mcCloseMenu();
+  if(!m)return;
+  /* buka tab SINKRON (masih user gesture) biar tidak diblokir popup blocker */
+  var win=null;
+  try{win=window.open('about:blank','_blank');}catch(e){win=null;}
+  if(!win){toast('Popup diblokir — izinkan popup untuk situs ini, lalu coba lagi.','err');return;}
+  toast('MEMUAT DATA '+m+'...','ok');
+  mcFetch(m).then(function(rows){
+    if(!rows.length){try{win.close();}catch(e){}toast('Tidak ada data untuk '+m,'err');return;}
+    var t=mcBuild(m,rows);
+    var txt=[t.head].concat(t.body).map(function(r){return r.map(function(v){return String(v==null?'':v);}).join('\t');}).join('\n');
+    return copyText(txt).then(function(ok){
+      try{win.location.href='https://excel.new/';}catch(e){try{win.location='https://excel.new/';}catch(er){}}
+      if(ok)toast('✅ Data tersalin — Paste (Ctrl+V) di sel A1 Excel Web','ok');
+      else toast('⚠️ Excel Web terbuka. Tekan menu Copy di aplikasi, lalu Paste di sel A1.','err');
+    });
+  }).catch(function(e){
+    try{win.close();}catch(er){}
+    toast('Gagal: '+(e.message||e),'err');
+  });
 }
 
 async function mcAct(act){
