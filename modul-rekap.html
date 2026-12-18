@@ -219,7 +219,7 @@ function mcDoPrint(html){
   setTimeout(function(){window.print();},60);
 }
 
-/* ===== EXCEL WEB: buka tab + salin data, tinggal paste ===== */
+/* ===== EXCEL WEB: salin tercatat saat klik + tab terbuka sinkron ===== */
 function legacyCopy(txt){
   try{
     var ta=document.createElement('textarea');ta.value=txt;ta.setAttribute('readonly','');
@@ -234,27 +234,53 @@ function copyText(txt){
   }
   return Promise.resolve(legacyCopy(txt));
 }
+function mcTsv(t){
+  return [t.head].concat(t.body).map(function(r){return r.map(function(v){return String(v==null?'':v);}).join('\t');}).join('\n');
+}
 function mcExcelWeb(){
   var m=MC_MESIN;mcCloseMenu();
   if(!m)return;
-  /* buka tab SINKRON (masih user gesture) biar tidak diblokir popup blocker */
-  var win=null;
-  try{win=window.open('about:blank','_blank');}catch(e){win=null;}
-  if(!win){toast('Popup diblokir — izinkan popup untuk situs ini, lalu coba lagi.','err');return;}
-  toast('MEMUAT DATA '+m+'...','ok');
-  mcFetch(m).then(function(rows){
-    if(!rows.length){try{win.close();}catch(e){}toast('Tidak ada data untuk '+m,'err');return;}
+  var fp=mcFetch(m).then(function(rows){
+    if(!rows.length){var e=new Error('Tidak ada data untuk '+m);throw e;}
     var t=mcBuild(m,rows);
-    var txt=[t.head].concat(t.body).map(function(r){return r.map(function(v){return String(v==null?'':v);}).join('\t');}).join('\n');
-    return copyText(txt).then(function(ok){
-      try{win.location.href='https://excel.new/';}catch(e){try{win.location='https://excel.new/';}catch(er){}}
-      if(ok)toast('✅ Data tersalin — Paste (Ctrl+V) di sel A1 Excel Web','ok');
-      else toast('⚠️ Excel Web terbuka. Tekan menu Copy di aplikasi, lalu Paste di sel A1.','err');
-    });
-  }).catch(function(e){
-    try{win.close();}catch(er){}
-    toast('Gagal: '+(e.message||e),'err');
+    return {txt:mcTsv(t),n:rows.length};
   });
+
+  var hasCI=!!(window.ClipboardItem&&navigator.clipboard&&navigator.clipboard.write);
+
+  if(hasCI){
+    /* catat janji salin SAAT klik (fokus & activation valid), lalu buka tab sinkron */
+    var blobP=fp.then(function(d){return new Blob([d.txt],{type:'text/plain'});});
+    var clipP;
+    try{clipP=navigator.clipboard.write([new ClipboardItem({'text/plain':blobP})]);}
+    catch(e){clipP=Promise.reject(e);}
+    var ciOkP=clipP.then(function(){return true;},function(){return false;});
+    var win=null;try{win=window.open('about:blank','_blank');}catch(e){win=null;}
+
+    if(!win){
+      /* popup diblokir: salin deferred tetap jalan, beri tahu setelah settle */
+      Promise.all([fp,ciOkP]).then(function(r){
+        toast(r[1]?('✅ Data tersalin. Popup diblokir — izinkan popup atau buka Excel Web manual, lalu Paste di A1.'):'⚠️ Salin gagal. Tekan menu Copy lalu Paste.',r[1]?'ok':'err');
+      }).catch(function(e){toast('Gagal: '+(e.message||e),'err');});
+      return;
+    }
+    Promise.all([fp,ciOkP]).then(function(r){
+      var d=r[0],ciOk=r[1];
+      try{win.location.href='https://excel.new/';}catch(e){try{win.location='https://excel.new/';}catch(er){}}
+      toast(ciOk?('✅ Data tersalin ('+d.n+' baris) — Paste di sel A1 Excel Web'):'⚠️ Excel Web terbuka, salin gagal. Tekan menu Copy lalu Paste di A1.',ciOk?'ok':'err');
+    }).catch(function(e){try{win.close();}catch(er){}toast('Gagal: '+(e.message||e),'err');});
+    return;
+  }
+
+  /* fallback tanpa ClipboardItem: salin saat fokus dulu, baru buka tab */
+  toast('MEMUAT DATA '+m+'...','ok');
+  fp.then(function(d){
+    return copyText(d.txt).then(function(ok){
+      var w2=null;try{w2=window.open('https://excel.new/','_blank');}catch(e){w2=null;}
+      if(w2)toast(ok?('✅ Data tersalin — Paste di sel A1 Excel Web'):'⚠️ Excel Web terbuka. Tekan menu Copy lalu Paste di A1.',ok?'ok':'err');
+      else toast(ok?('✅ Data tersalin. Buka Excel Web manual lalu Paste di sel A1.'):'⚠️ Salin gagal. Tekan menu Copy lalu Paste.',ok?'ok':'err');
+    });
+  }).catch(function(e){toast('Gagal: '+(e.message||e),'err');});
 }
 
 async function mcAct(act){
