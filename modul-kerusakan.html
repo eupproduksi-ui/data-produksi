@@ -97,6 +97,7 @@ table.krsk-tbl{width:100%;border-collapse:collapse;min-width:620px;background:#f
 .krsk-dl-host .krsk-tbl th{background:#1155cc;color:#fff;border-color:#0d3f92}
 .krsk-dl-host .krsk-sign-tbl th{background:#1155cc;color:#fff;border-color:#0d3f92}
 .krsk-dl-host .krsk-dl-footer{text-align:center;color:#555;font-style:italic;font-size:13px;padding:14px 0 4px;border-top:1px solid #d8dde6;margin-top:6px}
+.krsk-owner-badge{display:inline-block;background:#e8eefb;color:#1155cc;border-radius:6px;padding:3px 8px;font-size:10px;letter-spacing:.5px;margin-left:6px}
 @media(max-width:700px){
 #view-form .krsk-crumb{background:#fff;border-bottom:2px solid #1155cc;padding-bottom:12px}
 #view-form .krsk-card>h3{display:none}
@@ -212,12 +213,21 @@ const SUPABASE_URL='https://ijefhnwfpkzmqskkqjhr.supabase.co';
 const SUPABASE_KEY='sb_publishable_cmk5cFjdhUZiBaE8kZFvxg_aFRGCr2s';
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const TABEL='kerusakan_mesin';
-/* << kalau nama kolom pengecekan di Supabase ternyata 'PENGECEKAN_KERUS', ganti baris ini */
 const COL_PENGECEKAN='PENGECEKAN_KERUSAKAN';
 const LIST_MSIN=['RENGG 031-F','RENGG 033-F','TRUSS-038-F','TRUSS-039-F','TRUSS-043-F'];
 const LIST_TEK=['WINGGLI','DEDI','RISNO','HENDRIK','DIKI'];
-const USER_NAMA='DEDI';
 const NAMA_HARI=['MINGGU','SENIN','SELASA','RABU','KAMIS','JUMAT','SABTU'];
+
+/* ===== FILTER AKSES PER OPERATOR ===== */
+const OP_5=['DEDI','RISNO','HENDRIK','DIKI','WAHID'];
+function getSessionName(){
+  try{var s=localStorage.getItem('EUP_SESSION');if(s){var o=JSON.parse(s);return String(o.nama||o.username||'').toUpperCase();}}catch(e){}
+  return 'DEDI';
+}
+const SESS_NAME=getSessionName();
+const IS_OP5=OP_5.indexOf(SESS_NAME)>=0;
+function isMine(rec){return String(rec.OPERATOR||'').toUpperCase()===SESS_NAME;}
+function canEdit(rec){return !IS_OP5 || isMine(rec);}
 
 var KRSK_EDIT_ID=null, KRSK_DEL_LOC=null, KRSK_ROWS=[];
 
@@ -244,7 +254,6 @@ var KRSK_ICO_DL='<svg width="16" height="16" viewBox="0 0 24 24"><path fill="#11
 function ensureOpt(sel,val){if(!sel||val==null||val==="")return;val=String(val);for(var i=0;i<sel.options.length;i++){if(String(sel.options[i].value)===val)return}var o=document.createElement("option");o.value=val;o.textContent=val;sel.appendChild(o)}
 function fillSel(id,arr){var el=document.getElementById(id);if(!el)return;el.innerHTML='<option value="">-- Pilih --</option>'+arr.map(function(x){return'<option value="'+esc(x)+'">'+esc(x)+'</option>'}).join("")}
 
-/* NO lanjut dalam 1 bulan per mesin, reset ke 1 di bulan baru */
 async function refreshNo(){
   if(KRSK_EDIT_ID)return;
   var f=document.querySelector("#view-form form");
@@ -252,7 +261,10 @@ async function refreshNo(){
   var t=f.tanggal.value,ym=t.slice(0,7),p=ym.split('-'),y=+p[0],m=+p[1];
   var last=new Date(y,m,0).getDate();
   var awal=ym+'-01',akhir=ym+'-'+String(last).padStart(2,'0');
-  var r=await sb.from(TABEL).select('"NO"').eq('MESIN',f.mesin.value).gte('TANGGAL',awal).lte('TANGGAL',akhir);
+  var q=sb.from(TABEL).select('"NO"').eq('MESIN',f.mesin.value).gte('TANGGAL',awal).lte('TANGGAL',akhir);
+  /* NO ikut filter kepemilikan supaya tidak lompat-lompat */
+  if(IS_OP5)q=q.eq('OPERATOR',SESS_NAME);
+  var r=await q;
   var mx=0;(r.data||[]).forEach(function(x){var n=Number(x.NO)||0;if(n>mx)mx=n});
   f.no.value=mx+1;
 }
@@ -341,12 +353,15 @@ function krskCardDl(r){
   return'<div class="krsk-rec">'+hd+krskTopCard(r)+krskFieldRows(KRSH_MID,r,true)+krskSpCard(r)+krskWkCard(r)+krskFieldRows(KRSH_BEFORE_SIGN,r,true)+krskSignCard(r)+'<div class="krsk-dl-footer">&copy; '+new Date().getFullYear()+' EUP GUDANG TAIPA</div></div>';
 }
 function krskCard(r){
+  var mine=isMine(r);
+  var canEd=canEdit(r);
   var la="data-id='"+att(r.id)+"' data-no='"+att(r.NO)+"' data-tgl='"+att(r.TANGGAL)+"' data-msin='"+att(r.MESIN)+"'";
   var acts="<span class='krsk-act'>"+
-    "<button class='krsk-ico' title='Edit' onclick='krskEdit(this)' "+la+">"+KRSK_ICO_EDIT+"</button>"+
+    (canEd?"<button class='krsk-ico' title='Edit' onclick='krskEdit(this)' "+la+">"+KRSK_ICO_EDIT+"</button>":"")+
     "<button class='krsk-dlbtn' title='Download' onclick='krskDoDownload(this)' "+la+">"+KRSK_ICO_DL+"</button>"+
-    "<button class='krsk-ico' title='Hapus' onclick='krskHapus(this)' "+la+">"+KRSK_ICO_DEL+"</button></span>";
-  var hd='<div class="krsk-rec-hd"><span class="krsk-rec-left"><span class="krsk-rec-no">NO '+esc(r.NO||"-")+'</span>'+acts+'</span><span class="krsk-rec-tgl">'+esc(r.HARI||namaHari(r.TANGGAL))+' · '+esc(fmtD(r.TANGGAL))+'</span></div>';
+    (canEd?"<button class='krsk-ico' title='Hapus' onclick='krskHapus(this)' "+la+">"+KRSK_ICO_DEL+"</button>":"")+"</span>";
+  var badgeMine=(IS_OP5&&mine)?'<span class="krsk-owner-badge">MILIK SAYA</span>':'';
+  var hd='<div class="krsk-rec-hd"><span class="krsk-rec-left"><span class="krsk-rec-no">NO '+esc(r.NO||"-")+'</span>'+badgeMine+acts+'</span><span class="krsk-rec-tgl">'+esc(r.HARI||namaHari(r.TANGGAL))+' · '+esc(fmtD(r.TANGGAL))+'</span></div>';
   return'<div class="krsk-rec">'+hd+krskTopCard(r)+krskFieldRows(KRSH_MID,r)+krskSpCard(r)+krskWkCard(r)+krskFieldRows(KRSH_BEFORE_SIGN,r)+krskSignCard(r)+krskFieldRows(KRSH_AFTER_SIGN,r)+'</div>';
 }
 function krskDoDownload(btn){
@@ -359,8 +374,8 @@ function krskDoDownload(btn){
   html2canvas(host,{backgroundColor:"#ffffff",scale:2,useCORS:true}).then(function(canvas){
     if(host.parentNode)document.body.removeChild(host);
     try{
-      var a=document.createElement("a");a.href=canvas.toDataURL("image/png");
-      a.download="KERUSAKAN_NO"+(rec.NO||"X")+"_"+fmtD(rec.TANGGAL).replace(/\//g,"-")+".png";
+      var a=document.createElement('a');a.href=canvas.toDataURL('image/png');
+      a.download='KERUSAKAN_NO'+(rec.NO||'X')+'_'+fmtD(rec.TANGGAL).replace(/\//g,'-')+'.png';
       document.body.appendChild(a);a.click();document.body.removeChild(a);
       krskToast("Gambar tersimpan.","ok");
     }catch(e){krskToast("Gagal gambar: "+e.message,"err")}
@@ -370,10 +385,16 @@ function krskDoDownload(btn){
 async function loadData(){
   var area=document.getElementById("table-area");
   area.innerHTML='<div class="empty-state">Memuat...</div>';
-  var r=await sb.from(TABEL).select('*').order('TANGGAL',{ascending:true}).order('NO',{ascending:true});
+  var q=sb.from(TABEL).select('*').order('TANGGAL',{ascending:true}).order('NO',{ascending:true});
+  if(IS_OP5)q=q.eq('OPERATOR',SESS_NAME);
+  var r=await q;
   if(r.error){area.innerHTML='<div class="err-msg">GAGAL MUAT: '+esc(r.error.message)+'</div>';return}
   var rows=r.data||[];KRSK_ROWS=rows;
-  if(!rows.length){area.innerHTML='<div class="empty-state">BELUM ADA DATA<br>Tekan tombol + untuk input data pertama</div>';return}
+  if(!rows.length){
+    var info=IS_OP5?'BELUM ADA DATA MILIK '+esc(SESS_NAME)+'<br>Tekan tombol + untuk input data pertama':'BELUM ADA DATA<br>Tekan tombol + untuk input data pertama';
+    area.innerHTML='<div class="empty-state">'+info+'</div>';
+    return;
+  }
   area.innerHTML=rows.map(krskCard).join("");
 }
 function openForm(){
@@ -384,8 +405,8 @@ function openForm(){
   var f=document.querySelector("#view-form form");f.reset();
   f.tanggal.value=today();f.mulaiTgl.value=today();f.selesaiTgl.value=today();
   krskSpFill([]);
-  document.getElementById("opfld").value=USER_NAMA;
-  f.pelapor.value=USER_NAMA;f.verivikasi.value="";f.pelaksana.value="";f.mengetahui.value="";
+  document.getElementById("opfld").value=SESS_NAME;
+  f.pelapor.value=SESS_NAME;f.verivikasi.value="";f.pelaksana.value="";f.mengetahui.value="";
   f.status.value="Pending";f.tglBrifing.value="";
   document.getElementById("krsk-crumb-t").textContent="INPUT DATA KERUSAKAN MESIN";
   document.getElementById("krsk-h3").textContent="INPUT DATA KERUSAKAN MESIN";
@@ -402,6 +423,7 @@ function krskEdit(btn){
   var d=btn.dataset||{},rec=null;
   for(var i=0;i<KRSK_ROWS.length;i++){if(String(KRSK_ROWS[i].id)===String(d.id)){rec=KRSK_ROWS[i];break}}
   if(!rec){krskToast("Data tidak ditemukan","err");loadData();return}
+  if(!canEdit(rec)){krskToast("Bukan data milik Anda.","err");return}
   KRSK_EDIT_ID=d.id;
   document.getElementById("view-main").style.display="none";
   document.getElementById("view-form").style.display="block";
@@ -432,7 +454,11 @@ function krskEdit(btn){
   var b=document.getElementById("sbm");if(b){b.disabled=false;b.textContent="SIMPAN PERUBAHAN"}
 }
 function krskHapus(btn){
-  var d=btn.dataset||{};KRSK_DEL_LOC={id:d.id||"",no:d.no||"",tanggal:d.tgl||"",mesin:d.msin||""};
+  var d=btn.dataset||{};
+  var rec=null;for(var i=0;i<KRSK_ROWS.length;i++){if(String(KRSK_ROWS[i].id)===String(d.id)){rec=KRSK_ROWS[i];break}}
+  if(!rec){krskToast("Data tidak ditemukan","err");return}
+  if(!canEdit(rec)){krskToast("Bukan data milik Anda.","err");return}
+  KRSK_DEL_LOC={id:d.id||"",no:d.no||"",tanggal:d.tgl||"",mesin:d.msin||""};
   document.getElementById("krsk-del-txt").innerHTML="Anda akan menghapus <b>1 data</b> Kerusakan Mesin:<br><br>NO <b>"+esc(KRSK_DEL_LOC.no||"-")+"</b> · Tgl <b>"+esc(fmtD(KRSK_DEL_LOC.tanggal))+"</b> · Mesin <b>"+esc(KRSK_DEL_LOC.mesin||"-")+"</b><br><br>Tindakan ini <b>PERMANEN</b>.";
   var ok=document.getElementById("krsk-del-ok");ok.disabled=false;ok.textContent="HAPUS";
   document.getElementById("krsk-del-modal").classList.remove("hidden");
@@ -453,7 +479,7 @@ function krskPayload(){
     NO:Number(f.no.value)||1,
     HARI:namaHari(f.tanggal.value),
     TANGGAL:orNull(f.tanggal.value),
-    OPERATOR:document.getElementById("opfld").value,
+    OPERATOR:SESS_NAME,
     MESIN:f.mesin.value,
     JAM_BERHENTI:orNull(f.jamBerhenti.value),
     KERUSAKAN:f.kerusakan.value,
@@ -479,6 +505,10 @@ function krskPayload(){
 }
 async function simpan(){
   var f=document.querySelector("#view-form form"),btn=document.getElementById("sbm");
+  if(IS_OP5 && KRSK_EDIT_ID){
+    var rec=null;for(var i=0;i<KRSK_ROWS.length;i++){if(String(KRSK_ROWS[i].id)===String(KRSK_EDIT_ID)){rec=KRSK_ROWS[i];break}}
+    if(rec && !isMine(rec)){krskToast("Bukan data milik Anda.","err");return}
+  }
   btn.disabled=true;btn.textContent="MENYIMPAN...";
   try{
     if(KRSK_EDIT_ID){
