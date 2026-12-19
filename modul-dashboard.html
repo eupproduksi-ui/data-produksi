@@ -11,13 +11,16 @@ html{height:100%}
 body{background:#f4f6f9;min-height:100vh;display:flex;flex-direction:column}
 .main{padding:20px;padding-bottom:90px;flex:1 0 auto}
 .card{background:#fff;padding:20px;border-radius:8px;box-shadow:0 2px 4px rgba(0,0,0,.05);margin-bottom:20px}
-.card h2{color:#1155cc;font-size:18px;margin-bottom:15px;padding-bottom:10px;border-bottom:2px solid #1155cc}
+.card h2{color:#1155cc;font-size:16px;margin-bottom:15px;padding-bottom:10px;border-bottom:2px solid #1155cc}
 .status{padding:10px 14px;border-radius:6px;margin:10px 0;font-size:13px;font-weight:bold}
 .status.ok{background:#e8f5e9;color:#1b7e43;border:1px solid #1b7e43}
 .status.err{background:#fdecea;color:#b00020;border:1px solid #b00020}
 .empty-state{text-align:center;padding:40px;color:#888}
 .footer{text-align:center;padding:20px;color:#666;font-size:12px;font-weight:bold;letter-spacing:1px;margin-top:auto;position:static}
-/* ===== TABEL LEBAR GAYA REKAP ===== */
+/* label pemisah antar section (kecil, bukan judul card) */
+.sub-lbl{color:#1155cc;font-size:13px;font-weight:bold;letter-spacing:.5px;margin:14px 0 8px}
+.sub-lbl:first-child{margin-top:0}
+/* ===== TABEL (ukuran awal, tidak diubah) ===== */
 .table-wrap{overflow-x:auto;border:1px solid #e3e7ee;border-radius:6px;margin-bottom:18px}
 .table-wrap table{border-collapse:collapse;white-space:nowrap;width:100%}
 .table-wrap th{background:#1155cc;color:#fff;padding:9px 12px;border:1px solid #0d3f92;text-align:center;font-size:13px;font-weight:bold}
@@ -28,19 +31,12 @@ body{background:#f4f6f9;min-height:100vh;display:flex;flex-direction:column}
 </head>
 <body>
 <main class="main">
-  <!-- SECTION PRODUKSI (di atas) -->
+  <!-- SATU CARD, SATU JUDUL -->
   <div class="card">
     <div class="data-header">
-      <h2 id="produksi-title">📋 DATA PRODUKSI HARI INI</h2>
+      <h2 id="today-title">📋 DATA HARI INI</h2>
     </div>
     <div id="produksi-table"></div>
-  </div>
-
-  <!-- SECTION DIMENSI (tidak diubah) -->
-  <div class="card">
-    <div class="data-header">
-      <h2 id="today-title">📋 DATA DIMENSI HARI INI</h2>
-    </div>
     <div id="today-table"></div>
   </div>
 </main>
@@ -95,23 +91,27 @@ function aggregateProduksi(rows){
   return Object.values(groups).sort((a,b)=>Number(a.nor)-Number(b.nor));
 }
 
-/* ===== SECTION PRODUKSI ===== */
+/* ===== SECTION PRODUKSI (RIJEK MESIN/COIL/SCRAP kondisional) ===== */
 function renderProduksi(rows){
   const box=document.getElementById('produksi-table');
-  document.getElementById('produksi-title').textContent='📋 DATA PRODUKSI HARI INI · '+fmtTgl(currentToday)+' · '+rows.length+' paket';
-  if(!rows.length){box.innerHTML='<div class="empty-state">BELUM ADA DATA</div>';return;}
-
+  if(!rows.length){box.innerHTML='<div class="sub-lbl">▸ DATA PRODUKSI</div><div class="empty-state">BELUM ADA DATA</div>';return;}
+  const showRm=rows.some(r=>r.rijekMesinList.length);
+  const showRc=rows.some(r=>r.rijekCoilList.length);
+  const showSc=rows.some(r=>r.scrapList.length);
   const byMesin={};
   rows.forEach(r=>{if(!byMesin[r.mesin])byMesin[r.mesin]=[];byMesin[r.mesin].push(r);});
-
-  let html='';
+  let html='<div class="sub-lbl">▸ DATA PRODUKSI</div>';
   MESIN_LIST.forEach(m=>{
     const list=byMesin[m];
     if(!list||!list.length)return;
     html+='<div class="mesin-block-title">🏭 '+esc(m)+'</div>';
     html+='<div class="table-wrap"><table>'+
       '<tr><th>NO</th><th>TANGGAL</th><th>OPERATOR</th><th>MESIN</th><th>NAMA PRODUK</th><th>KPC</th><th>PANJANG COIL</th>'+
-      '<th>INPUTAN</th><th>PRIME</th><th>RIJEK MESIN</th><th>RIJEK COIL</th><th>SCRAP</th><th>TOTAL</th><th>TOTAL POTONGAN</th></tr>';
+      '<th>INPUTAN</th><th>PRIME</th>';
+    if(showRm)html+='<th>RIJEK MESIN</th>';
+    if(showRc)html+='<th>RIJEK COIL</th>';
+    if(showSc)html+='<th>SCRAP</th>';
+    html+='<th>TOTAL</th><th>TOTAL POTONGAN</th></tr>';
     list.forEach(r=>{
       html+='<tr>'+
         '<td>'+esc(r.nor)+'</td>'+
@@ -122,35 +122,26 @@ function renderProduksi(rows){
         '<td>'+esc(r.kpc||'-')+'</td>'+
         '<td>'+esc(r.panjang_coil||'-')+'</td>'+
         '<td>'+joinRincian(r.inputanList)+'</td>'+
-        '<td>'+joinRincian(r.primeList)+'</td>'+
-        '<td>'+joinRincian(r.rijekMesinList)+'</td>'+
-        '<td>'+joinRincian(r.rijekCoilList)+'</td>'+
-        '<td>'+joinRincian(r.scrapList)+'</td>'+
-        '<td style="color:#1155cc;font-weight:bold">'+fpFmt(r.totalInputan)+'</td>'+
-        '<td>'+fpFmt(r.totalPotongan)+'</td>'+
-        '</tr>';
+        '<td>'+joinRincian(r.primeList)+'</td>';
+      if(showRm)html+='<td>'+joinRincian(r.rijekMesinList)+'</td>';
+      if(showRc)html+='<td>'+joinRincian(r.rijekCoilList)+'</td>';
+      if(showSc)html+='<td>'+joinRincian(r.scrapList)+'</td>';
+      html+='<td style="color:#1155cc;font-weight:bold">'+fpFmt(r.totalInputan)+'</td>'+
+            '<td>'+fpFmt(r.totalPotongan)+'</td>'+
+            '</tr>';
     });
     html+='</table></div>';
   });
   box.innerHTML=html;
 }
 
-async function loadProduksi(){
-  const box=document.getElementById('produksi-table');
-  box.innerHTML='<div class="empty-state">Memuat produksi...</div>';
-  const res=await sb.from('buku_produksi').select('*').eq('tanggal',currentToday).order('nor',{ascending:true});
-  if(res.error){box.innerHTML='<div class="status err">❌ '+res.error.message+'</div>';return;}
-  renderProduksi(aggregateProduksi(res.data||[]));
-}
-
-/* ===== SECTION DIMENSI (tidak diubah) ===== */
+/* ===== SECTION DIMENSI (isi tabel saja, judul digabung di loadAll) ===== */
 function renderTodayTable(rows){
   const box=document.getElementById('today-table');
-  document.getElementById('today-title').textContent='📋 DATA DIMENSI HARI INI · '+fmtTgl(currentToday)+' · '+rows.length+' data';
-  if(!rows.length){box.innerHTML='<div class="empty-state">BELUM ADA DATA</div>';return;}
+  if(!rows.length){box.innerHTML='<div class="sub-lbl">▸ DATA DIMENSI</div><div class="empty-state">BELUM ADA DATA</div>';return;}
   const byMesin={};
   rows.forEach(r=>{if(!byMesin[r.mesin])byMesin[r.mesin]=[];byMesin[r.mesin].push(r);});
-  let html='';
+  let html='<div class="sub-lbl">▸ DATA DIMENSI</div>';
   MESIN_LIST.forEach(m=>{
     const list=byMesin[m];
     if(!list||!list.length)return;
@@ -173,8 +164,17 @@ async function loadAll(){
   currentToday=todayISO();
   const tod=await sb.from('dimensi').select('*').eq('tanggal',currentToday).order('nor',{ascending:true});
   if(tod.error){toast('❌ '+tod.error.message,'err');return;}
-  renderTodayTable(tod.data||[]);
-  await loadProduksi();
+  const dimRows=tod.data||[];
+  const pres=await sb.from('buku_produksi').select('*').eq('tanggal',currentToday).order('nor',{ascending:true});
+  let prodRows=[];
+  if(pres.error){
+    document.getElementById('produksi-table').innerHTML='<div class="sub-lbl">▸ DATA PRODUKSI</div><div class="status err">❌ '+pres.error.message+'</div>';
+  }else{
+    prodRows=aggregateProduksi(pres.data||[]);
+    renderProduksi(prodRows);
+  }
+  renderTodayTable(dimRows);
+  document.getElementById('today-title').textContent='📋 DATA HARI INI · '+fmtTgl(currentToday)+' · '+prodRows.length+' paket / '+dimRows.length+' data';
   toast('✅ Dashboard dimuat','ok');
 }
 
