@@ -17,7 +17,6 @@ body{background:#f4f6f9;min-height:100vh;display:flex;flex-direction:column}
 .status.err{background:#fdecea;color:#b00020;border:1px solid #b00020}
 .empty-state{text-align:center;padding:40px;color:#888}
 .footer{text-align:center;padding:20px;color:#666;font-size:12px;font-weight:bold;letter-spacing:1px;margin-top:auto;position:static}
-/* label pemisah antar section (kecil, bukan judul card) */
 .sub-lbl{color:#1155cc;font-size:13px;font-weight:bold;letter-spacing:.5px;margin:14px 0 8px}
 .sub-lbl:first-child{margin-top:0}
 /* ===== TABEL (ukuran awal, tidak diubah) ===== */
@@ -30,7 +29,6 @@ body{background:#f4f6f9;min-height:100vh;display:flex;flex-direction:column}
 </head>
 <body>
 <main class="main">
-  <!-- SATU CARD, SATU JUDUL -->
   <div class="card">
     <div class="data-header">
       <h2 id="today-title">📋 DATA HARI INI</h2>
@@ -64,20 +62,25 @@ function toast(m,t){
 }
 function fpFmt(n){return Number(n||0).toLocaleString('id-ID');}
 function joinRincian(arr){return (arr&&arr.length)?arr.map(fpFmt).join(' + '):'-';}
+/* ambil timestamp dari id (BP-<ts>-<i> atau DM-<ts>) utk urut waktu global */
+function tsOf(id){const m=String(id||'').match(/(\d{10,})/);return m?Number(m[1]):0;}
 
-/* ===== AGGREGATE buku_produksi per paket + simpan rincian ===== */
+/* ===== AGGREGATE buku_produksi per paket + tsMin utk urut waktu ===== */
 function aggregateProduksi(rows){
   const groups={};
   rows.forEach(r=>{
     const key=(r.mesin||'')+'|'+(r.tanggal||'')+'|'+(r.nor||'')+'|'+(r.produk||'')+'|'+(r.kpc||'')+'|'+(r.panjang_coil||'');
+    const ts=tsOf(r.id);
     if(!groups[key]){
       groups[key]={
         mesin:r.mesin,tanggal:r.tanggal,nor:r.nor,produk:r.produk,kpc:r.kpc,panjang_coil:r.panjang_coil,operator:r.operator,
+        tsMin:ts,
         inputanList:[],primeList:[],rijekMesinList:[],rijekCoilList:[],scrapList:[],
         totalInputan:0,totalPotongan:0
       };
     }
     const g=groups[key];
+    if(ts<g.tsMin)g.tsMin=ts;
     const inp=Number(r.inputan)||0, pr=Number(r.prime)||0, rm=Number(r.rijek_mesin)||0, rc=Number(r.rijek_coil)||0, sc=Number(r.scrap)||0;
     if(inp)g.inputanList.push(inp);
     if(pr)g.primeList.push(pr);
@@ -87,19 +90,16 @@ function aggregateProduksi(rows){
     g.totalInputan+=inp;
     g.totalPotongan+=pr+rm+rc+sc;
   });
-  return Object.values(groups).sort((a,b)=>Number(a.nor)-Number(b.nor));
+  return Object.values(groups).sort((a,b)=>a.tsMin-b.tsMin);
 }
 
-/* ===== SECTION PRODUKSI (1 tabel gabungan, tanpa nama mesin) ===== */
+/* ===== SECTION PRODUKSI : 1 tabel, urut waktu global, NO 1..N ===== */
 function renderProduksi(rows){
   const box=document.getElementById('produksi-table');
   if(!rows.length){box.innerHTML='<div class="sub-lbl">▸ DATA PRODUKSI</div><div class="empty-state">BELUM ADA DATA</div>';return;}
   const showRm=rows.some(r=>r.rijekMesinList.length);
   const showRc=rows.some(r=>r.rijekCoilList.length);
   const showSc=rows.some(r=>r.scrapList.length);
-  /* urut per mesin, gabung ke 1 tabel */
-  const ordered=[];
-  MESIN_LIST.forEach(m=>{rows.forEach(r=>{if(r.mesin===m)ordered.push(r);});});
   let html='<div class="sub-lbl">▸ DATA PRODUKSI</div>';
   html+='<div class="table-wrap"><table>'+
     '<tr><th>NO</th><th>TANGGAL</th><th>OPERATOR</th><th>MESIN</th><th>NAMA PRODUK</th><th>KPC</th><th>PANJANG COIL</th>'+
@@ -108,9 +108,9 @@ function renderProduksi(rows){
   if(showRc)html+='<th>RIJEK COIL</th>';
   if(showSc)html+='<th>SCRAP</th>';
   html+='<th>TOTAL</th><th>TOTAL POTONGAN</th></tr>';
-  ordered.forEach(r=>{
+  rows.forEach((r,i)=>{
     html+='<tr>'+
-      '<td>'+esc(r.nor)+'</td>'+
+      '<td>'+(i+1)+'</td>'+
       '<td>'+fmtTgl(r.tanggal)+'</td>'+
       '<td>'+esc(r.operator||'-')+'</td>'+
       '<td>'+esc(r.mesin)+'</td>'+
@@ -130,35 +130,40 @@ function renderProduksi(rows){
   box.innerHTML=html;
 }
 
-/* ===== SECTION DIMENSI (1 tabel gabungan, tanpa nama mesin) ===== */
+/* ===== 1 tabel dimensi (header bases tertentu), NO mulai startNo ===== */
+function dimTable(rows,bases,startNo){
+  let h='<div class="table-wrap"><table><tr><th>NO</th><th>TANGGAL</th><th>OPERATOR</th><th>MESIN</th><th>NAMA PRODUK</th><th>KPC</th><th>PANJANG</th>';
+  for(let row=1;row<=3;row++){bases.forEach(b=>h+='<th>'+b+' ± 1</th>');}
+  h+='<th>LEBAR BAWAH</th><th>BOW</th><th>CEMBER</th><th>TWIST</th><th>BERAT</th></tr>';
+  rows.forEach((r,i)=>{
+    h+='<tr><td>'+(startNo+i)+'</td><td>'+fmtTgl(r.tanggal)+'</td><td>'+esc(r.operator)+'</td><td>'+esc(r.mesin)+'</td><td>'+esc(r.nama_produk)+'</td><td>'+esc(r.kpc_produk)+'</td><td>'+esc(r.panjang_produk||'-')+'</td>';
+    for(let row=1;row<=3;row++){bases.forEach((b,c)=>{h+='<td>'+fmt2(r[DB_PREFIX[c]+row])+'</td>';});}
+    h+='<td>'+fmt2(r.lb)+'</td><td>'+fmt0(r.bow)+'</td><td>'+fmt0(r.cember)+'</td><td>'+fmt0(r.twist)+'</td><td>'+fmt0(r.berat)+'</td></tr>';
+  });
+  h+='</table></div>';
+  return h;
+}
+
+/* ===== SECTION DIMENSI : RENG dulu lalu TRUSS, tanpa judul mesin, NO melanjutkan ===== */
 function renderTodayTable(rows){
   const box=document.getElementById('today-table');
   if(!rows.length){box.innerHTML='<div class="sub-lbl">▸ DATA DIMENSI</div><div class="empty-state">BELUM ADA DATA</div>';return;}
-  const ordered=[];
-  MESIN_LIST.forEach(m=>{rows.forEach(r=>{if(r.mesin===m)ordered.push(r);});});
+  const sorted=rows.slice().sort((a,b)=>tsOf(a.id)-tsOf(b.id));
+  const reng=sorted.filter(r=>isRengg(r.mesin));
+  const truss=sorted.filter(r=>!isRengg(r.mesin));
   let html='<div class="sub-lbl">▸ DATA DIMENSI</div>';
-  html+='<div class="table-wrap"><table><tr><th>NO</th><th>TANGGAL</th><th>OPERATOR</th><th>MESIN</th><th>NAMA PRODUK</th><th>KPC</th><th>PANJANG</th>';
-  /* header dimensi pakai basis mesin pertama yang ada; kolom dimensi seragam */
-  const firstMesin=ordered.length?ordered[0].mesin:MESIN_LIST[0];
-  const bases=dimBases(firstMesin);
-  for(let row=1;row<=3;row++){bases.forEach(b=>html+='<th>'+b+' ± 1</th>');}
-  html+='<th>LEBAR BAWAH</th><th>BOW</th><th>CEMBER</th><th>TWIST</th><th>BERAT</th></tr>';
-  ordered.forEach(r=>{
-    const rb=dimBases(r.mesin);
-    html+='<tr><td>'+esc(r.nor)+'</td><td>'+fmtTgl(r.tanggal)+'</td><td>'+esc(r.operator)+'</td><td>'+esc(r.mesin)+'</td><td>'+esc(r.nama_produk)+'</td><td>'+esc(r.kpc_produk)+'</td><td>'+esc(r.panjang_produk||'-')+'</td>';
-    for(let row=1;row<=3;row++){rb.forEach((b,c)=>{html+='<td>'+fmt2(r[DB_PREFIX[c]+row])+'</td>';});}
-    html+='<td>'+fmt2(r.lb)+'</td><td>'+fmt0(r.bow)+'</td><td>'+fmt0(r.cember)+'</td><td>'+fmt0(r.twist)+'</td><td>'+fmt0(r.berat)+'</td></tr>';
-  });
-  html+='</table></div>';
+  let no=1;
+  if(reng.length){html+=dimTable(reng,[32,24,10,10,3,3],no);no+=reng.length;}
+  if(truss.length){html+=dimTable(truss,[74,35,32,8,8],no);no+=truss.length;}
   box.innerHTML=html;
 }
 
 async function loadAll(){
   currentToday=todayISO();
-  const tod=await sb.from('dimensi').select('*').eq('tanggal',currentToday).order('nor',{ascending:true});
+  const tod=await sb.from('dimensi').select('*').eq('tanggal',currentToday);
   if(tod.error){toast('❌ '+tod.error.message,'err');return;}
   const dimRows=tod.data||[];
-  const pres=await sb.from('buku_produksi').select('*').eq('tanggal',currentToday).order('nor',{ascending:true});
+  const pres=await sb.from('buku_produksi').select('*').eq('tanggal',currentToday);
   let prodRows=[];
   if(pres.error){
     document.getElementById('produksi-table').innerHTML='<div class="sub-lbl">▸ DATA PRODUKSI</div><div class="status err">❌ '+pres.error.message+'</div>';
