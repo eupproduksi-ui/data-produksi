@@ -19,6 +19,11 @@ body{background:#f4f6f9;min-height:100vh;display:flex;flex-direction:column}
 .footer{text-align:center;padding:20px;color:#666;font-size:12px;font-weight:bold;letter-spacing:1px;margin-top:auto;position:static}
 .sub-lbl{color:#1155cc;font-size:13px;font-weight:bold;letter-spacing:.5px;margin:14px 0 8px}
 .sub-lbl:first-child{margin-top:0}
+/* ===== CARD JAM / TANGGAL ===== */
+.dash-hd{border-left:4px solid #1155cc;padding-left:10px;color:#1155cc;font-weight:bold;font-size:15px;letter-spacing:.5px;margin-bottom:12px}
+.clock-card{background:#fff;border:1px solid #e3e7ee;border-radius:8px;padding:16px 20px;margin-bottom:18px;box-shadow:0 2px 4px rgba(0,0,0,.05)}
+.clock-date{font-size:18px;font-weight:bold;color:#112233}
+.clock-time{font-size:18px;font-weight:bold;color:#1155cc;margin-top:2px}
 /* ===== TABEL (ukuran awal, tidak diubah) ===== */
 .table-wrap{overflow-x:auto;border:1px solid #e3e7ee;border-radius:6px;margin-bottom:18px}
 .table-wrap table{border-collapse:collapse;white-space:nowrap;width:100%}
@@ -29,6 +34,13 @@ body{background:#f4f6f9;min-height:100vh;display:flex;flex-direction:column}
 </head>
 <body>
 <main class="main">
+  <!-- CARD JAM / TANGGAL (BARU, paling atas) -->
+  <div class="dash-hd">DASHBOARD</div>
+  <div class="clock-card">
+    <div class="clock-date" id="clock-date">-</div>
+    <div class="clock-time" id="clock-time">--:--:--</div>
+  </div>
+
   <div class="card">
     <div class="data-header">
       <h2 id="today-title">📋 DATA HARI INI</h2>
@@ -45,6 +57,8 @@ const SUPABASE_KEY='sb_publishable_cmk5cFjdhUZiBaE8kZFvxg_aFRGCr2s';
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const MESIN_LIST=['RENGG 031-F','RENGG 033-F','TRUSS-038-F','TRUSS-039-F','TRUSS-043-F'];
 const DB_PREFIX=['dim_32_','dim_24_','dim_10a_','dim_10b_','dim_3a_','dim_3b_'];
+const HARI_ID=['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+const BULAN_ID=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
 let currentToday=todayISO();
 
 function isRengg(m){return String(m||'').toUpperCase().indexOf('RENGG')===0;}
@@ -54,6 +68,7 @@ function fmt2(v){if(v===null||v===undefined||v==='')return '0.00';const n=Number
 function fmt0(v){if(v===null||v===undefined||v==='')return '0';const n=Number(v);if(isNaN(n))return '0';return n===0?'0':n.toFixed(2);}
 function todayISO(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function fmtTgl(s){if(!s)return '-';const m=s.match(/^(\d{4})-(\d{2})-(\d{2})/);if(m)return m[3]+'/'+m[2]+'/'+m[1];return s;}
+function pad2(n){return String(n).padStart(2,'0');}
 function toast(m,t){
   const el=document.createElement('div');
   el.className='status '+(t||'ok');el.textContent=m;
@@ -62,10 +77,20 @@ function toast(m,t){
 }
 function fpFmt(n){return Number(n||0).toLocaleString('id-ID');}
 function joinRincian(arr){return (arr&&arr.length)?arr.map(fpFmt).join(' + '):'-';}
-/* ambil timestamp dari id (BP-<ts>-<i> atau DM-<ts>) utk urut waktu global */
 function tsOf(id){const m=String(id||'').match(/(\d{10,})/);return m?Number(m[1]):0;}
 
-/* ===== AGGREGATE buku_produksi per paket + tsMin utk urut waktu ===== */
+/* ===== JAM LIVE (tanggal panjang + HH:MM:SS) ===== */
+function tickClock(){
+  const d=new Date();
+  const de=document.getElementById('clock-date');
+  const ti=document.getElementById('clock-time');
+  if(de)de.textContent=HARI_ID[d.getDay()]+', '+d.getDate()+' '+BULAN_ID[d.getMonth()]+' '+d.getFullYear();
+  if(ti)ti.textContent=pad2(d.getHours())+':'+pad2(d.getMinutes())+':'+pad2(d.getSeconds());
+}
+tickClock();
+setInterval(tickClock,1000);
+
+/* ===== AGGREGATE buku_produksi per paket + tsMin ===== */
 function aggregateProduksi(rows){
   const groups={};
   rows.forEach(r=>{
