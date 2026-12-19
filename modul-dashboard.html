@@ -28,7 +28,7 @@ body{background:#f4f6f9;min-height:100vh;display:flex;flex-direction:column}
 </head>
 <body>
 <main class="main">
-  <!-- SECTION PRODUKSI (BARU - di atas) -->
+  <!-- SECTION PRODUKSI (di atas) -->
   <div class="card">
     <div class="data-header">
       <h2 id="produksi-title">📋 DATA PRODUKSI HARI INI</h2>
@@ -36,7 +36,7 @@ body{background:#f4f6f9;min-height:100vh;display:flex;flex-direction:column}
     <div id="produksi-table"></div>
   </div>
 
-  <!-- SECTION DIMENSI (yang sudah ada - tidak diubah) -->
+  <!-- SECTION DIMENSI (tidak diubah) -->
   <div class="card">
     <div class="data-header">
       <h2 id="today-title">📋 DATA DIMENSI HARI INI</h2>
@@ -68,8 +68,9 @@ function toast(m,t){
   document.body.appendChild(el);setTimeout(()=>el.remove(),2500);
 }
 function fpFmt(n){return Number(n||0).toLocaleString('id-ID');}
+function joinRincian(arr){return (arr&&arr.length)?arr.map(fpFmt).join(' + '):'-';}
 
-/* ===== AGGREGATE buku_produksi per paket (nor, mesin, produk, kpc, panjang_coil) ===== */
+/* ===== AGGREGATE buku_produksi per paket + simpan rincian ===== */
 function aggregateProduksi(rows){
   const groups={};
   rows.forEach(r=>{
@@ -77,14 +78,21 @@ function aggregateProduksi(rows){
     if(!groups[key]){
       groups[key]={
         mesin:r.mesin,tanggal:r.tanggal,nor:r.nor,produk:r.produk,kpc:r.kpc,panjang_coil:r.panjang_coil,operator:r.operator,
+        inputanList:[],primeList:[],rijekMesinList:[],rijekCoilList:[],scrapList:[],
         totalInputan:0,totalPotongan:0
       };
     }
-    groups[key].totalInputan+=Number(r.inputan)||0;
-    groups[key].totalPotongan+=(Number(r.prime)||0)+(Number(r.rijek_coil)||0)+(Number(r.rijek_mesin)||0)+(Number(r.scrap)||0);
+    const g=groups[key];
+    const inp=Number(r.inputan)||0, pr=Number(r.prime)||0, rm=Number(r.rijek_mesin)||0, rc=Number(r.rijek_coil)||0, sc=Number(r.scrap)||0;
+    if(inp)g.inputanList.push(inp);
+    if(pr)g.primeList.push(pr);
+    if(rm)g.rijekMesinList.push(rm);
+    if(rc)g.rijekCoilList.push(rc);
+    if(sc)g.scrapList.push(sc);
+    g.totalInputan+=inp;
+    g.totalPotongan+=pr+rm+rc+sc;
   });
-  const arr=Object.values(groups).sort((a,b)=>Number(a.nor)-Number(b.nor));
-  return arr;
+  return Object.values(groups).sort((a,b)=>Number(a.nor)-Number(b.nor));
 }
 
 /* ===== SECTION PRODUKSI ===== */
@@ -105,7 +113,6 @@ function renderProduksi(rows){
       '<tr><th>NO</th><th>TANGGAL</th><th>OPERATOR</th><th>MESIN</th><th>NAMA PRODUK</th><th>KPC</th><th>PANJANG COIL</th>'+
       '<th>INPUTAN</th><th>PRIME</th><th>RIJEK MESIN</th><th>RIJEK COIL</th><th>SCRAP</th><th>TOTAL</th><th>TOTAL POTONGAN</th></tr>';
     list.forEach(r=>{
-      /* breakdown per baris inputan: untuk menampilkan detail prime/rijek, perlu data asli */
       html+='<tr>'+
         '<td>'+esc(r.nor)+'</td>'+
         '<td>'+fmtTgl(r.tanggal)+'</td>'+
@@ -114,8 +121,11 @@ function renderProduksi(rows){
         '<td>'+esc(r.produk||'-')+'</td>'+
         '<td>'+esc(r.kpc||'-')+'</td>'+
         '<td>'+esc(r.panjang_coil||'-')+'</td>'+
-        '<td>'+fpFmt(r.totalInputan)+'</td>'+
-        '<td>-</td><td>-</td><td>-</td><td>-</td>'+
+        '<td>'+joinRincian(r.inputanList)+'</td>'+
+        '<td>'+joinRincian(r.primeList)+'</td>'+
+        '<td>'+joinRincian(r.rijekMesinList)+'</td>'+
+        '<td>'+joinRincian(r.rijekCoilList)+'</td>'+
+        '<td>'+joinRincian(r.scrapList)+'</td>'+
         '<td style="color:#1155cc;font-weight:bold">'+fpFmt(r.totalInputan)+'</td>'+
         '<td>'+fpFmt(r.totalPotongan)+'</td>'+
         '</tr>';
@@ -130,11 +140,10 @@ async function loadProduksi(){
   box.innerHTML='<div class="empty-state">Memuat produksi...</div>';
   const res=await sb.from('buku_produksi').select('*').eq('tanggal',currentToday).order('nor',{ascending:true});
   if(res.error){box.innerHTML='<div class="status err">❌ '+res.error.message+'</div>';return;}
-  const agg=aggregateProduksi(res.data||[]);
-  renderProduksi(agg);
+  renderProduksi(aggregateProduksi(res.data||[]));
 }
 
-/* ===== SECTION DIMENSI (yang sudah ada - tidak diubah) ===== */
+/* ===== SECTION DIMENSI (tidak diubah) ===== */
 function renderTodayTable(rows){
   const box=document.getElementById('today-table');
   document.getElementById('today-title').textContent='📋 DATA DIMENSI HARI INI · '+fmtTgl(currentToday)+' · '+rows.length+' data';
@@ -169,7 +178,7 @@ async function loadAll(){
   toast('✅ Dashboard dimuat','ok');
 }
 
-/* lewat jam 12 malam -> tanggal berubah -> reload otomatis (berlaku untuk PRODUKSI & DIMENSI) */
+/* lewat jam 12 malam -> reload otomatis (produksi & dimensi) */
 setInterval(function(){
   const t=todayISO();
   if(t!==currentToday){ loadAll(); }
