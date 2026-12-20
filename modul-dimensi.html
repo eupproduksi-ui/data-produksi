@@ -98,6 +98,8 @@ body{background:#f4f6f9;min-height:100vh;display:flex;flex-direction:column}
 .mesin-card:hover,.mesin-card:active{background:#1155cc;color:#fff}
 .subview{display:none}
 .subview.active{display:block}
+/* info mesin+tanggal (muncul hanya di HP) */
+.fm-info{display:none}
 
 @media (max-width:700px){
   .main{padding:12px;padding-bottom:90px}
@@ -136,6 +138,21 @@ body{background:#f4f6f9;min-height:100vh;display:flex;flex-direction:column}
   .fs-head{margin:-16px -16px 12px}
   .fs-modal-content .dcard-info{grid-template-columns:110px 1fr;font-size:14px}
   .fs-modal-content .dcard-kpc{font-size:16px}
+  /* ===== FORM DIMENSI = KARTU (KHUSUS HP) ===== */
+  #dim-form .card{background:transparent;border:none;box-shadow:none;padding:0}
+  #dim-form .data-header{background:#fff;border:1px solid #e3e7ee;border-radius:8px;padding:10px 12px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+  #dim-form .form-row{background:#fff;border:1px solid #e3e7ee;border-radius:8px;padding:10px 12px;margin-bottom:10px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+  #dim-form .form-row input,#dim-form .form-row select{background:#f7f9fc}
+  #dim-table-wrap,#extra-table-wrap{background:#fff;border:1px solid #e3e7ee;border-radius:8px;padding:10px;margin-bottom:10px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+  /* label & input 1 baris, jarak 3 spasi (HP) */
+  #dim-form .form-row{flex-direction:row;align-items:center;flex-wrap:nowrap;gap:12px}
+  #dim-form .form-row label{flex:0 1 auto;max-width:42%;width:auto;font-size:11px;color:#666;letter-spacing:.5px;text-transform:uppercase;white-space:normal}
+  #dim-form .form-row input,#dim-form .form-row select{flex:1 1 auto;min-width:0}
+  /* sembunyikan NOR-MESIN hanya HP & hanya mode input baru */
+  #dim-form:not(.mode-edit) .fr-hide{display:none!important}
+  .fm-info{display:block;background:#fff;border:1px solid #e3e7ee;border-radius:8px;padding:8px 12px;margin-bottom:10px;color:#666;font-size:12px;font-weight:bold;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+  .extra-table td{gap:12px}
+  .extra-table td::before{flex:0 0 auto;min-width:64px}
 }
 </style>
 </head>
@@ -186,10 +203,11 @@ body{background:#f4f6f9;min-height:100vh;display:flex;flex-direction:column}
           <h2 id="form-title">INPUT DATA DIMENSI</h2>
         </div>
       </div>
-      <div class="form-row"><label>NOR</label><input id="f-nor" readonly></div>
-      <div class="form-row"><label>TANGGAL</label><input id="f-tgl" type="date"></div>
-      <div class="form-row"><label>OPERATOR</label><input id="f-op" value="DEDI" readonly></div>
-      <div class="form-row"><label>MESIN</label><input id="f-mesin" readonly></div>
+      <div class="fm-info" id="fm-info"></div>
+      <div class="form-row fr-hide"><label>NOR</label><input id="f-nor" readonly></div>
+      <div class="form-row fr-hide"><label>TANGGAL</label><input id="f-tgl" type="date"></div>
+      <div class="form-row fr-hide"><label>OPERATOR</label><input id="f-op" value="DEDI" readonly></div>
+      <div class="form-row fr-hide"><label>MESIN</label><input id="f-mesin" readonly></div>
       <div class="form-row"><label>NAMA PRODUK</label><select id="f-produk"><option value="">Pilih Produk</option></select></div>
       <div class="form-row"><label>KPC PRODUK</label>
         <div class="kpc-wrap">
@@ -254,12 +272,11 @@ const PRODUK_RENGG=['TASO (MX) R32.45','KASO (KXO) R32.45','KASO (KXO) R32.40'];
 const PRODUK_TRUSS=['TASO (TS) C75.75','TASO (TS) C75.65','KASO (KSO) C75.75','KASO (KSO) C75.65'];
 function isRengg(m){return String(m||'').toUpperCase().indexOf('RENGG')===0;}
 function produkForMesin(m){if(DIM_LOCK)return [DIM_LOCK];return isRengg(m)?PRODUK_RENGG:PRODUK_TRUSS;}
-/* ===== TAHAP 2: baca kunci dari rencana_produksi (tanggal+mesin) ===== */
+/* ===== TAHAP 2: baca kunci dari rencana_produksi (per mesin, rencana terbaru) ===== */
 async function dimCheckLock(){
-  var tgl=(document.getElementById('f-tgl')&&document.getElementById('f-tgl').value)||'';
-  if(!tgl||!CURRENT_MESIN){DIM_LOCK=null;return null;}
+  if(!CURRENT_MESIN){DIM_LOCK=null;return null;}
   try{
-    var r=await sb.from('rencana_produksi').select('produk').eq('tanggal',tgl).eq('mesin',CURRENT_MESIN).limit(1);
+    var r=await sb.from('rencana_produksi').select('produk').eq('mesin',CURRENT_MESIN).order('tanggal',{ascending:false}).limit(1);
     DIM_LOCK=(r&&!r.error&&r.data&&r.data[0])?String(r.data[0].produk||''):null;
   }catch(e){DIM_LOCK=null;}
   return DIM_LOCK;
@@ -398,6 +415,9 @@ async function tambahBaru(){
   document.getElementById('f-tgl').value=tgl;
   await dimApplyLock();
   document.getElementById('f-nor').value=await nextNOR(tgl,CURRENT_MESIN);
+  /* mode input baru: NOR-MESIN disembunyikan di HP */
+  document.getElementById('dim-form').classList.remove('mode-edit');
+  const fi=document.getElementById('fm-info');if(fi)fi.textContent=CURRENT_MESIN+' · '+fmtTgl(tgl);
   dimShow('form');
 }
 function resetForm(){
@@ -564,6 +584,9 @@ async function editData(id){
   pv.forEach((col,c)=>col.forEach((v,row)=>{const el=document.getElementById(DIM_IDS[c][row]);if(el){el.value=(v!==null&&v!==undefined)?Number(v).toFixed(2):'';}}));
   const elLb=document.getElementById('f-lb');if(elLb){elLb.value=(data.lb!==null&&data.lb!==undefined)?Number(data.lb).toFixed(2):'';}
   ['bow','cember','twist','berat'].forEach(k=>{const el=document.getElementById('f-'+k);if(el){el.value=fmt0Input(data[k]);}});
+  /* mode edit: semua kolom ditampilkan (juga di HP) */
+  document.getElementById('dim-form').classList.add('mode-edit');
+  const fi=document.getElementById('fm-info');if(fi)fi.textContent=data.mesin+' · '+fmtTgl(data.tanggal);
   dimShow('form');
   setTimeout(checkFormComplete,100);
   toast('Mode EDIT aktif','ok');
