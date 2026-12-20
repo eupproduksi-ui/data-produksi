@@ -184,7 +184,7 @@ body.fp-nofab .fp-fab{display:none!important}
       <div class="fp-kpc" id="fp-qr-text"></div>
     </div>
     <div class="fp-frow"><label>NO</label><input id="fp-no" readonly></div>
-    <div class="fp-frow"><label>TANGGAL</label><input id="fp-tgl" type="date" onchange="fpRefreshNo();fpDraftSave()"></div>
+    <div class="fp-frow"><label>TANGGAL</label><input id="fp-tgl" type="date" onchange="fpRefreshNo();fpDraftSave();fpApplyLock()"></div>
     <div class="fp-frow"><label>OPERATOR</label><input id="fp-op" readonly></div>
     <div class="fp-frow"><label>MESIN</label><input id="fp-mesin" readonly></div>
     <div class="fp-frow"><label>PRODUK</label><select id="fp-produk" onchange="fpDraftSave()"><option value="">Pilih Produk</option></select></div>
@@ -264,11 +264,29 @@ var fpCACHE={},fpGEN=0,fpDLCACHE={},fpDLBusy=false,fpROWEDIT=-1;
 var FP_LS="EUP_FP_",fpLOADING=false,fpRESIZE_BOUND=false,fpAutoRefreshBound=false,fpToastTimer=null;
 var html5QrCode=null,isScanning=false;
 var fpINLINE=false;
+var FP_LOCK=null;
 
 function fpEl(id){return document.getElementById(id)}
 function fpIsRengg(m){return String(m||'').toUpperCase().indexOf('RENG')===0}
 function fpProdTipe(){return fpIsRengg(fpMESIN)?'RENG':'TRUSS'}
-function fpProdukList(){return fpIsRengg(fpMESIN)?PRODUK_RENGG:PRODUK_TRUSS}
+function fpProdukList(){if(FP_LOCK)return [FP_LOCK];return fpIsRengg(fpMESIN)?PRODUK_RENGG:PRODUK_TRUSS}
+/* ===== TAHAP 2: baca kunci dari rencana_produksi (tanggal+mesin) ===== */
+async function fpCheckLock(){
+  var tgl=(fpEl('fp-tgl')&&fpEl('fp-tgl').value)||'';
+  if(!tgl||!fpMESIN){FP_LOCK=null;return null;}
+  try{
+    var r=await sb.from('rencana_produksi').select('produk').eq('tanggal',tgl).eq('mesin',fpMESIN).limit(1);
+    FP_LOCK=(r&&!r.error&&r.data&&r.data[0])?String(r.data[0].produk||''):null;
+  }catch(e){FP_LOCK=null;}
+  return FP_LOCK;
+}
+function fpApplyLock(){
+  if(fpEDIT){FP_LOCK=null;return;}
+  return fpCheckLock().then(function(lk){
+    var cur=(fpEl('fp-produk')&&fpEl('fp-produk').value)||'';
+    fpLoadProduk(lk||cur);
+  });
+}
 function fpUserNama(){return OPERATOR_DEFAULT}
 function fpFmt(n){return Number(n||0).toLocaleString('id-ID')}
 function fpEsc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
@@ -403,6 +421,7 @@ function fpPrepareForm(){
   if(d){if(d.tgl)fpEl('fp-tgl').value=d.tgl;fpEl('fp-kpc').value=d.kpc||'';fpEl('fp-coil').value=d.coil||'';fpCOIL=d.coil||'';fpROWS=d.rows||[];fpLoadProduk(d.produk||'');fpRefreshNo();fpRenderSummary();fpUpdateEstimasi()}
   else{fpLoadProduk()}
   fpUpdateQrPreview();
+  fpApplyLock();
 }
 function fpOpenForm(){fpCloseInline();fpEl('fp-crumb').textContent='DATA PRODUKSI '+fpMESIN;fpHideTotalBadge();fpShow('fp-view-form');fpPrepareForm()}
 function fpRenderModal(){var multi=[['prime','PRIME'],['rijekCoil','RIJEK COIL'],['rijekMesin','RIJEK MESIN'],['scrap','SCRAP']];var h='';h+='<div class="fp-frow"><label>INPUTAN</label><input type="text" inputmode="numeric" value="'+fpDATA.inputan+'" oninput="fpSetNum1(this,\'inputan\')" onchange="fpSetNum1(this,\'inputan\')"><span class="fp-gap"></span></div>';multi.forEach(function(m){var col=m[0];fpDATA[col].forEach(function(v,i){if(i===0)h+='<div class="fp-frow"><label>'+m[1]+'</label><input type="text" inputmode="numeric" value="'+v+'" oninput="fpSetNum(this,\''+col+'\','+i+')" onchange="fpSetNum(this,\''+col+'\','+i+')"><button type="button" class="fp-addbtn" onclick="fpAddVal(\''+col+'\')">+</button></div>';else h+='<div class="fp-frow"><label></label><input type="text" inputmode="numeric" value="'+v+'" oninput="fpSetNum(this,\''+col+'\','+i+')" onchange="fpSetNum(this,\''+col+'\','+i+')"><span class="fp-gap"></span></div>'})});h+='<div class="fp-frow"><label>NON PRIME</label><input type="text" inputmode="numeric" value="'+fpDATA.nonPrime+'" oninput="fpSetNum1(this,\'nonPrime\')" onchange="fpSetNum1(this,\'nonPrime\')"><span class="fp-gap"></span></div>';fpEl('fp-modal-rows').innerHTML=h}
@@ -413,7 +432,7 @@ function fpCloseModal(){fpEl('fp-modal').classList.add('hidden');fpROWEDIT=-1}
 function fpSimpanInputan(){var inp=Number(fpDATA.inputan)||0;if(inp<=0){fpToast('INPUTAN harus lebih dari 0','err');return}var maxLen=Math.max(fpDATA.prime.length,fpDATA.rijekCoil.length,fpDATA.rijekMesin.length,fpDATA.scrap.length,1);var rows=[];for(var i=0;i<maxLen;i++)rows.push({inputan:(i===0)?inp:0,prime:Number(fpDATA.prime[i])||0,rijekCoil:Number(fpDATA.rijekCoil[i])||0,rijekMesin:Number(fpDATA.rijekMesin[i])||0,scrap:Number(fpDATA.scrap[i])||0,nonPrime:(i===0)?(Number(fpDATA.nonPrime)||0):0});if(fpROWEDIT>=0&&fpROWEDIT<fpROWS.length){var args=[fpROWEDIT,1].concat(rows);Array.prototype.splice.apply(fpROWS,args);fpROWEDIT=-1}else{fpROWS=fpROWS.concat(rows)}fpCloseModal();fpRenderSummary();fpDraftSave()}
 
 async function fpSimpan(){var btn=fpEl('fp-sbm');if(!fpEl('fp-produk').value){fpToast('Pilih produk dulu','err');return}if(!fpROWS.length){fpToast('Klik +ADD untuk isi inputan','err');return}fpCOIL=(fpEl('fp-coil').value||'').replace(/[^0-9]/g,'');var p={mesin:fpMESIN,tanggal:fpEl('fp-tgl').value,operator:fpUserNama(),produk:fpEl('fp-produk').value,kpc:fpEl('fp-kpc').value,panjangCoil:fpCOIL,rows:fpROWS};if(btn){btn.disabled=true;btn.textContent='MENYIMPAN...'}try{if(fpEDIT){var noEd=fpEDIT.no;await fpUpdatePaket(p,noEd);fpCacheDel('det:'+fpMESIN+':'+fpEDIT.key)}else{var no=await fpNextNo(p.mesin,p.tanggal);await fpSimpanPaket(p,no);fpCacheClearMachine(p.mesin)}fpDraftClear();fpCloseInline();if(btn){btn.disabled=true;btn.textContent='SIMPAN'}fpToast('DATA TERSIMPAN','ok');var key=p.tanggal;fpResetForm();fpKEY=key;fpShow('fp-view-detail');fpOpenDetail(key)}catch(e){if(btn){btn.disabled=false;btn.textContent='SIMPAN'}fpToast('Gagal: '+(e.message||e),'err')}}
-function fpEditCard(idx){var c=fpCARDS[idx];if(!c)return;fpCloseInline();fpEDIT={key:fpKEY,no:c.no};fpDraftClear();var b=fpEl('fp-sbm');if(b){b.disabled=false;b.textContent='SIMPAN'}fpShow('fp-view-form');fpEl('fp-crumb').textContent='DATA PRODUKSI '+fpMESIN;fpHideTotalBadge();fpEl('fp-op').value=fpUserNama();fpEl('fp-mesin').value=fpMESIN;fpEl('fp-tgl').value=fpKEY;fpEl('fp-no').value=c.no;fpEl('fp-kpc').value=c.kpc||'';fpEl('fp-coil').value=c.panjangCoil||'';fpCOIL=String(c.panjangCoil||'');fpROWS=(c.inputs||[]).map(function(r){return{inputan:r.inputan,prime:r.prime,rijekCoil:r.rijekCoil,rijekMesin:r.rijekMesin,scrap:r.scrap,nonPrime:r.nonPrime}});fpLoadProduk(c.produk);fpRenderSummary();fpUpdateEstimasi();fpUpdateQrPreview()}
+function fpEditCard(idx){var c=fpCARDS[idx];if(!c)return;fpCloseInline();FP_LOCK=null;fpEDIT={key:fpKEY,no:c.no};fpDraftClear();var b=fpEl('fp-sbm');if(b){b.disabled=false;b.textContent='SIMPAN'}fpShow('fp-view-form');fpEl('fp-crumb').textContent='DATA PRODUKSI '+fpMESIN;fpHideTotalBadge();fpEl('fp-op').value=fpUserNama();fpEl('fp-mesin').value=fpMESIN;fpEl('fp-tgl').value=fpKEY;fpEl('fp-no').value=c.no;fpEl('fp-kpc').value=c.kpc||'';fpEl('fp-coil').value=c.panjangCoil||'';fpCOIL=String(c.panjangCoil||'');fpROWS=(c.inputs||[]).map(function(r){return{inputan:r.inputan,prime:r.prime,rijekCoil:r.rijekCoil,rijekMesin:r.rijekMesin,scrap:r.scrap,nonPrime:r.nonPrime}});fpLoadProduk(c.produk);fpRenderSummary();fpUpdateEstimasi();fpUpdateQrPreview()}
 
 function fpOpenScan(){
   document.getElementById('qr-modal').classList.add('show');
@@ -533,7 +552,7 @@ function fpTriggerDl(src,name){try{var url=(typeof src==='string')?src:URL.creat
 function fpDoDownload(){var c=fpPRINTCARD;if(!c){alert('Tidak ada data');return}var btn=fpEl('fp-dlbtn'),orig=btn?btn.innerHTML:'';var sig=fpPrintSig(),key=fpMESIN+'|'+fpKEY+'|'+c.no+'|'+sig,cached=fpDLCACHE[key];if(cached){fpTriggerDl(cached,fpNamaFile());document.body.classList.remove('fp-nofab');fpClosePrint();if(btn){btn.textContent='\u2713 TERSIMPAN';setTimeout(function(){if(btn)btn.innerHTML=orig},1200)}return}if(fpDLBusy)return;fpDLBusy=true;if(btn){btn.disabled=true;btn.textContent='MEMBUAT...'}fpBuildPrintPNG(function(cv){var finish=function(src){fpDLBusy=false;if(!src){if(btn){btn.disabled=false;btn.innerHTML=orig}alert('Gagal membuat gambar.');return}fpDLCACHE[key]=src;fpTriggerDl(src,fpNamaFile());document.body.classList.remove('fp-nofab');fpClosePrint();if(btn){btn.textContent='\u2713 TERSIMPAN';setTimeout(function(){if(btn){btn.disabled=false;btn.innerHTML=orig}},1500)}};if(cv.toBlob){try{cv.toBlob(function(blob){finish(blob||null)},'image/png')}catch(e){finish(null)}}else{var url;try{url=cv.toDataURL('image/png')}catch(e){url=null}finish(url)}})}
 
 function fpFullScreen(idx){var card=document.querySelector('[data-fp-card="'+idx+'"]');if(!card)return;var clone=card.cloneNode(true);clone.removeAttribute('data-fp-card');var inner=fpEl('fp-fs-inner');inner.innerHTML='';inner.appendChild(clone);fpEl('fp-fs-modal').classList.add('show');document.body.style.overflow='hidden'}
-function fpCloseFS(){fpEl('fp-fs-modal').classList.remove('show');fpEl('fp-fs-inner').innerHTML='';document.body.style.overflow=''}
+function fpCloseFS(){fpEl('fp-fs-modal').classList.remove('show');fpEl('fp-fs-inner').innerHTML='';fpEl('fp-fab').style.display='';document.body.style.overflow=''}
 
 function fpRefreshCurrent(){if(!fpMESIN)return;if(!fpEl('fp-view-detail').classList.contains('hidden')&&fpKEY){fpCacheDel('det:'+fpMESIN+':'+fpKEY);fpOpenDetail(fpKEY);return}if(!fpEl('fp-view-tanggal').classList.contains('hidden')){fpGoTanggal();return}}
 function fpBindAutoRefresh(){if(fpAutoRefreshBound)return;fpAutoRefreshBound=true;document.addEventListener('visibilitychange',function(){if(document.visibilityState!=='visible'||!fpMESIN)return;if(!fpEl('fp-view-detail').classList.contains('hidden')&&fpKEY){fpCacheDel('det:'+fpMESIN+':'+fpKEY);fpOpenDetail(fpKEY)}else if(!fpEl('fp-view-tanggal').classList.contains('hidden')){fpGoTanggal()}})}
