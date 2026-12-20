@@ -1,4 +1,4 @@
-<!-- LOG-MESIN v10 : judul tanpa nama operator -->
+<!-- LOG-MESIN v11 : badge MILIK SAYA dihapus (aplikasi & download) -->
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -63,7 +63,6 @@ body{background:#f4f6f9;min-height:100vh}
 .lg-dl-host .lg-rec-lbl{color:#1155cc}
 .lg-dl-host .lg-sec{color:#1155cc}
 .lg-dl-host .lg-dl-footer{text-align:center;color:#555;font-style:italic;font-size:13px;padding:14px 0 4px;border-top:1px solid #d8dde6;margin-top:6px}
-.lg-owner-badge{display:inline-block;background:#e8eefb;color:#1155cc;border-radius:6px;padding:3px 8px;font-size:10px;letter-spacing:.5px;margin-left:4px}
 @media(min-width:701px){
   .lg-tbl-wrap{display:block}
   .lg-cards{display:none}
@@ -190,9 +189,7 @@ function lgFieldRows(r){
 }
 
 function lgCard(r,dlMode){
-  var mine=isMine(r);
-  var badgeMine=(IS_OP5&&mine)?'<span class="lg-owner-badge">MILIK SAYA</span>':'';
-  var hd='<div class="lg-rec-hd"><span class="lg-rec-left"><span class="lg-rec-no">NO '+esc(r._nor)+'</span><span class="lg-src">'+LABEL_SRC[r._src]+'</span>'+badgeMine+'</span><span class="lg-rec-tgl">'+esc(r.HARI||namaHari(r.TANGGAL))+' · '+esc(fmtD(r.TANGGAL))+'</span></div>';
+  var hd='<div class="lg-rec-hd"><span class="lg-rec-left"><span class="lg-rec-no">NO '+esc(r._nor)+'</span><span class="lg-src">'+LABEL_SRC[r._src]+'</span></span><span class="lg-rec-tgl">'+esc(r.HARI||namaHari(r.TANGGAL))+' · '+esc(fmtD(r.TANGGAL))+'</span></div>';
   return '<div class="lg-rec">'+hd+lgFieldRows(r)+'</div>';
 }
 
