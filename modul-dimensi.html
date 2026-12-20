@@ -197,7 +197,15 @@ body{background:#f4f6f9;min-height:100vh;display:flex;flex-direction:column}
           <button class="kpc-scan" onclick="openQRScanner()" title="Scan QR">⊞</button>
         </div>
       </div>
-      <div class="form-row"><label>PANJANG PRODUK (mm)</label><input id="f-pjg" type="number"></div>
+      <!-- PANJANG PRODUK: dropdown khusus (6000/6001/6002) -->
+      <div class="form-row"><label>PANJANG PRODUK (mm)</label>
+        <select id="f-pjg">
+          <option value="">-- Pilih --</option>
+          <option value="6000">6000</option>
+          <option value="6001">6001</option>
+          <option value="6002">6002</option>
+        </select>
+      </div>
       <div id="dim-table-wrap"></div>
       <div id="extra-table-wrap">
         <table class="extra-table">
@@ -274,6 +282,13 @@ function toast(m,t){
 function todayISO(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function fmtTgl(s){if(!s)return '-';const m=s.match(/^(\d{4})-(\d{2})-(\d{2})/);if(m)return m[3]+'/'+m[2]+'/'+m[1];return s;}
 function fmtTglShort(s){if(!s)return '-';const m=s.match(/^(\d{4})-(\d{2})-(\d{2})/);if(m)return m[3]+'/'+m[2]+'/'+m[1].slice(2);return s;}
+/* pastikan opsi panjang tersedia saat edit data lama di luar 6000-6002 */
+function ensurePjgOpt(val){
+  const sel=document.getElementById('f-pjg');if(!sel)return;
+  const v=(val==null?'':String(val));if(v==='')return;
+  for(let i=0;i<sel.options.length;i++){if(String(sel.options[i].value)===v)return;}
+  const o=document.createElement('option');o.value=v;o.textContent=v;sel.appendChild(o);
+}
 
 function renderMesinGrid(){
   document.getElementById('mesin-grid').innerHTML=MESIN_LIST.map(m=>'<div class="mesin-card" onclick="pilihMesin(\''+m+'\')">'+m+'</div>').join('');
@@ -522,7 +537,9 @@ async function editData(id){
   document.getElementById('f-mesin').value=data.mesin||'';
   document.getElementById('f-produk').value=data.nama_produk||'';
   document.getElementById('f-kpc').value=data.kpc_produk||'';
-  document.getElementById('f-pjg').value=data.panjang_produk||'';
+  /* panjang: pastikan opsi ada dulu (data lama di luar 6000-6002), baru set value */
+  ensurePjgOpt(data.panjang_produk);
+  document.getElementById('f-pjg').value=(data.panjang_produk!=null?String(data.panjang_produk):'');
   const pv=posVals(data);
   pv.forEach((col,c)=>col.forEach((v,row)=>{const el=document.getElementById(DIM_IDS[c][row]);if(el){el.value=(v!==null&&v!==undefined)?Number(v).toFixed(2):'';}}));
   const elLb=document.getElementById('f-lb');if(elLb){elLb.value=(data.lb!==null&&data.lb!==undefined)?Number(data.lb).toFixed(2):'';}
