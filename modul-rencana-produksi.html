@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rencana Produksi</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Arial',Helvetica,sans-serif!important;font-size:14px!important;font-weight:bold!important}
+body{background:#f4f6f9;min-height:100vh}
+.rp-container{padding:16px;padding-bottom:100px}
+.rp-hd{text-align:center;color:#1155cc;font-size:16px;padding:14px;border-bottom:2px solid #1155cc;margin-bottom:16px}
+.rp-crumb{display:flex;align-items:center;gap:12px;margin-bottom:14px;background:#fff;border:1px solid #e3e7ee;border-radius:8px;padding:12px 14px}
+.rp-crumb button{background:#fff;border:1px solid #dfe4ec;border-radius:8px;padding:8px 14px;color:#1155cc;cursor:pointer}
+.rp-crumb span{color:#1155cc;letter-spacing:1px;text-transform:uppercase;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rp-card{background:#fff;border:1px solid #e3e7ee;border-radius:8px;padding:14px;margin-bottom:14px}
+.rp-frow{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+.rp-frow label{width:150px;min-width:150px;font-weight:bold;color:#222;letter-spacing:1px}
+.rp-frow select,.rp-frow input{flex:1;padding:12px;border:1px solid #cfd6e0;border-radius:6px;background:#fff;color:#112233;font-weight:bold}
+.rp-foot{display:flex;justify-content:space-between;align-items:center;background:#e5e9f0;padding:12px;border-radius:8px;margin-top:10px;gap:10px}
+.rp-primary{background:#1155cc;color:#fff;border:none;border-radius:6px;padding:12px 22px;font-weight:bold;letter-spacing:1px;cursor:pointer}
+.rp-outline{background:#fff;color:#1155cc;border:1px solid #1155cc;border-radius:6px;padding:12px 20px;font-weight:bold;cursor:pointer}
+.rp-fab{position:fixed!important;right:24px!important;bottom:24px!important;width:58px!important;height:58px!important;border-radius:50%!important;background:#1155cc!important;color:#fff!important;border:none!important;box-shadow:0 4px 14px rgba(0,0,0,.35)!important;z-index:9999!important;cursor:pointer!important;display:flex!important;align-items:center!important;justify-content:center!important;font-size:32px!important;padding:0!important}
+.rp-fab:active{background:#0d3f92!important;transform:scale(.95)!important}
+.rp-fab.is-hidden{display:none!important}
+.rp-rec{background:#fff;border:1px solid #e3e7ee;border-radius:8px;margin-bottom:12px;overflow:hidden}
+.rp-rec-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:10px 12px;background:#f7f9fc;border-bottom:1px solid #e3e7ee}
+.rp-rec-left{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.rp-act{display:inline-flex;gap:6px;align-items:center}
+.rp-ico{background:#fff;border:1px solid #dfe4ec;border-radius:8px;width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.rp-ico:active{background:#eef2f8}
+.rp-ico.del svg{fill:#d32f2f}
+.rp-rec-tgl{color:#666;font-size:12px;white-space:nowrap}
+.rp-rec-row{display:flex;align-items:flex-start;gap:12px;padding:9px 12px;border-bottom:1px solid #f0f2f6}
+.rp-rec-row:last-child{border-bottom:none}
+.rp-rec-lbl{flex:0 0 130px;color:#666;letter-spacing:.5px;text-transform:uppercase;font-size:12px;padding-top:2px}
+.rp-rec-val{flex:1;color:#112233;word-break:break-word}
+.rp-lock{background:#1155cc;color:#fff;border-radius:6px;padding:4px 10px;letter-spacing:1px;font-size:12px;white-space:nowrap}
+.err-msg{color:red;text-align:center;padding:20px;font-weight:bold;background:#fee;border-radius:8px}
+.empty-state{text-align:center;padding:40px;color:#888}
+.rp-modal{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:200;display:flex;align-items:center;justify-content:center;padding:16px}
+.rp-modal.hidden{display:none}
+.rp-modal-box{background:#fff;border-radius:10px;width:420px;max-width:100%;overflow:hidden}
+.rp-modal-hd{padding:14px 16px;background:#d32f2f;color:#fff;letter-spacing:1px}
+.rp-modal-bd{padding:16px;color:#222;line-height:1.5;font-weight:normal!important}
+.rp-modal-bd b{font-weight:bold!important}
+.rp-modal-ft{display:flex;justify-content:flex-end;gap:10px;padding:12px 16px;background:#f4f6f9;border-top:1px solid #e3e7ee}
+.rp-danger{background:#d32f2f;color:#fff;border:none;border-radius:6px;padding:10px 18px;letter-spacing:1px;cursor:pointer;font-weight:bold}
+.rp-danger:disabled{opacity:.6;cursor:wait}
+.rp-toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:120;padding:12px 20px;border-radius:8px;font-weight:bold;letter-spacing:.5px;box-shadow:0 6px 18px rgba(0,0,0,.18);max-width:92%;text-align:center}
+.rp-toast.hidden{display:none}
+.rp-toast-ok{background:#e8f5e9;color:#1b7e43;border:1px solid #1b7e43}
+.rp-toast-err{background:#fdecea;color:#b00020;border:1px solid #b00020}
+.rp-limit{text-align:center;padding:60px 20px;color:#888}
+.rp-limit h3{color:#d32f2f;font-size:18px;margin-bottom:10px}
+@media(max-width:700px){
+.rp-frow{flex-wrap:wrap;align-items:stretch;gap:8px}
+.rp-frow>label{flex:0 0 100%;width:auto;min-width:0;white-space:normal;margin:0}
+.rp-frow>select,.rp-frow>input{flex:1 1 auto;min-width:0;width:auto}
+.rp-primary,.rp-outline{padding:12px 14px}
+.rp-rec-lbl{flex:0 0 110px}
+.rp-ico{width:30px;height:30px}
+}
+</style>
+</head>
+<body>
+<div id="rp-toast" class="rp-toast hidden"></div>
+<div class="rp-container">
+
+  <div id="rp-limit" class="rp-limit hidden">
+    <h3>AKSES TERBATAS</h3>
+    <div>Menu RENCA PRODUKSI hanya untuk akun <b>DEDI</b>.</div>
+  </div>
+
+  <div id="rp-view-main">
+    <div class="rp-card"><div class="rp-hd">RENCA PRODUKSI</div></div>
+    <div id="rp-list"></div>
+  </div>
+
+  <div id="rp-view-form" style="display:none">
+    <div class="rp-crumb">
+      <button onclick="rpBack()">&#9664;</button>
+      <span id="rp-crumb-t">INPUT RENCANA PRODUKSI</span>
+    </div>
+    <div class="rp-card">
+      <div class="rp-frow"><label>TANGGAL</label><input id="rp-tgl" type="date"></div>
+      <div class="rp-frow"><label>MESIN</label><select id="rp-mesin" onchange="rpFillProduk()"><option value="">-- Pilih --</option></select></div>
+      <div class="rp-frow"><label>PRODUK</label><select id="rp-produk"><option value="">-- Pilih --</option></select></div>
+      <div class="rp-foot">
+        <button class="rp-primary" id="rp-sbm" onclick="rpSimpan()">SIMPAN RENCANA</button>
+        <button class="rp-outline" onclick="rpBack()">BATAL</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<button class="rp-fab" id="rp-fab" onclick="rpOpenForm()" title="Tambah rencana">+</button>
+
+<div id="rp-del-modal" class="rp-modal hidden">
+  <div class="rp-modal-box">
+    <div class="rp-modal-hd">CABUT RENCANA</div>
+    <div class="rp-modal-bd" id="rp-del-txt"></div>
+    <div class="rp-modal-ft">
+      <button class="rp-outline" onclick="rpCloseHapus()">BATAL</button>
+      <button class="rp-danger" id="rp-del-ok" onclick="rpDoHapus()">CABUT</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const SUPABASE_URL='https://ijefhnwfpkzmqskkqjhr.supabase.co';
+const SUPABASE_KEY='sb_publishable_cmk5cFjdhUZiBaE8kZFvxg_aFRGCr2s';
+const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const TABEL_RP='rencana_produksi';
+const TABEL_PROD='produk';
+const MESIN_LIST=['RENGG 031-F','RENGG 033-F','TRUSS-038-F','TRUSS-039-F','TRUSS-043-F'];
+
+function getSessionName(){try{var s=localStorage.getItem('EUP_SESSION');if(s){var o=JSON.parse(s);return String(o.nama||o.username||'').toUpperCase();}}catch(e){}return '';}
+const SESS_NAME=getSessionName();
+const IS_DEDI=SESS_NAME==='DEDI';
+
+var RP_ROWS=[],RP_EDIT_ID=null,RP_DEL=null,PRODUK_CACHE=[];
+
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function att(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/"/g,'&quot;');}
+function fmtTgl(s){if(!s)return '-';const m=String(s).match(/^(\d{4})-(\d{2})-(\d{2})/);if(m)return m[3]+'/'+m[2]+'/'+m[1];return s;}
+function rpToday(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function isRengg(m){return String(m||'').toUpperCase().indexOf('RENG')===0;}
+
+var rpToastTimer=null;
+function rpToast(msg,type){var t=document.getElementById('rp-toast');if(!t)return;t.textContent=msg;t.className='rp-toast '+(type==='err'?'rp-toast-err':'rp-toast-ok');if(rpToastTimer){clearTimeout(rpToastTimer)}rpToastTimer=setTimeout(function(){t.className='rp-toast hidden';rpToastTimer=null},type==='err'?4000:2200);}
+
+function rpFillMesin(){var el=document.getElementById('rp-mesin');el.innerHTML='<option value="">-- Pilih --</option>'+MESIN_LIST.map(function(m){return'<option value="'+esc(m)+'">'+esc(m)+'</option>'}).join('');}
+function rpFillProduk(selVal){
+  var el=document.getElementById('rp-produk');var ms=document.getElementById('rp-mesin').value;
+  var list=[];
+  if(ms){var re=isRengg(ms)?/RENG/i:/TRUSS/i;list=PRODUK_CACHE.filter(function(p){return re.test(String(p.kategori||''));});}
+  var h='<option value="">-- Pilih --</option>'+list.map(function(p){var nm=String(p.nama_produk||'');return'<option value="'+esc(nm)+'"'+(selVal&&nm===selVal?' selected':'')+'>'+esc(nm)+'</option>'}).join('');
+  el.innerHTML=h;
+}
+
+function rpRec(r){
+  var la="data-id='"+att(r.id)+"' data-tgl='"+att(r.tanggal)+"' data-msin='"+att(r.mesin)+"' data-prod='"+att(r.produk)+"'";
+  var acts="<span class='rp-act'>"+
+    "<button class='rp-ico' title='Ubah' onclick='rpEdit(this)' "+la+"><svg width='16' height='16' viewBox='0 0 24 24'><path fill='#1155cc' d='M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a.996.996 0 0 0 0-1.41l-2.34-2.34a.996.996 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z'/></svg></button>"+
+    "<button class='rp-ico del' title='Cabut' onclick='rpHapus(this)' "+la+"><svg width='16' height='16' viewBox='0 0 24 24'><path fill='#d32f2f' d='M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z'/></svg></button></span>";
+  var hd='<div class="rp-rec-hd"><span class="rp-rec-left"><span class="rp-lock">TERKUNCI</span>'+acts+'</span><span class="rp-rec-tgl">'+esc(fmtTgl(r.tanggal))+'</span></div>';
+  hd+='<div class="rp-rec-row"><span class="rp-rec-lbl">MESIN</span><span class="rp-rec-val">'+esc(r.mesin)+'</span></div>';
+  hd+='<div class="rp-rec-row"><span class="rp-rec-lbl">PRODUK</span><span class="rp-rec-val">'+esc(r.produk)+'</span></div>';
+  return '<div class="rp-rec">'+hd+'</div>';
+}
+
+async function rpLoadList(){
+  var box=document.getElementById('rp-list');
+  box.innerHTML='<div class="empty-state">Memuat...</div>';
+  try{
+    var r=await sb.from(TABEL_RP).select('*');
+    if(r.error)throw r.error;
+    var rows=(r.data||[]).slice().sort(function(a,b){
+      var ta=String(a.tanggal||''),tb=String(b.tanggal||'');
+      if(ta!==tb)return ta<tb?1:-1;
+      return String(a.mesin||'').localeCompare(String(b.mesin||''));
+    });
+    RP_ROWS=rows;
+    if(!rows.length){box.innerHTML='<div class="empty-state">BELUM ADA RENCANA<br>Tekan tombol + untuk kunci produk pertama</div>';return;}
+    box.innerHTML=rows.map(rpRec).join('');
+  }catch(e){box.innerHTML='<div class="err-msg">GAGAL MUAT: '+esc(e.message)+'<br><br>Pastikan tabel <b>rencana_produksi</b> sudah dibuat (jalankan SQL).</div>';}
+}
+
+function rpOpenForm(){
+  RP_EDIT_ID=null;
+  document.getElementById('rp-view-main').style.display='none';
+  document.getElementById('rp-view-form').style.display='block';
+  document.getElementById('rp-fab').classList.add('is-hidden');
+  document.getElementById('rp-tgl').value=rpToday();
+  document.getElementById('rp-mesin').value='';
+  rpFillProduk('');
+  document.getElementById('rp-crumb-t').textContent='INPUT RENCANA PRODUKSI';
+  var b=document.getElementById('rp-sbm');if(b){b.disabled=false;b.textContent='SIMPAN RENCANA';}
+}
+function rpBack(){
+  RP_EDIT_ID=null;
+  document.getElementById('rp-view-form').style.display='none';
+  document.getElementById('rp-view-main').style.display='block';
+  document.getElementById('rp-fab').classList.remove('is-hidden');
+}
+function rpEdit(btn){
+  var d=btn.dataset||{},rec=null;
+  for(var i=0;i<RP_ROWS.length;i++){if(String(RP_ROWS[i].id)===String(d.id)){rec=RP_ROWS[i];break;}}
+  if(!rec){rpToast('Data tidak ditemukan','err');rpLoadList();return;}
+  RP_EDIT_ID=d.id;
+  document.getElementById('rp-view-main').style.display='none';
+  document.getElementById('rp-view-form').style.display='block';
+  document.getElementById('rp-fab').classList.add('is-hidden');
+  document.getElementById('rp-tgl').value=rec.tanggal||'';
+  document.getElementById('rp-mesin').value=rec.mesin||'';
+  rpFillProduk(rec.produk||'');
+  document.getElementById('rp-crumb-t').textContent='UBAH RENCANA PRODUKSI';
+  var b=document.getElementById('rp-sbm');if(b){b.disabled=false;b.textContent='SIMPAN PERUBAHAN';}
+}
+async function rpSimpan(){
+  var tgl=document.getElementById('rp-tgl').value;
+  var ms=document.getElementById('rp-mesin').value;
+  var pd=document.getElementById('rp-produk').value;
+  if(!tgl||!ms||!pd){rpToast('Lengkapi tanggal, mesin & produk','err');return;}
+  var btn=document.getElementById('rp-sbm');btn.disabled=true;btn.textContent='MENYIMPAN...';
+  try{
+    var ex=await sb.from(TABEL_RP).select('id').eq('tanggal',tgl).eq('mesin',ms).limit(1);
+    if(ex.error)throw ex.error;
+    var exist=(ex.data&&ex.data[0])?ex.data[0].id:null;
+    if(exist){
+      var u=await sb.from(TABEL_RP).update({produk:pd,operator:SESS_NAME}).eq('id',exist);
+      if(u.error)throw u.error;
+      rpToast('RENCANA DIPERBARUI','ok');
+    }else{
+      var ins=await sb.from(TABEL_RP).insert([{id:'RP-'+Date.now(),tanggal:tgl,mesin:ms,produk:pd,operator:SESS_NAME}]);
+      if(ins.error)throw ins.error;
+      rpToast('RENCANA TERSIMPAN','ok');
+    }
+    setTimeout(function(){rpBack();rpLoadList();},700);
+  }catch(e){btn.disabled=false;btn.textContent=RP_EDIT_ID?'SIMPAN PERUBAHAN':'SIMPAN RENCANA';rpToast('Gagal: '+e.message,'err');}
+}
+function rpHapus(btn){
+  var d=btn.dataset||{};RP_DEL={id:d.id||'',tgl:d.tgl||'',msin:d.msin||'',prod:d.prod||''};
+  document.getElementById('rp-del-txt').innerHTML="Cabut kunci produk?<br><br>Tgl <b>"+esc(fmtTgl(RP_DEL.tgl))+"</b> · Mesin <b>"+esc(RP_DEL.msin||'-')+"</b> · Produk <b>"+esc(RP_DEL.prod||'-')+"</b><br><br>Setelah dicabut, buku produksi & dimensi hari itu kembali <b>bebas pilih</b>.";
+  var ok=document.getElementById('rp-del-ok');ok.disabled=false;ok.textContent='CABUT';
+  document.getElementById('rp-del-modal').classList.remove('hidden');
+}
+function rpCloseHapus(){document.getElementById('rp-del-modal').classList.add('hidden');RP_DEL=null;}
+async function rpDoHapus(){
+  var ok=document.getElementById('rp-del-ok');if(ok.disabled||!RP_DEL)return;
+  ok.disabled=true;ok.textContent='MENCABUT...';
+  var r=await sb.from(TABEL_RP).delete().eq('id',RP_DEL.id);
+  rpCloseHapus();
+  if(r.error){rpToast('Gagal cabut: '+r.error.message,'err');return;}
+  rpToast('RENCANA DICABUT.','ok');rpLoadList();
+}
+
+(function init(){
+  if(!IS_DEDI){
+    document.getElementById('rp-view-main').style.display='none';
+    document.getElementById('rp-fab').classList.add('is-hidden');
+    document.getElementById('rp-limit').classList.remove('hidden');
+    return;
+  }
+  rpFillMesin();
+  sb.from(TABEL_PROD).select('nama_produk,kategori').then(function(r){
+    if(r.error){rpToast('Gagal muat produk: '+r.error.message,'err');PRODUK_CACHE=[];}
+    else{PRODUK_CACHE=r.data||[];}
+    rpLoadList();
+  });
+})();
+</script>
+</body>
+</html>
