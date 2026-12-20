@@ -29,14 +29,6 @@ body{background:#f4f6f9;min-height:100vh;display:flex;flex-direction:column}
 .dim-table td{padding:4px;border:1px solid #e3e7ee}
 .dim-table input{width:100%;padding:10px;border:none;background:#fff;font-size:14px;font-weight:bold;text-align:center}
 .dim-table input:focus{outline:2px solid #1155cc;background:#fff}
-/* ===== TABEL DIMENSI VERTIKAL (HP): nama tabel + input satu baris ===== */
-.dim-table-v{width:100%;border-collapse:collapse;margin:10px 0}
-.dim-table-v td{border:1px solid #cfd6e0;padding:2px 6px}
-.dim-table-v td.dv-l{background:#e8eefb;color:#1155cc;font-weight:bold;font-size:13px;width:1%;white-space:nowrap;padding:2px 10px}
-.dim-table-v td.dv-i{padding:2px 6px}
-.dim-table-v td.dv-i input{width:100%;padding:6px 4px;border:1px solid #cfd6e0;border-radius:6px;background:#fff;font-size:13px;font-weight:bold;text-align:center}
-.dim-table-v td.dv-i input:focus{outline:2px solid #1155cc;background:#fff;border-color:#1155cc}
-.dim-table-v tr.dv-sep td{border-top:2px solid #1155cc}
 .extra-table{width:100%;border-collapse:collapse;margin:15px 0}
 .extra-table th{background:#1155cc;color:#fff;padding:10px;border:1px solid #0d3f92;font-size:13px;font-weight:bold}
 .extra-table td{padding:4px;border:1px solid #e3e7ee}
@@ -106,8 +98,6 @@ body{background:#f4f6f9;min-height:100vh;display:flex;flex-direction:column}
 .mesin-card:hover,.mesin-card:active{background:#1155cc;color:#fff}
 .subview{display:none}
 .subview.active{display:block}
-/* info mesin+tanggal (muncul hanya di HP) */
-.fm-info{display:none}
 
 @media (max-width:700px){
   .main{padding:12px;padding-bottom:90px}
@@ -146,20 +136,6 @@ body{background:#f4f6f9;min-height:100vh;display:flex;flex-direction:column}
   .fs-head{margin:-16px -16px 12px}
   .fs-modal-content .dcard-info{grid-template-columns:110px 1fr;font-size:14px}
   .fs-modal-content .dcard-kpc{font-size:16px}
-  /* ===== FORM DIMENSI = KARTU (KHUSUS HP) ===== */
-  #dim-form .card{background:transparent;border:none;box-shadow:none;padding:0}
-  #dim-form .data-header{background:#fff;border:1px solid #e3e7ee;border-radius:8px;padding:10px 12px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
-  #dim-form .form-row{background:#fff;border:1px solid #e3e7ee;border-radius:8px;padding:10px 12px;margin-bottom:10px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
-  #dim-form .form-row input,#dim-form .form-row select{background:#f7f9fc}
-  /* kartu seperti semula: label di atas, input di bawah */
-  #dim-form .form-row{flex-direction:column;align-items:stretch;gap:6px}
-  #dim-form .form-row label{width:auto;font-size:11px;color:#666;letter-spacing:.5px;text-transform:uppercase}
-  #dim-table-wrap,#extra-table-wrap{background:#fff;border:1px solid #e3e7ee;border-radius:8px;padding:10px;margin-bottom:10px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
-  /* sembunyikan NOR-MESIN hanya HP & hanya mode input baru */
-  #dim-form:not(.mode-edit) .fr-hide{display:none!important}
-  .fm-info{display:block;background:#fff;border:1px solid #e3e7ee;border-radius:8px;padding:8px 12px;margin-bottom:10px;color:#666;font-size:12px;font-weight:bold;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.06)}
-  .extra-table td{gap:12px}
-  .extra-table td::before{flex:0 0 auto;min-width:64px}
 }
 </style>
 </head>
@@ -210,11 +186,10 @@ body{background:#f4f6f9;min-height:100vh;display:flex;flex-direction:column}
           <h2 id="form-title">INPUT DATA DIMENSI</h2>
         </div>
       </div>
-      <div class="fm-info" id="fm-info"></div>
-      <div class="form-row fr-hide"><label>NOR</label><input id="f-nor" readonly></div>
-      <div class="form-row fr-hide"><label>TANGGAL</label><input id="f-tgl" type="date"></div>
-      <div class="form-row fr-hide"><label>OPERATOR</label><input id="f-op" value="DEDI" readonly></div>
-      <div class="form-row fr-hide"><label>MESIN</label><input id="f-mesin" readonly></div>
+      <div class="form-row"><label>NOR</label><input id="f-nor" readonly></div>
+      <div class="form-row"><label>TANGGAL</label><input id="f-tgl" type="date"></div>
+      <div class="form-row"><label>OPERATOR</label><input id="f-op" value="DEDI" readonly></div>
+      <div class="form-row"><label>MESIN</label><input id="f-mesin" readonly></div>
       <div class="form-row"><label>NAMA PRODUK</label><select id="f-produk"><option value="">Pilih Produk</option></select></div>
       <div class="form-row"><label>KPC PRODUK</label>
         <div class="kpc-wrap">
@@ -279,11 +254,12 @@ const PRODUK_RENGG=['TASO (MX) R32.45','KASO (KXO) R32.45','KASO (KXO) R32.40'];
 const PRODUK_TRUSS=['TASO (TS) C75.75','TASO (TS) C75.65','KASO (KSO) C75.75','KASO (KSO) C75.65'];
 function isRengg(m){return String(m||'').toUpperCase().indexOf('RENGG')===0;}
 function produkForMesin(m){if(DIM_LOCK)return [DIM_LOCK];return isRengg(m)?PRODUK_RENGG:PRODUK_TRUSS;}
-/* ===== TAHAP 2: baca kunci dari rencana_produksi (per mesin, rencana terbaru) ===== */
+/* ===== TAHAP 2: baca kunci dari rencana_produksi (tanggal+mesin) ===== */
 async function dimCheckLock(){
-  if(!CURRENT_MESIN){DIM_LOCK=null;return null;}
+  var tgl=(document.getElementById('f-tgl')&&document.getElementById('f-tgl').value)||'';
+  if(!tgl||!CURRENT_MESIN){DIM_LOCK=null;return null;}
   try{
-    var r=await sb.from('rencana_produksi').select('produk').eq('mesin',CURRENT_MESIN).order('tanggal',{ascending:false}).limit(1);
+    var r=await sb.from('rencana_produksi').select('produk').eq('tanggal',tgl).eq('mesin',CURRENT_MESIN).limit(1);
     DIM_LOCK=(r&&!r.error&&r.data&&r.data[0])?String(r.data[0].produk||''):null;
   }catch(e){DIM_LOCK=null;}
   return DIM_LOCK;
@@ -307,7 +283,6 @@ const ICO_DL='<svg viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2
 const ICO_FS='<svg viewBox="0 0 24 24"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>';
 const ICO_DEL='<svg viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>';
 
-function dimIsMobile(){try{return window.matchMedia('(max-width:700px)').matches;}catch(e){return false;}}
 function dimShow(name){
   ['mesin','list','detail','form'].forEach(v=>{document.getElementById('dim-'+v).classList.toggle('active',v===name);});
   document.getElementById('fab').style.display=(name==='list')?'block':'none';
@@ -352,27 +327,10 @@ async function nextNOR(tanggal,mesin){
 }
 function renderDimTable(){
   const bases=dimBases(CURRENT_MESIN);
-  const wrap=document.getElementById('dim-table-wrap');
-  if(dimIsMobile()){
-    /* ===== HP: daftar vertikal, nama tabel + input satu baris (posisi 1→2→3) ===== */
-    let h='<table class="dim-table-v">';
-    for(let row=0;row<3;row++){
-      bases.forEach((b,c)=>{
-        h+='<tr'+(row>0&&c===0?' class="dv-sep"':'')+'>'+
-           '<td class="dv-l">'+b+' ± 1</td>'+
-           '<td class="dv-i"><input id="'+DIM_IDS[c][row]+'" class="auto-dec" data-base="'+b+'" type="text" inputmode="decimal"></td>'+
-           '</tr>';
-      });
-    }
-    h+='</table>';
-    wrap.innerHTML=h;
-  }else{
-    /* ===== Desktop/tablet: tabel horizontal seperti semula ===== */
-    let h='<table class="dim-table"><tr>'+bases.map(b=>'<th>'+b+' ± 1</th>').join('')+'</tr>';
-    for(let row=0;row<3;row++){h+='<tr>'+bases.map((b,c)=>'<td><input id="'+DIM_IDS[c][row]+'" class="auto-dec" data-base="'+b+'" type="text" inputmode="decimal"></td>').join('')+'</tr>';}
-    h+='</table>';
-    wrap.innerHTML=h;
-  }
+  let h='<table class="dim-table"><tr>'+bases.map(b=>'<th>'+b+' ± 1</th>').join('')+'</tr>';
+  for(let row=0;row<3;row++){h+='<tr>'+bases.map((b,c)=>'<td><input id="'+DIM_IDS[c][row]+'" class="auto-dec" data-base="'+b+'" type="text" inputmode="decimal"></td>').join('')+'</tr>';}
+  h+='</table>';
+  document.getElementById('dim-table-wrap').innerHTML=h;
 }
 function applyDecimal(el,base){
   let v=String(el.value).trim();
@@ -440,9 +398,6 @@ async function tambahBaru(){
   document.getElementById('f-tgl').value=tgl;
   await dimApplyLock();
   document.getElementById('f-nor').value=await nextNOR(tgl,CURRENT_MESIN);
-  /* mode input baru: NOR-MESIN disembunyikan di HP */
-  document.getElementById('dim-form').classList.remove('mode-edit');
-  const fi=document.getElementById('fm-info');if(fi)fi.textContent=CURRENT_MESIN+' · '+fmtTgl(tgl);
   dimShow('form');
 }
 function resetForm(){
@@ -609,9 +564,6 @@ async function editData(id){
   pv.forEach((col,c)=>col.forEach((v,row)=>{const el=document.getElementById(DIM_IDS[c][row]);if(el){el.value=(v!==null&&v!==undefined)?Number(v).toFixed(2):'';}}));
   const elLb=document.getElementById('f-lb');if(elLb){elLb.value=(data.lb!==null&&data.lb!==undefined)?Number(data.lb).toFixed(2):'';}
   ['bow','cember','twist','berat'].forEach(k=>{const el=document.getElementById('f-'+k);if(el){el.value=fmt0Input(data[k]);}});
-  /* mode edit: semua kolom ditampilkan (juga di HP) */
-  document.getElementById('dim-form').classList.add('mode-edit');
-  const fi=document.getElementById('fm-info');if(fi)fi.textContent=data.mesin+' · '+fmtTgl(data.tanggal);
   dimShow('form');
   setTimeout(checkFormComplete,100);
   toast('Mode EDIT aktif','ok');
