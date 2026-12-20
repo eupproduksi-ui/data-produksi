@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QRCode</title>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Arial',Helvetica,sans-serif!important;font-size:14px!important;font-weight:bold!important}
+body{background:#f4f6f9;min-height:100vh}
+.qc-container{padding:16px;padding-bottom:60px;max-width:760px;margin:0 auto}
+.qc-card{background:#fff;border:1px solid #e3e7ee;border-radius:8px;padding:14px;margin-bottom:14px}
+.qc-hd{text-align:center;color:#1155cc;font-size:16px;padding:14px;border-bottom:2px solid #1155cc;margin-bottom:16px}
+.qc-frow{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.qc-frow label{width:110px;min-width:110px;color:#222;letter-spacing:1px}
+.qc-frow input{flex:1;min-width:0;padding:12px;border:1px solid #cfd6e0;border-radius:6px;background:#fff;color:#112233}
+/* tombol deteksi besar */
+.qc-detect{width:100%;background:#0F9488;color:#fff;border:none;border-radius:6px;padding:14px 18px;font-size:15px!important;letter-spacing:1px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:12px}
+.qc-detect:active{background:#0b6e65;transform:scale(.98)}
+.qc-detect svg{width:22px;height:22px;fill:#fff}
+.qc-foot{display:flex;gap:10px;background:#e5e9f0;padding:12px;border-radius:8px}
+.qc-primary{flex:1;background:#1155cc;color:#fff;border:none;border-radius:6px;padding:12px 18px;letter-spacing:1px;cursor:pointer}
+.qc-primary:active{background:#0d3f92}
+.qc-outline{flex:1;background:#fff;color:#1155cc;border:1px solid #1155cc;border-radius:6px;padding:12px 18px;letter-spacing:1px;cursor:pointer}
+.qc-outline:disabled{opacity:.5;cursor:not-allowed}
+.qc-result{text-align:center}
+.qc-qrbox{display:inline-block;background:#fff;border:1px solid #e3e7ee;border-radius:8px;padding:10px;margin-bottom:10px}
+.qc-qrbox canvas{display:block;width:220px;height:220px}
+.qc-qrtext{color:#1155cc;word-break:break-all;margin-bottom:4px}
+.qc-toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:120;padding:12px 20px;border-radius:8px;letter-spacing:.5px;box-shadow:0 6px 18px rgba(0,0,0,.18);max-width:92%;text-align:center}
+.qc-toast.hidden{display:none}
+.qc-toast-ok{background:#e8f5e9;color:#1b7e43;border:1px solid #1b7e43}
+.qc-toast-err{background:#fdecea;color:#b00020;border:1px solid #b00020}
+.qc-modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:2000;align-items:center;justify-content:center}
+.qc-modal.show{display:flex}
+.qc-modal-content{background:#fff;padding:20px;max-width:500px;width:90%;position:relative}
+.qc-modal-content h3{color:#1155cc;margin-bottom:15px}
+#qc-reader{width:100%;overflow:hidden}
+.qc-close{position:absolute;top:10px;right:10px;background:#d32f2f;color:#fff;border:none;border-radius:50%;width:32px;height:32px;cursor:pointer;font-size:18px}
+.qc-scan-hint{margin-top:10px;color:#666;font-weight:normal!important;font-size:12px!important}
+@media(max-width:700px){
+.qc-frow{flex-wrap:nowrap;gap:8px}
+.qc-frow label{width:90px;min-width:90px;white-space:nowrap}
+.qc-foot{flex-direction:column}
+}
+</style>
+</head>
+<body>
+<div id="qc-toast" class="qc-toast hidden"></div>
+<div class="qc-container">
+  <div class="qc-card">
+    <div class="qc-hd">QRCODE</div>
+    <!-- TOMBOL DETEKSI: baca QR / barcode KPC dari kamera -->
+    <button type="button" class="qc-detect" id="qc-detect" onclick="qcOpenScan()">
+      <svg viewBox="0 0 24 24"><path d="M4 4h4V2H2v6h2V4zm16 0v4h2V2h-6v2h4zM4 20v-4H2v6h6v-2H4zm16 0h-4v2h6v-6h-2v4zM2 9h20v6H2V9zm2 2v2h16v-2H4z"/></svg>
+      DETEKSI KPC
+    </button>
+    <div class="qc-frow">
+      <label>NOR KPC</label>
+      <input id="qc-input" type="text" placeholder="Otomatis terisi dari deteksi / atau ketik manual">
+    </div>
+    <div class="qc-foot">
+      <button type="button" class="qc-primary" onclick="qcCreate()">CREATE</button>
+      <button type="button" class="qc-outline" id="qc-dl" onclick="qcDownload()" disabled>DOWNLOAD</button>
+    </div>
+  </div>
+  <div class="qc-card qc-result hidden" id="qc-result-card">
+    <div class="qc-qrbox" id="qc-qrbox"></div>
+    <div class="qc-qrtext" id="qc-qrtext"></div>
+  </div>
+</div>
+
+<div class="qc-modal" id="qc-modal">
+  <div class="qc-modal-content">
+    <button class="qc-close" onclick="qcCloseScan()">✕</button>
+    <h3>Deteksi NOR KPC</h3>
+    <div id="qc-reader"></div>
+    <div id="qc-scan-result" style="margin-top:10px;color:#1155cc"></div>
+    <div class="qc-scan-hint">Arahkan kamera ke QR / barcode KPC pada label coil. Terdeteksi = kolom terisi & QR langsung dibuat.</div>
+  </div>
+</div>
+
+<script>
+var QC_CANVAS=null,QC_TEXT='',qcScan=null,qcScanning=false,qcToastTimer=null;
+/* ===== AKSES: menu ini hanya untuk akun DEDI ===== */
+function qcSessNama(){try{var s=localStorage.getItem('EUP_SESSION');if(s){var o=JSON.parse(s);return String(o.nama||o.username||'').toUpperCase();}}catch(e){}return '';}
+const QC_IS_DEDI=(qcSessNama()==='DEDI');
+
+function qcToast(msg,type){
+  var t=document.getElementById('qc-toast');if(!t)return;
+  t.textContent=msg;t.className='qc-toast '+(type==='err'?'qc-toast-err':'qc-toast-ok');
+  if(qcToastTimer){clearTimeout(qcToastTimer)}
+  qcToastTimer=setTimeout(function(){t.className='qc-toast hidden';qcToastTimer=null},type==='err'?4000:2200);
+}
+function qcMake(text,px){
+  var qr=qrcode(0,'M');qr.addData(text);qr.make();
+  var n=qr.getModuleCount(),quiet=2,total=n+quiet*2;
+  var scale=Math.max(1,Math.floor(px/total));
+  var cv=document.createElement('canvas');cv.width=total*scale;cv.height=total*scale;
+  var x=cv.getContext('2d');
+  x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);
+  x.fillStyle='#000';
+  for(var r=0;r<n;r++)for(var c=0;c<n;c++)if(qr.isDark(r,c))x.fillRect((c+quiet)*scale,(r+quiet)*scale,scale,scale);
+  return cv;
+}
+function qcCreate(){
+  if(!QC_IS_DEDI)return;
+  var v=(document.getElementById('qc-input').value||'').trim();
+  if(!v){qcToast('Deteksi dulu atau isi NOR KPC.','err');return;}
+  QC_TEXT=v;
+  QC_CANVAS=qcMake(v,640);
+  var box=document.getElementById('qc-qrbox');box.innerHTML='';
+  box.appendChild(qcMake(v,440));
+  document.getElementById('qc-qrtext').textContent=v;
+  document.getElementById('qc-result-card').classList.remove('hidden');
+  document.getElementById('qc-dl').disabled=false;
+  qcToast('QR dibuat.','ok');
+}
+function qcDownload(){
+  if(!QC_IS_DEDI)return;
+  if(!QC_CANVAS){qcToast('Buat QR dulu.','err');return;}
+  var name='QR_'+(QC_TEXT||'DATA').replace(/[^\w-]+/g,'_')+'.png';
+  var a=document.createElement('a');
+  a.href=QC_CANVAS.toDataURL('image/png');
+  a.download=name;a.rel='noopener';a.style.display='none';
+  document.body.appendChild(a);a.click();document.body.removeChild(a);
+  qcToast('QR terunduh.','ok');
+}
+/* ===== DETEKSI: QR + barcode 1D umum di label coil ===== */
+function qcFormats(){
+  var F=window.Html5QrcodeSupportedFormats;
+  if(!F)return undefined;
+  return [F.QR_CODE,F.CODE_128,F.CODE_39,F.CODE_93,F.EAN_13,F.EAN_8,F.ITF,F.CODABAR];
+}
+function qcOpenScan(){
+  if(!QC_IS_DEDI)return;
+  document.getElementById('qc-modal').classList.add('show');
+  document.getElementById('qc-scan-result').textContent='';
+  if(qcScanning)return;
+  if(qcScan){try{qcScan.clear();}catch(e){}qcScan=null;}
+  setTimeout(function(){
+    try{qcScan=new Html5Qrcode('qc-reader',qcFormats());}
+    catch(e){qcScan=new Html5Qrcode('qc-reader');}
+    qcScan.start({facingMode:'environment'},{fps:20,qrbox:{width:250,height:250},delayBetweenScanSuccess:100},
+      function(txt){
+        txt=String(txt||'').trim();
+        if(!txt)return;
+        document.getElementById('qc-scan-result').textContent='✅ Terdeteksi: '+txt;
+        document.getElementById('qc-input').value=txt;
+        setTimeout(function(){qcCloseScan();qcCreate();},250);
+      },function(){}
+    ).then(function(){qcScanning=true;}).catch(function(err){document.getElementById('qc-scan-result').textContent='❌ Kamera gagal: '+err;});
+  },350);
+}
+function qcCloseScan(){
+  document.getElementById('qc-modal').classList.remove('show');
+  if(qcScan&&qcScanning){qcScan.stop().then(function(){qcScanning=false;try{qcScan.clear();}catch(e){}qcScan=null;}).catch(function(){qcScanning=false;qcScan=null;});}
+  else{qcScanning=false;}
+}
+/* ===== INIT: DEDI = fungsi penuh; akun lain = hanya judul ===== */
+if(QC_IS_DEDI){
+  document.getElementById('qc-input').addEventListener('keydown',function(e){if(e.key==='Enter')qcCreate();});
+}else{
+  var _d=document.getElementById('qc-detect');if(_d)_d.style.display='none';
+  var _f=document.querySelector('.qc-frow');if(_f)_f.style.display='none';
+  var _t=document.querySelector('.qc-foot');if(_t)_t.style.display='none';
+}
+</script>
+</body>
+</html>
