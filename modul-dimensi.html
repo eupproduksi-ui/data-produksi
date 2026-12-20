@@ -253,10 +253,29 @@ const MESIN_LIST=['RENGG 031-F','RENGG 033-F','TRUSS-038-F','TRUSS-039-F','TRUSS
 const PRODUK_RENGG=['TASO (MX) R32.45','KASO (KXO) R32.45','KASO (KXO) R32.40'];
 const PRODUK_TRUSS=['TASO (TS) C75.75','TASO (TS) C75.65','KASO (KSO) C75.75','KASO (KSO) C75.65'];
 function isRengg(m){return String(m||'').toUpperCase().indexOf('RENGG')===0;}
-function produkForMesin(m){return isRengg(m)?PRODUK_RENGG:PRODUK_TRUSS;}
+function produkForMesin(m){if(DIM_LOCK)return [DIM_LOCK];return isRengg(m)?PRODUK_RENGG:PRODUK_TRUSS;}
+/* ===== TAHAP 2: baca kunci dari rencana_produksi (tanggal+mesin) ===== */
+async function dimCheckLock(){
+  var tgl=(document.getElementById('f-tgl')&&document.getElementById('f-tgl').value)||'';
+  if(!tgl||!CURRENT_MESIN){DIM_LOCK=null;return null;}
+  try{
+    var r=await sb.from('rencana_produksi').select('produk').eq('tanggal',tgl).eq('mesin',CURRENT_MESIN).limit(1);
+    DIM_LOCK=(r&&!r.error&&r.data&&r.data[0])?String(r.data[0].produk||''):null;
+  }catch(e){DIM_LOCK=null;}
+  return DIM_LOCK;
+}
+function dimApplyLock(){
+  var editing=document.getElementById('edit-id')&&document.getElementById('edit-id').value;
+  if(editing){DIM_LOCK=null;return;}
+  return dimCheckLock().then(function(lk){
+    var cur=document.getElementById('f-produk');
+    isiProdukOptions(lk||((cur&&cur.value)||''));
+  });
+}
 function dimBases(m){return isRengg(m)?[32,24,10,10,3,3]:[74,35,32,8,8];}
 const DIM_IDS=[['d32_1','d32_2','d32_3'],['d24_1','d24_2','d24_3'],['d10a_1','d10a_2','d10a_3'],['d10b_1','d10b_2','d10b_3'],['d3a_1','d3a_2','d3a_3'],['d3b_1','d3b_2','d3b_3']];
 let CURRENT_MESIN='';
+let DIM_LOCK=null;
 let html5QrCode=null,isScanning=false;
 
 const ICO_EDIT='<svg viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c.39-.39.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>';
@@ -364,9 +383,9 @@ function checkFormComplete(){
   const btn=document.getElementById('btn-simpan');
   btn.disabled=!ok;btn.classList.toggle('active',ok);
 }
-function isiProdukOptions(){
+function isiProdukOptions(sel){
   const list=produkForMesin(CURRENT_MESIN);
-  document.getElementById('f-produk').innerHTML='<option value="">Pilih Produk</option>'+list.map(p=>'<option value="'+esc(p)+'">'+esc(p)+'</option>').join('');
+  document.getElementById('f-produk').innerHTML='<option value="">Pilih Produk</option>'+list.map(p=>'<option value="'+esc(p)+'"'+(sel&&String(p)===String(sel)?' selected':'')+'>'+esc(p)+'</option>').join('');
 }
 async function tambahBaru(){
   if(!CURRENT_MESIN){toast('Pilih mesin dulu!','err');return;}
@@ -377,6 +396,7 @@ async function tambahBaru(){
   document.getElementById('f-mesin').value=CURRENT_MESIN;
   const tgl=todayISO();
   document.getElementById('f-tgl').value=tgl;
+  await dimApplyLock();
   document.getElementById('f-nor').value=await nextNOR(tgl,CURRENT_MESIN);
   dimShow('form');
 }
@@ -526,7 +546,7 @@ function renderDetail(r){
 async function editData(id){
   const {data,error}=await sb.from('dimensi').select('*').eq('id',id).single();
   if(error||!data){toast('Data tidak ditemukan','err');return;}
-  CURRENT_MESIN=data.mesin;
+  DIM_LOCK=null;CURRENT_MESIN=data.mesin;
   document.getElementById('edit-id').value=data.id;
   document.getElementById('form-title').textContent='✏️ EDIT DATA DIMENSI';
   document.getElementById('btn-simpan').textContent='UPDATE';
@@ -625,6 +645,7 @@ async function downloadData(id){
   renderMesinGrid();
   document.getElementById('f-tgl').addEventListener('change',async function(){
     if(document.getElementById('edit-id').value)return;
+    await dimApplyLock();
     document.getElementById('f-nor').value=await nextNOR(this.value,CURRENT_MESIN);
   });
   sb.from('dimensi').select('*',{count:'exact',head:true}).then(({count,error})=>{
