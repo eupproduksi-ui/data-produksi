@@ -59,6 +59,7 @@ function rpSessNama(){try{var s=localStorage.getItem('EUP_SESSION');if(s){var o=
 const MENU_BASE=[
   {id:'dashboard', label:'Dashboard',        src:'modul-dashboard.html'},
   {id:'rekap',     label:'Rekap Dimensi',    src:'modul-rekap.html'},
+  {id:'qrcode',    label:'QRCODE',           src:'modul-qrcode.html'},
   {id:'rencana',   label:'Rencana Produksi', src:'modul-rencana-produksi.html'},
   {id:'buku',      label:'Buku Produksi',    src:'modul-buku.html'},
   {id:'dimensi',   label:'Data Dimensi',     src:'modul-dimensi.html'},
@@ -69,7 +70,7 @@ const MENU_BASE=[
   {id:'servis',    label:'Servis Berkala',   src:'modul-servis.html'},
   {id:'font',      label:'Jenis Font',       src:'modul-font.html'}
 ];
-const MENU=(rpSessNama()==='DEDI')?MENU_BASE:MENU_BASE.filter(function(m){return m.id!=='rencana';});
+const MENU=(rpSessNama()==='DEDI')?MENU_BASE:MENU_BASE.filter(function(m){return m.id!=='rencana'&&m.id!=='qrcode';});
 
 function FONT_get(){try{return JSON.parse(localStorage.getItem('EUP_FONT')||'null')||{}}catch(e){return{}}}
 function FONT_applyDoc(doc,isHome){
