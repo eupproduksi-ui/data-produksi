@@ -29,6 +29,14 @@ body{background:#f4f6f9;min-height:100vh;display:flex;flex-direction:column}
 .dim-table td{padding:4px;border:1px solid #e3e7ee}
 .dim-table input{width:100%;padding:10px;border:none;background:#fff;font-size:14px;font-weight:bold;text-align:center}
 .dim-table input:focus{outline:2px solid #1155cc;background:#fff}
+/* ===== TABEL DIMENSI VERTIKAL (HP): nama tabel + input satu baris ===== */
+.dim-table-v{width:100%;border-collapse:collapse;margin:10px 0}
+.dim-table-v td{border:1px solid #e3e7ee;padding:6px 10px}
+.dim-table-v td.dv-l{background:#f0f4f8;color:#1155cc;font-weight:bold;font-size:13px;width:45%;white-space:nowrap}
+.dim-table-v td.dv-i{padding:4px}
+.dim-table-v td.dv-i input{width:100%;padding:10px;border:none;background:#fff;font-size:14px;font-weight:bold;text-align:center}
+.dim-table-v td.dv-i input:focus{outline:2px solid #1155cc;background:#fff}
+.dim-table-v tr.dv-sep td{border-top:2px solid #cfd6e0}
 .extra-table{width:100%;border-collapse:collapse;margin:15px 0}
 .extra-table th{background:#1155cc;color:#fff;padding:10px;border:1px solid #0d3f92;font-size:13px;font-weight:bold}
 .extra-table td{padding:4px;border:1px solid #e3e7ee}
@@ -143,11 +151,10 @@ body{background:#f4f6f9;min-height:100vh;display:flex;flex-direction:column}
   #dim-form .data-header{background:#fff;border:1px solid #e3e7ee;border-radius:8px;padding:10px 12px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
   #dim-form .form-row{background:#fff;border:1px solid #e3e7ee;border-radius:8px;padding:10px 12px;margin-bottom:10px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
   #dim-form .form-row input,#dim-form .form-row select{background:#f7f9fc}
+  /* kartu seperti semula: label di atas, input di bawah */
+  #dim-form .form-row{flex-direction:column;align-items:stretch;gap:6px}
+  #dim-form .form-row label{width:auto;font-size:11px;color:#666;letter-spacing:.5px;text-transform:uppercase}
   #dim-table-wrap,#extra-table-wrap{background:#fff;border:1px solid #e3e7ee;border-radius:8px;padding:10px;margin-bottom:10px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
-  /* label & input 1 baris, jarak 3 spasi (HP) */
-  #dim-form .form-row{flex-direction:row;align-items:center;flex-wrap:nowrap;gap:12px}
-  #dim-form .form-row label{flex:0 1 auto;max-width:42%;width:auto;font-size:11px;color:#666;letter-spacing:.5px;text-transform:uppercase;white-space:normal}
-  #dim-form .form-row input,#dim-form .form-row select{flex:1 1 auto;min-width:0}
   /* sembunyikan NOR-MESIN hanya HP & hanya mode input baru */
   #dim-form:not(.mode-edit) .fr-hide{display:none!important}
   .fm-info{display:block;background:#fff;border:1px solid #e3e7ee;border-radius:8px;padding:8px 12px;margin-bottom:10px;color:#666;font-size:12px;font-weight:bold;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.06)}
@@ -300,6 +307,7 @@ const ICO_DL='<svg viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2
 const ICO_FS='<svg viewBox="0 0 24 24"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>';
 const ICO_DEL='<svg viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>';
 
+function dimIsMobile(){try{return window.matchMedia('(max-width:700px)').matches;}catch(e){return false;}}
 function dimShow(name){
   ['mesin','list','detail','form'].forEach(v=>{document.getElementById('dim-'+v).classList.toggle('active',v===name);});
   document.getElementById('fab').style.display=(name==='list')?'block':'none';
@@ -344,10 +352,27 @@ async function nextNOR(tanggal,mesin){
 }
 function renderDimTable(){
   const bases=dimBases(CURRENT_MESIN);
-  let h='<table class="dim-table"><tr>'+bases.map(b=>'<th>'+b+' ± 1</th>').join('')+'</tr>';
-  for(let row=0;row<3;row++){h+='<tr>'+bases.map((b,c)=>'<td><input id="'+DIM_IDS[c][row]+'" class="auto-dec" data-base="'+b+'" type="text" inputmode="decimal"></td>').join('')+'</tr>';}
-  h+='</table>';
-  document.getElementById('dim-table-wrap').innerHTML=h;
+  const wrap=document.getElementById('dim-table-wrap');
+  if(dimIsMobile()){
+    /* ===== HP: daftar vertikal, nama tabel + input satu baris (posisi 1→2→3) ===== */
+    let h='<table class="dim-table-v">';
+    for(let row=0;row<3;row++){
+      bases.forEach((b,c)=>{
+        h+='<tr'+(row>0&&c===0?' class="dv-sep"':'')+'>'+
+           '<td class="dv-l">'+b+' ± 1</td>'+
+           '<td class="dv-i"><input id="'+DIM_IDS[c][row]+'" class="auto-dec" data-base="'+b+'" type="text" inputmode="decimal"></td>'+
+           '</tr>';
+      });
+    }
+    h+='</table>';
+    wrap.innerHTML=h;
+  }else{
+    /* ===== Desktop/tablet: tabel horizontal seperti semula ===== */
+    let h='<table class="dim-table"><tr>'+bases.map(b=>'<th>'+b+' ± 1</th>').join('')+'</tr>';
+    for(let row=0;row<3;row++){h+='<tr>'+bases.map((b,c)=>'<td><input id="'+DIM_IDS[c][row]+'" class="auto-dec" data-base="'+b+'" type="text" inputmode="decimal"></td>').join('')+'</tr>';}
+    h+='</table>';
+    wrap.innerHTML=h;
+  }
 }
 function applyDecimal(el,base){
   let v=String(el.value).trim();
