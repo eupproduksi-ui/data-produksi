@@ -1,4 +1,4 @@
-<!-- SETTING-MESIN v3 : isolasi data per operator -->
+<!-- SETTING-MESIN v4 : badge MILIK SAYA dihapus (kartu HP) -->
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -63,7 +63,6 @@ body{background:#f4f6f9;min-height:100vh}
 .stm-toast.hidden{display:none}
 .stm-toast-ok{background:#e8f5e9;color:#1b7e43;border:1px solid #1b7e43}
 .stm-toast-err{background:#fdecea;color:#b00020;border:1px solid #b00020}
-.stm-owner-badge{display:inline-block;background:#e8eefb;color:#1155cc;border-radius:6px;padding:3px 8px;font-size:10px;letter-spacing:.5px;margin-left:6px}
 @media(min-width:701px){
   .stm-tbl-wrap{display:block}
   .stm-cards{display:none}
@@ -204,14 +203,12 @@ function ensureOpt(sel,val){
 }
 
 function stmCard(r){
-  var mine=isMine(r);
   var canEd=canEdit(r);
   var la="data-id='"+att(r.id)+"' data-no='"+att(r.NO)+"' data-tgl='"+att(r.TANGGAL)+"' data-msin='"+att(r.MESIN)+"'";
   var acts="<span class='stm-act'>"+
     (canEd?"<button class='stm-ico' title='Edit' onclick='stmEdit(this)' "+la+">"+STM_ICO_EDIT+"</button>":"")+
     (canEd?"<button class='stm-ico' title='Hapus' onclick='stmHapus(this)' "+la+">"+STM_ICO_DEL+"</button>":"")+"</span>";
-  var badgeMine=(IS_OP5&&mine)?'<span class="stm-owner-badge">MILIK SAYA</span>':'';
-  var hd='<div class="stm-rec-hd"><span class="stm-rec-left"><span class="stm-rec-no">NO '+esc(r.NO||"-")+'</span>'+badgeMine+acts+'</span><span class="stm-rec-tgl">'+esc(r.HARI||namaHari(r.TANGGAL))+' · '+esc(fmtD(r.TANGGAL))+'</span></div>';
+  var hd='<div class="stm-rec-hd"><span class="stm-rec-left"><span class="stm-rec-no">NO '+esc(r.NO||"-")+'</span>'+acts+'</span><span class="stm-rec-tgl">'+esc(r.HARI||namaHari(r.TANGGAL))+' · '+esc(fmtD(r.TANGGAL))+'</span></div>';
   var rows="";
   for(var i=0;i<STM_FIELDS.length;i++){
     var f=STM_FIELDS[i],v=r[f[1]],vh;
