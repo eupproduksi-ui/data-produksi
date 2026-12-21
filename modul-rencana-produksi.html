@@ -23,20 +23,24 @@ body{background:#f4f6f9;min-height:100vh}
 .rp-fab{position:fixed!important;right:24px!important;bottom:24px!important;width:58px!important;height:58px!important;border-radius:50%!important;background:#1155cc!important;color:#fff!important;border:none!important;box-shadow:0 4px 14px rgba(0,0,0,.35)!important;z-index:9999!important;cursor:pointer!important;display:flex!important;align-items:center!important;justify-content:center!important;font-size:32px!important;padding:0!important}
 .rp-fab:active{background:#0d3f92!important;transform:scale(.95)!important}
 .rp-fab.is-hidden{display:none!important}
+/* ===== TOGGLE MODE (BULAN INI / ARSIP) ===== */
+.rp-modebar{display:flex;gap:8px;margin-bottom:12px}
+.rp-modebtn{flex:1;background:#fff;border:1px solid #dfe4ec;border-radius:8px;padding:10px;color:#1155cc;cursor:pointer;letter-spacing:1px}
+.rp-modebtn:active{background:#eef2f8}
+.rp-modebtn.is-on{background:#1155cc;color:#fff;border-color:#1155cc}
+/* ===== HEADER FOLDER BULAN (ARSIP) ===== */
+.rp-grp-hd{background:#1155cc;color:#fff;border-radius:6px;padding:9px 14px;font-weight:bold;letter-spacing:1px;margin:14px 0 8px}
+.rp-grp-hd:first-child{margin-top:0}
 /* ===== TABEL RIWAYAT ===== */
 .rp-tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid #e3e7ee;border-radius:8px;background:#fff}
 .rp-tbl{border-collapse:collapse;white-space:nowrap;width:100%}
 .rp-tbl th{background:#1155cc;color:#fff;padding:9px 10px;border:1px solid #0d3f92;text-align:center;font-size:12px!important;letter-spacing:.5px}
 .rp-tbl td{padding:9px 10px;border:1px solid #e3e7ee;text-align:center;font-size:13px!important;color:#112233;vertical-align:middle}
 .rp-tbl tr:nth-child(even) td{background:#f7f9fc}
-.rp-tbl td.l{text-align:left}
 .rp-act{display:inline-flex;gap:6px;align-items:center;justify-content:center}
 .rp-ico{background:#fff;border:1px solid #dfe4ec;border-radius:8px;width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
 .rp-ico:active{background:#eef2f8}
 .rp-ico.del svg{fill:#d32f2f}
-.rp-wk{display:inline-block;padding:3px 8px;border-radius:4px;font-size:11px;letter-spacing:.5px}
-.rp-wk-Pagi{background:#e8f5e9;color:#1b7e43}
-.rp-wk-Lembur{background:#fff3cd;color:#8a6d00}
 .err-msg{color:red;text-align:center;padding:20px;font-weight:bold;background:#fee;border-radius:8px}
 .empty-state{text-align:center;padding:40px;color:#888}
 .rp-modal{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:200;display:flex;align-items:center;justify-content:center;padding:16px}
@@ -69,6 +73,10 @@ body{background:#f4f6f9;min-height:100vh}
 
   <div id="rp-view-main">
     <div class="rp-card"><div class="rp-hd">RENCA PRODUKSI</div></div>
+    <div class="rp-modebar" id="rp-modebar">
+      <button class="rp-modebtn is-on" id="rp-mode-ini" onclick="rpSetMode('ini')">BULAN INI</button>
+      <button class="rp-modebtn" id="rp-mode-arsip" onclick="rpSetMode('arsip')">ARSIP</button>
+    </div>
     <div id="rp-list"></div>
   </div>
 
@@ -110,12 +118,13 @@ const TABEL_RP='rencana_produksi';
 const TABEL_PROD='produk';
 const MESIN_LIST=['RENGG 031-F','RENGG 033-F','TRUSS-038-F','TRUSS-039-F','TRUSS-043-F'];
 const NAMA_HARI=['MINGGU','SENIN','SELASA','RABU','KAMIS','JUMAT','SABTU'];
+const BULAN=['JANUARI','FEBRUARI','MARET','APRIL','MEI','JUNI','JULI','AGUSTUS','SEPTEMBER','OKTOBER','NOVEMBER','DESEMBER'];
 
 function getSessionName(){try{var s=localStorage.getItem('EUP_SESSION');if(s){var o=JSON.parse(s);return String(o.nama||o.username||'').toUpperCase();}}catch(e){}return '';}
 const SESS_NAME=getSessionName();
 const IS_DEDI=SESS_NAME==='DEDI';
 
-var RP_ROWS=[],RP_EDIT_ID=null,RP_DEL=null,PRODUK_CACHE=[];
+var RP_ROWS=[],RP_ALL=[],RP_EDIT_ID=null,RP_DEL=null,PRODUK_CACHE=[],RP_MODE='ini';
 
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
 function att(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/"/g,'&quot;');}
@@ -123,7 +132,11 @@ function fmtTgl(s){if(!s)return '-';const m=String(s).match(/^(\d{4})-(\d{2})-(\
 function rpNamaHari(iso){if(!iso)return '-';var d=new Date(String(iso)+'T00:00:00');return NAMA_HARI[d.getDay()]||'-';}
 function rpToday(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function isRengg(m){return String(m||'').toUpperCase().indexOf('RENG')===0;}
-/* ===== WAKTU = JAM (HH:MM), bukan tulisan Pagi/Lembur ===== */
+/* bulan berjalan YYYY-MM (dihitung ulang tiap render -> pindah arsip otomatis saat tengah malam) */
+function rpCurYM(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');}
+function rpYM(tgl){return String(tgl||'').slice(0,7);}
+function rpBulanLabel(ym){var p=String(ym||'').split('-');var m=+p[1];return (BULAN[m-1]||'?')+' '+(p[0]||'');}
+/* ===== WAKTU = JAM (HH:MM) ===== */
 function rpPad2(n){return String(n).padStart(2,'0');}
 function rpJamNow(){var d=new Date();return rpPad2(d.getHours())+':'+rpPad2(d.getMinutes());}
 function rpJamFromTs(id){var m=String(id||'').match(/(\d{10,})/);if(!m)return null;var d=new Date(Number(m[1]));return rpPad2(d.getHours())+':'+rpPad2(d.getMinutes());}
@@ -147,7 +160,7 @@ function rpFillProduk(selVal){
   el.innerHTML=h;
 }
 
-/* ===== RENDER TABEL RIWAYAT (PRODUK & WAKTU tengah, header tidak diubah) ===== */
+/* ===== TABEL (NO = 1..n dari baris yang diberikan -> reset per bulan/per grup otomatis) ===== */
 function rpTable(rows){
   var head='<tr><th>NO</th><th>HARI</th><th>TANGGAL</th><th>PRODUK</th><th>WAKTU</th><th>AKSI</th></tr>';
   var body='';
@@ -166,6 +179,45 @@ function rpTable(rows){
   });
   return '<div class="rp-tbl-wrap"><table class="rp-tbl">'+head+body+'</table></div>';
 }
+function rpSortKron(rows){
+  return rows.slice().sort(function(a,b){
+    var ta=String(a.tanggal||''),tb=String(b.tanggal||'');
+    if(ta!==tb)return ta<tb?-1:1;
+    return String(a.id||'').localeCompare(String(b.id||''));
+  });
+}
+
+/* ===== RENDER sesuai mode ===== */
+function rpRender(){
+  var box=document.getElementById('rp-list');
+  var cur=rpCurYM();
+  var bi=document.getElementById('rp-mode-ini'),ba=document.getElementById('rp-mode-arsip');
+  if(bi)bi.classList.toggle('is-on',RP_MODE==='ini');
+  if(ba)ba.classList.toggle('is-on',RP_MODE==='arsip');
+
+  if(RP_MODE==='ini'){
+    var rowsIn=rpSortKron(RP_ALL.filter(function(r){return rpYM(r.tanggal)===cur;}));
+    RP_ROWS=rowsIn;
+    if(!rowsIn.length){box.innerHTML='<div class="empty-state">BELUM ADA RENCANA BULAN INI<br>Tekan tombol + untuk kunci produk</div>';return;}
+    box.innerHTML=rpTable(rowsIn);
+    return;
+  }
+  /* ARSIP: grup per bulan lalu, tiap grup = folder dgn NO 1..n sendiri */
+  var map={};
+  RP_ALL.forEach(function(r){var ym=rpYM(r.tanggal);if(ym===cur)return;if(!map[ym])map[ym]=[];map[ym].push(r);});
+  var keys=Object.keys(map).sort(function(a,b){return b<a?-1:1;}); /* bulan terbaru dulu */
+  RP_ROWS=[];
+  if(!keys.length){box.innerHTML='<div class="empty-state">BELUM ADA ARSIP<br>Data bulan berjalan otomatis masuk sini saat ganti bulan (tengah malam)</div>';return;}
+  var html='';
+  keys.forEach(function(ym){
+    var g=rpSortKron(map[ym]);
+    g.forEach(function(x){RP_ROWS.push(x);});
+    html+='<div class="rp-grp-hd">📁 '+esc(rpBulanLabel(ym))+'</div>'+rpTable(g);
+  });
+  box.innerHTML=html;
+}
+
+function rpSetMode(m){RP_MODE=m;rpRender();}
 
 async function rpLoadList(){
   var box=document.getElementById('rp-list');
@@ -173,14 +225,8 @@ async function rpLoadList(){
   try{
     var r=await sb.from(TABEL_RP).select('*');
     if(r.error)throw r.error;
-    var rows=(r.data||[]).slice().sort(function(a,b){
-      var ta=String(a.tanggal||''),tb=String(b.tanggal||'');
-      if(ta!==tb)return ta<tb?-1:1;
-      return String(a.id||'').localeCompare(String(b.id||''));
-    });
-    RP_ROWS=rows;
-    if(!rows.length){box.innerHTML='<div class="empty-state">BELUM ADA RENCANA<br>Tekan tombol + untuk kunci produk pertama</div>';return;}
-    box.innerHTML=rpTable(rows);
+    RP_ALL=(r.data||[]);
+    rpRender();
   }catch(e){box.innerHTML='<div class="err-msg">GAGAL MUAT: '+esc(e.message)+'<br><br>Pastikan tabel <b>rencana_produksi</b> sudah dibuat (jalankan SQL).</div>';}
 }
 
@@ -253,6 +299,7 @@ async function rpDoHapus(){
 (function init(){
   if(!IS_DEDI){
     document.getElementById('rp-list').style.display='none';
+    var mb=document.getElementById('rp-modebar');if(mb)mb.style.display='none';
     document.getElementById('rp-fab').classList.add('is-hidden');
     return;
   }
