@@ -123,11 +123,17 @@ function fmtTgl(s){if(!s)return '-';const m=String(s).match(/^(\d{4})-(\d{2})-(\
 function rpNamaHari(iso){if(!iso)return '-';var d=new Date(String(iso)+'T00:00:00');return NAMA_HARI[d.getDay()]||'-';}
 function rpToday(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function isRengg(m){return String(m||'').toUpperCase().indexOf('RENG')===0;}
-/* WAKTU otomatis dari jam simpan: >=16:30 = Lembur (sama dgn ambang buku produksi) */
-function rpWktNow(){var d=new Date();var mins=d.getHours()*60+d.getMinutes();return mins>=990?'Lembur':'Pagi';}
-/* fallback utk data lama yg belum punya kolom waktu: derive dari id BP/RP timestamp */
-function rpWkFromTs(id){var m=String(id||'').match(/(\d{10,})/);if(!m)return 'Pagi';var d=new Date(Number(m[1]));var mins=d.getHours()*60+d.getMinutes();return mins>=990?'Lembur':'Pagi';}
-function rpWkOf(r){var w=String(r&&r.waktu||'').trim();if(w)return w;return rpWkFromTs((r&&(r.id||r.created_at))||'');}
+/* ===== WAKTU = JAM (HH:MM), bukan tulisan Pagi/Lembur ===== */
+function rpPad2(n){return String(n).padStart(2,'0');}
+function rpJamNow(){var d=new Date();return rpPad2(d.getHours())+':'+rpPad2(d.getMinutes());}
+function rpJamFromTs(id){var m=String(id||'').match(/(\d{10,})/);if(!m)return null;var d=new Date(Number(m[1]));return rpPad2(d.getHours())+':'+rpPad2(d.getMinutes());}
+function rpWkOf(r){
+  var w=String(r&&r.waktu||'').trim();
+  if(/^\d{1,2}:\d{2}$/.test(w)){var p=w.split(':');return rpPad2(+p[0])+':'+p[1];}
+  var j=rpJamFromTs((r&&(r.id||r.created_at))||'');
+  if(j)return j;
+  return w||'-';
+}
 
 var rpToastTimer=null;
 function rpToast(msg,type){var t=document.getElementById('rp-toast');if(!t)return;t.textContent=msg;t.className='rp-toast '+(type==='err'?'rp-toast-err':'rp-toast-ok');if(rpToastTimer){clearTimeout(rpToastTimer)}rpToastTimer=setTimeout(function(){t.className='rp-toast hidden';rpToastTimer=null},type==='err'?4000:2200);}
@@ -141,19 +147,18 @@ function rpFillProduk(selVal){
   el.innerHTML=h;
 }
 
-/* ===== RENDER TABEL RIWAYAT (NO global kronologis, tanpa MESIN sesuai daftarmu) ===== */
+/* ===== RENDER TABEL RIWAYAT (PRODUK & WAKTU tengah, header tidak diubah) ===== */
 function rpTable(rows){
   var head='<tr><th>NO</th><th>HARI</th><th>TANGGAL</th><th>PRODUK</th><th>WAKTU</th><th>AKSI</th></tr>';
   var body='';
   rows.forEach(function(r,i){
     var la="data-id='"+att(r.id)+"' data-tgl='"+att(r.tanggal)+"' data-msin='"+att(r.mesin)+"' data-prod='"+att(r.produk)+"'";
-    var wk=rpWkOf(r);
     body+='<tr>'+
       '<td>'+(i+1)+'</td>'+
       '<td>'+esc(rpNamaHari(r.tanggal))+'</td>'+
       '<td>'+esc(fmtTgl(r.tanggal))+'</td>'+
-      '<td class="l">'+esc(r.produk||'-')+'</td>'+
-      '<td><span class="rp-wk rp-wk-'+esc(wk)+'">'+esc(wk)+'</span></td>'+
+      '<td>'+esc(r.produk||'-')+'</td>'+
+      '<td>'+esc(rpWkOf(r))+'</td>'+
       '<td><span class="rp-act">'+
         '<button class="rp-ico" title="Ubah" onclick="rpEdit(this)" '+la+'><svg width="16" height="16" viewBox="0 0 24 24"><path fill="#1155cc" d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a.996.996 0 0 0 0-1.41l-2.34-2.34a.996.996 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg></button>'+
         '<button class="rp-ico del" title="Cabut" onclick="rpHapus(this)" '+la+'><svg width="16" height="16" viewBox="0 0 24 24"><path fill="#d32f2f" d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg></button>'+
@@ -168,7 +173,6 @@ async function rpLoadList(){
   try{
     var r=await sb.from(TABEL_RP).select('*');
     if(r.error)throw r.error;
-    /* urut kronologis: tanggal ASC lalu waktu buat ASC -> NO 1..n jalan terus lintas bulan (GLOBAL, tidak reset) */
     var rows=(r.data||[]).slice().sort(function(a,b){
       var ta=String(a.tanggal||''),tb=String(b.tanggal||'');
       if(ta!==tb)return ta<tb?-1:1;
@@ -219,13 +223,11 @@ async function rpSimpan(){
   var btn=document.getElementById('rp-sbm');btn.disabled=true;btn.textContent='MENYIMPAN...';
   try{
     if(RP_EDIT_ID){
-      /* edit = koreksi produk saja; tanggal/mesin/waktu TETAP (riwayat tidak berubah) */
       var u=await sb.from(TABEL_RP).update({produk:pd}).eq('id',RP_EDIT_ID);
       if(u.error)throw u.error;
       rpToast('RENCANA DIPERBARUI','ok');
     }else{
-      /* simpan baru = INSERT (arsip): TIDAK menimpa baris lain; WAKTU otomatis dari jam sekarang */
-      var ins=await sb.from(TABEL_RP).insert([{id:'RP-'+Date.now(),tanggal:tgl,mesin:ms,produk:pd,operator:SESS_NAME,waktu:rpWktNow()}]);
+      var ins=await sb.from(TABEL_RP).insert([{id:'RP-'+Date.now(),tanggal:tgl,mesin:ms,produk:pd,operator:SESS_NAME,waktu:rpJamNow()}]);
       if(ins.error)throw ins.error;
       rpToast('RENCANA TERSIMPAN','ok');
     }
