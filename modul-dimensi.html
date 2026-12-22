@@ -33,7 +33,7 @@ body{background:#f4f6f9;min-height:100vh;display:flex;flex-direction:column}
 .dm-blk{margin-bottom:8px}
 .dm-lbl{font-weight:bold;font-size:12px;color:#112233;margin-bottom:4px}
 .dm-inrow{display:flex;align-items:center;gap:8px;border:1px solid #cfd6e0;border-radius:6px;background:#fff;padding:4px 6px}
-.dm-chip{flex:0 0 auto;background:#22a555;color:#fff;border-radius:4px;padding:7px 12px;font-size:11px;font-weight:bold;white-space:nowrap}
+.dm-chip{flex:0 0 92px;width:92px;text-align:center;background:#22a555;color:#fff;border-radius:4px;padding:3px 4px;font-size:11px;font-weight:bold;white-space:nowrap;line-height:1.25}
 .dm-inrow input{flex:1;min-width:0;border:none;background:transparent;padding:6px 2px;font-size:13px;font-weight:bold;color:#112233}
 .dm-inrow input::placeholder{color:#9aa6b8;font-weight:normal}
 .dm-inrow input:focus{outline:none;background:#f7faff}
@@ -122,7 +122,8 @@ body{background:#f4f6f9;min-height:100vh;display:flex;flex-direction:column}
   .extra-table tr.xh{display:none}
   .extra-table tr{display:block}
   .extra-table td{display:flex;align-items:center;gap:8px;padding:8px 4px;border:none;border-bottom:1px solid #f0f2f6}
-  .extra-table td::before{content:attr(data-label);flex:0 0 110px;color:#666;font-weight:bold;text-transform:uppercase;font-size:12px}
+  /* label dipaskan ke nama terpanjang (CEMBER) -> input geser kiri & rata semua baris */
+  .extra-table td::before{content:attr(data-label);flex:0 0 64px;white-space:nowrap;color:#666;font-weight:bold;text-transform:uppercase;font-size:12px}
   .extra-table td input{flex:1;padding:10px 6px;border:1px solid #cfd6e0;border-radius:6px;font-size:14px;text-align:left}
   .btn-simpan{width:100%}
   .dcard{padding:12px}
