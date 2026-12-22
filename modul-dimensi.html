@@ -29,14 +29,14 @@ body{background:#f4f6f9;min-height:100vh;display:flex;flex-direction:column}
 .dim-table td{padding:4px;border:1px solid #e3e7ee}
 .dim-table input{width:100%;padding:10px;border:none;background:#fff;font-size:14px;font-weight:bold;text-align:center}
 .dim-table input:focus{outline:2px solid #1155cc;background:#fff}
-/* ===== BLOK DIMENSI HP (chip hijau = nama/label; auto-desimal tetap basis lama) ===== */
-.dm-blk{margin-bottom:12px}
-.dm-lbl{font-weight:bold;font-size:13px;color:#112233;margin-bottom:6px}
-.dm-inrow{display:flex;align-items:center;gap:8px}
-.dm-chip{flex:0 0 auto;background:#22a555;color:#fff;border-radius:6px;padding:8px 12px;font-size:12px;font-weight:bold;white-space:nowrap}
-.dm-inrow input{flex:1;min-width:0;padding:10px;border:1px solid #cfd6e0;border-radius:6px;background:#fff;font-size:14px;font-weight:bold;color:#112233}
+/* ===== BLOK DIMENSI HP: chip hijau + input DALAM 1 KOTAK, baris ramping ===== */
+.dm-blk{margin-bottom:8px}
+.dm-lbl{font-weight:bold;font-size:12px;color:#112233;margin-bottom:4px}
+.dm-inrow{display:flex;align-items:stretch;border:1px solid #cfd6e0;border-radius:6px;background:#fff;overflow:hidden}
+.dm-chip{flex:0 0 auto;background:#22a555;color:#fff;padding:6px 10px;font-size:11px;font-weight:bold;white-space:nowrap;display:flex;align-items:center;border-right:1px solid #cfd6e0}
+.dm-inrow input{flex:1;min-width:0;padding:7px 10px;border:none;background:#fff;font-size:13px;font-weight:bold;color:#112233}
 .dm-inrow input::placeholder{color:#9aa6b8;font-weight:normal}
-.dm-inrow input:focus{outline:2px solid #1155cc}
+.dm-inrow input:focus{outline:none;background:#f7faff}
 .extra-table{width:100%;border-collapse:collapse;margin:15px 0}
 .extra-table th{background:#1155cc;color:#fff;padding:10px;border:1px solid #0d3f92;font-size:13px;font-weight:bold}
 .extra-table td{padding:4px;border:1px solid #e3e7ee}
@@ -356,7 +356,7 @@ function renderDimTable(){
   const bases=dimBases(CURRENT_MESIN);
   const wrap=document.getElementById('dim-table-wrap');
   if(dimIsMobile()){
-    /* HP: blok label-atas + chip hijau (nama) + input; urut pos1->pos2->pos3 */
+    /* HP: blok label-atas + chip hijau (nama) + input dalam 1 kotak; urut pos1->pos2->pos3 */
     const meta=isRengg(CURRENT_MESIN)?DIM_META_RENG:DIM_META_TRUSS;
     let h='';
     for(let row=0;row<3;row++){
