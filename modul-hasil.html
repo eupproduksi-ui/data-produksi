@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hasil Produksi</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Arial',Helvetica,sans-serif!important;font-size:14px!important;font-weight:bold!important}
+body{background:#f4f6f9;min-height:100vh}
+.hs-container{padding:16px;padding-bottom:80px;max-width:900px;margin:0 auto}
+.hs-card{background:#fff;border:1px solid #e3e7ee;border-radius:8px;padding:14px;margin-bottom:14px}
+.hs-hd{text-align:center;color:#1155cc;font-size:16px;padding:10px 0 6px;border-bottom:2px solid #1155cc;margin-bottom:12px;letter-spacing:1px}
+.hs-bar{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.hs-date{padding:8px 12px;border:1px solid #cfd6e0;border-radius:10px;background:#fff;color:#1155cc;font-weight:bold;font-size:14px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.hs-sum{background:#e8eefb;color:#1155cc;border-radius:8px;padding:8px 12px;font-size:12px;letter-spacing:.5px}
+.hs-tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid #e3e7ee;border-radius:8px;background:#fff}
+.hs-tbl{border-collapse:collapse;width:100%;white-space:nowrap}
+.hs-tbl th{background:#1155cc;color:#fff;padding:9px 10px;border:1px solid #0d3f92;text-align:center;font-size:12px!important;letter-spacing:.5px}
+.hs-tbl td{padding:9px 10px;border:1px solid #e3e7ee;text-align:center;font-size:13px!important;color:#112233;vertical-align:middle}
+.hs-tbl td.l{text-align:left;white-space:normal;min-width:160px}
+.hs-tbl td.hs-grp{background:#f7f9fc}
+.hs-tbl tr.hs-tot td{background:#e8eefb;color:#1155cc}
+.empty-state{text-align:center;padding:40px;color:#888}
+.err-msg{color:red;text-align:center;padding:20px;font-weight:bold;background:#fee;border-radius:8px}
+@media(max-width:700px){
+  .hs-container{padding:10px}
+  .hs-card{padding:10px}
+  .hs-tbl th{padding:6px 4px;font-size:10px!important}
+  .hs-tbl td{padding:6px 4px;font-size:11px!important}
+  .hs-tbl td.l{min-width:110px}
+}
+</style>
+</head>
+<body>
+<div class="hs-container">
+  <div class="hs-card">
+    <div class="hs-hd">HASIL PRODUKSI</div>
+    <div class="hs-bar" id="hs-bar">
+      <input type="date" id="hs-date" class="hs-date" title="Pilih tanggal">
+      <span class="hs-sum" id="hs-sum"></span>
+    </div>
+    <div id="hs-area"></div>
+  </div>
+</div>
+
+<script>
+const SUPABASE_URL='https://ijefhnwfpkzmqskkqjhr.supabase.co';
+const SUPABASE_KEY='sb_publishable_cmk5cFjdhUZiBaE8kZFvxg_aFRGCr2s';
+const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const MESIN_LIST=['RENGG 031-F','RENGG 033-F','TRUSS-038-F','TRUSS-039-F','TRUSS-043-F'];
+const NAMA_HARI=['MINGGU','SENIN','SELASA','RABU','KAMIS','JUMAT','SABTU'];
+
+function hsSess(){try{var s=localStorage.getItem('EUP_SESSION');if(s){var o=JSON.parse(s);return String(o.nama||o.username||'').toUpperCase();}}catch(e){}return '';}
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function fmt(n){return Number(n||0).toLocaleString('id-ID');}
+function todayISO(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function fmtTgl(s){if(!s)return '-';var m=String(s).match(/^(\d{4})-(\d{2})-(\d{2})/);if(m)return m[3]+'/'+m[2]+'/'+m[1];return s;}
+function namaHari(iso){if(!iso)return '-';var d=new Date(String(iso)+'T00:00:00');return NAMA_HARI[d.getDay()]||'-';}
+
+var HS_DATE='';
+
+function hsLoad(){
+  var area=document.getElementById('hs-area');
+  area.innerHTML='<div class="empty-state">Memuat...</div>';
+  sb.from('buku_produksi').select('tanggal,mesin,produk,inputan').eq('tanggal',HS_DATE).then(function(r){
+    if(r.error){area.innerHTML='<div class="err-msg">GAGAL MUAT: '+esc(r.error.message)+'</div>';return;}
+    var rows=r.data||[];
+    if(!rows.length){
+      document.getElementById('hs-sum').textContent='';
+      area.innerHTML='<div class="empty-state">BELUM ADA DATA PRODUKSI<br>'+esc(fmtTgl(HS_DATE))+'</div>';
+      return;
+    }
+    /* group: mesin -> produk -> jumlah inputan */
+    var g={};
+    rows.forEach(function(x){
+      var m=String(x.mesin||'-'),p=String(x.produk||'-');
+      if(!g[m])g[m]={};
+      g[m][p]=(g[m][p]||0)+(Number(x.inputan)||0);
+    });
+    var mesinOrder=Object.keys(g).sort(function(a,b){
+      var ia=MESIN_LIST.indexOf(a),ib=MESIN_LIST.indexOf(b);
+      if(ia<0)ia=999;if(ib<0)ib=999;
+      return ia-ib;
+    });
+    var grand=0,body='';
+    mesinOrder.forEach(function(m){
+      var prods=Object.keys(g[m]).sort();
+      var mtot=0;prods.forEach(function(p){mtot+=g[m][p];});
+      grand+=mtot;
+      var n=prods.length+(prods.length>1?1:0);
+      var first=true;
+      prods.forEach(function(p){
+        body+='<tr>';
+        if(first){
+          body+='<td class="hs-grp" rowspan="'+n+'">'+esc(namaHari(HS_DATE))+'</td>'+
+                '<td class="hs-grp" rowspan="'+n+'">'+esc(fmtTgl(HS_DATE))+'</td>'+
+                '<td class="hs-grp" rowspan="'+n+'">'+esc(m)+'</td>';
+          first=false;
+        }
+        body+='<td class="l">'+esc(p)+'</td><td>'+fmt(g[m][p])+'</td></tr>';
+      });
+      if(prods.length>1){
+        body+='<tr class="hs-tot"><td class="l"><b>TOTAL</b></td><td><b>'+fmt(mtot)+'</b></td></tr>';
+      }
+    });
+    document.getElementById('hs-sum').textContent='TOTAL HARI : '+fmt(grand);
+    area.innerHTML='<div class="hs-tbl-wrap"><table class="hs-tbl">'+
+      '<tr><th>HARI</th><th>TANGGAL</th><th>MESIN</th><th>PRODUK</th><th>TOTAL</th></tr>'+
+      body+'</table></div>';
+  });
+}
+
+(function init(){
+  if(hsSess()!=='DEDI'){
+    document.getElementById('hs-bar').style.display='none';
+    document.getElementById('hs-area').innerHTML='<div class="empty-state">MENU KHUSUS AKUN DEDI</div>';
+    return;
+  }
+  var d=document.getElementById('hs-date');
+  d.value=todayISO();
+  HS_DATE=d.value;
+  d.addEventListener('change',function(){HS_DATE=this.value;hsLoad();});
+  hsLoad();
+})();
+</script>
+</body>
+</html>
