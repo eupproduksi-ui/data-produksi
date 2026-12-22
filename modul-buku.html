@@ -28,6 +28,10 @@ body{background:#f4f6f9}
 .kpc-scan{flex:0 0 auto;background:#1155cc;color:#fff;border:none;border-radius:6px;width:44px;height:44px;cursor:pointer;font-size:20px;display:flex;align-items:center;justify-content:center;margin-left:8px}
 .kpc-scan:active{transform:scale(.95);background:#0d3f92}
 .fp-crumb{display:flex;align-items:center;gap:12px;margin-bottom:14px;position:sticky;top:0;z-index:30;flex-wrap:wrap}
+/* ===== JUDUL LAYAR MESIN: rata tengah, tombol back disembunyikan ===== */
+.fp-crumb.fp-center{justify-content:center}
+.fp-crumb.fp-center>button:first-child{display:none}
+.fp-crumb.fp-center>span#fp-crumb{text-align:center;flex:1 1 100%}
 .fp-crumb button{background:#fff;border:1px solid #dfe4ec;border-radius:8px;padding:8px 14px;color:#1155cc;cursor:pointer}
 .fp-crumb span{color:#1155cc;letter-spacing:1px;text-transform:uppercase;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fp-tot-inline{display:inline}
@@ -152,6 +156,9 @@ body.fp-nofab .fp-fab{display:none!important}
 .fp-crumb span#fp-crumb-total{flex:0 0 auto;overflow:visible}
 .fp-tot-inline{display:none}
 .fp-total-badge{display:inline-flex;align-items:center;background:#e8eefb;color:#1155cc;border-radius:6px;padding:6px 10px;font-size:12px!important;font-weight:bold;flex:0 0 auto;letter-spacing:.5px}
+/* judul layar mesin di HP juga rata tengah */
+.fp-crumb.fp-center>button:first-child{display:none}
+.fp-crumb.fp-center>span#fp-crumb{text-align:center;flex:1 1 100%}
 }
 </style>
 </head>
@@ -161,7 +168,7 @@ body.fp-nofab .fp-fab{display:none!important}
 
 <div class="fp-card fp-crumb">
   <button onclick="fpBack()">&#9664;</button>
-  <span id="fp-crumb">PILIH MESIN</span>
+  <span id="fp-crumb">BUKU PRODUKSI / PILIH MESIN</span>
   <span class="fp-crumb-row2">
     <span id="fp-crumb-total" class="fp-total-badge" style="display:none"></span>
     <button id="fp-btn-pilih-tgl" class="fp-btn-md" style="display:none;position:relative;overflow:hidden">
@@ -335,7 +342,19 @@ function fpUpdateRefreshBtn(){var d=!fpEl('fp-view-detail').classList.contains('
 function fpUpdateCalLabel(){var el=fpEl('fp-cal-label');if(!el)return;var d=!fpEl('fp-view-detail').classList.contains('hidden');el.textContent=d?fpDispDate(fpKEY||fpToday()):'PILIH TANGGAL'}
 function fpCrumbDetail(key,tot){var base='DATA PRODUKSI '+fpEsc(fpMESIN)+' <span class="fp-crumb-date">'+fpEsc(fpDispDate(key))+'</span>';var has=(tot!==null&&tot!==undefined);fpEl('fp-crumb').innerHTML=base+(has?' <span class="fp-tot-inline">· '+fpFmt(tot)+'</span>':'');var b=fpEl('fp-crumb-total');if(b){b.style.display='';b.textContent=fpFmt(has?tot:0)}fpUpdateCalLabel()}
 function fpHideTotalBadge(){var b=fpEl('fp-crumb-total');if(b){b.style.display='none';b.textContent=''}}
-function fpShow(v){if(v!=='fp-view-detail'&&fpINLINE)fpCloseInline();['fp-view-mesin','fp-view-tanggal','fp-view-form','fp-view-detail'].forEach(function(x){fpEl(x).classList.add('hidden')});fpEl(v).classList.remove('hidden');var s=((v==='fp-view-detail'||v==='fp-view-tanggal')&&fpMESIN);var b1=fpEl('fp-btn-pilih-tgl');if(b1)b1.style.display=s?'':'none';var cb=document.querySelector('.fp-crumb');if(cb){if(s)cb.classList.add('fp-2row');else cb.classList.remove('fp-2row')}fpUpdateCalLabel();fpUpdateRefreshBtn();fpEl('fp-fab').style.display=(v==='fp-view-detail'||v==='fp-view-tanggal')?'flex':'none'}
+function fpShow(v){
+  if(v!=='fp-view-detail'&&fpINLINE)fpCloseInline();
+  ['fp-view-mesin','fp-view-tanggal','fp-view-form','fp-view-detail'].forEach(function(x){fpEl(x).classList.add('hidden')});
+  fpEl(v).classList.remove('hidden');
+  /* ===== toggle class fp-center (judul tengah) hanya saat di layar pilih mesin ===== */
+  var crumb=document.querySelector('.fp-crumb');
+  if(crumb) crumb.classList.toggle('fp-center', v==='fp-view-mesin');
+  var s=((v==='fp-view-detail'||v==='fp-view-tanggal')&&fpMESIN);
+  var b1=fpEl('fp-btn-pilih-tgl');if(b1)b1.style.display=s?'':'none';
+  var cb=document.querySelector('.fp-crumb');if(cb){if(s)cb.classList.add('fp-2row');else cb.classList.remove('fp-2row')}
+  fpUpdateCalLabel();fpUpdateRefreshBtn();
+  fpEl('fp-fab').style.display=(v==='fp-view-detail'||v==='fp-view-tanggal')?'flex':'none'
+}
 function fpBack(){if(fpINLINE){fpCloseInline();return}if(!fpEl('fp-view-mesin').classList.contains('hidden'))return;if(!fpEl('fp-view-detail').classList.contains('hidden'))fpGoMesin();else if(!fpEl('fp-view-form').classList.contains('hidden')){if(fpKEY)fpOpenDetail(fpKEY);else fpGoHariIni()}else if(!fpEl('fp-view-tanggal').classList.contains('hidden'))fpGoMesin();else fpGoMesin()}
 function fpFabClick(){if(!fpEl('fp-view-form').classList.contains('hidden'))return;fpOpenForm()}
 
@@ -374,7 +393,7 @@ function fpUpdateEstimasi(){var el=fpEl('fp-estimasi');if(!el)return;var raw=(fp
 function fpSetNum(el,col,i){el.value=el.value.replace(/[^0-9]/g,'');fpDATA[col][i]=el.value}
 function fpSetNum1(el,k){el.value=el.value.replace(/[^0-9]/g,'');if(k==='coil'){fpCOIL=el.value;fpUpdateEstimasi();fpDraftSave()}else if(k==='inputan'){fpDATA.inputan=el.value}else{fpDATA[k]=el.value}}
 
-function fpGoMesin(){var g=++fpGEN;fpMESIN=null;fpEl('fp-crumb').textContent='PILIH MESIN';fpHideTotalBadge();fpShow('fp-view-mesin');fpEl('fp-mesin-grid').innerHTML=MESIN_LIST.map(function(m){return'<div class="fp-mesin-card" onclick="fpOpenMesin(\''+m+'\')">'+m+'</div>'}).join('')}
+function fpGoMesin(){var g=++fpGEN;fpMESIN=null;fpEl('fp-crumb').textContent='BUKU PRODUKSI / PILIH MESIN';fpHideTotalBadge();fpShow('fp-view-mesin');fpEl('fp-mesin-grid').innerHTML=MESIN_LIST.map(function(m){return'<div class="fp-mesin-card" onclick="fpOpenMesin(\''+m+'\')">'+m+'</div>'}).join('')}
 function fpOpenMesin(m){fpMESIN=m;fpGoHariIni()}
 async function fpGoTanggal(){var g=++fpGEN;fpShow('fp-view-tanggal');fpEl('fp-crumb').textContent='DATA PRODUKSI '+fpMESIN;fpHideTotalBadge();fpEl('fp-tgl-list').innerHTML='';try{var list=await fpListTanggal(fpMESIN);if(g!==fpGEN)return;fpRenderTanggal(list)}catch(e){fpShowErr(e.message||'Gagal muat tanggal')}}
 function fpRenderTanggal(list){fpLoadingToast(false);var h='',bl='';(list||[]).forEach(function(x){if(x.bulan!==bl){bl=x.bulan;h+='<div class="fp-bulan">'+bl+'</div>'}h+='<div class="fp-tgl-row" onclick="fpOpenDetail(\''+x.key+'\')"><span class="t">'+x.tgl+'</span><span class="tot">Total: '+fpFmt(x.total)+'</span><span class="chev">&#10095;</span></div>'});fpEl('fp-tgl-list').innerHTML=h||'<div class="fp-card">Belum ada data produksi.</div>'}
