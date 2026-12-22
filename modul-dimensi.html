@@ -29,6 +29,14 @@ body{background:#f4f6f9;min-height:100vh;display:flex;flex-direction:column}
 .dim-table td{padding:4px;border:1px solid #e3e7ee}
 .dim-table input{width:100%;padding:10px;border:none;background:#fff;font-size:14px;font-weight:bold;text-align:center}
 .dim-table input:focus{outline:2px solid #1155cc;background:#fff}
+/* ===== BLOK DIMENSI HP: chip hijau + input DALAM 1 KOTAK, baris ramping ===== */
+.dm-blk{margin-bottom:8px}
+.dm-lbl{font-weight:bold;font-size:12px;color:#112233;margin-bottom:4px}
+.dm-inrow{display:flex;align-items:stretch;border:1px solid #cfd6e0;border-radius:6px;background:#fff;overflow:hidden}
+.dm-chip{flex:0 0 auto;background:#22a555;color:#fff;padding:6px 10px;font-size:11px;font-weight:bold;white-space:nowrap;display:flex;align-items:center;border-right:1px solid #cfd6e0}
+.dm-inrow input{flex:1;min-width:0;padding:7px 10px;border:none;background:#fff;font-size:13px;font-weight:bold;color:#112233}
+.dm-inrow input::placeholder{color:#9aa6b8;font-weight:normal}
+.dm-inrow input:focus{outline:none;background:#f7faff}
 .extra-table{width:100%;border-collapse:collapse;margin:15px 0}
 .extra-table th{background:#1155cc;color:#fff;padding:10px;border:1px solid #0d3f92;font-size:13px;font-weight:bold}
 .extra-table td{padding:4px;border:1px solid #e3e7ee}
@@ -136,6 +144,8 @@ body{background:#f4f6f9;min-height:100vh;display:flex;flex-direction:column}
   .fs-head{margin:-16px -16px 12px}
   .fs-modal-content .dcard-info{grid-template-columns:110px 1fr;font-size:14px}
   .fs-modal-content .dcard-kpc{font-size:16px}
+  /* sembunyikan NOR-MESIN hanya HP & hanya mode input baru (edit = tampilkan semua) */
+  #dim-form:not(.mode-edit) .fr-hide{display:none!important}
 }
 </style>
 </head>
@@ -186,10 +196,10 @@ body{background:#f4f6f9;min-height:100vh;display:flex;flex-direction:column}
           <h2 id="form-title">INPUT DATA DIMENSI</h2>
         </div>
       </div>
-      <div class="form-row"><label>NOR</label><input id="f-nor" readonly></div>
-      <div class="form-row"><label>TANGGAL</label><input id="f-tgl" type="date"></div>
-      <div class="form-row"><label>OPERATOR</label><input id="f-op" value="DEDI" readonly></div>
-      <div class="form-row"><label>MESIN</label><input id="f-mesin" readonly></div>
+      <div class="form-row fr-hide"><label>NOR</label><input id="f-nor" readonly></div>
+      <div class="form-row fr-hide"><label>TANGGAL</label><input id="f-tgl" type="date"></div>
+      <div class="form-row fr-hide"><label>OPERATOR</label><input id="f-op" value="DEDI" readonly></div>
+      <div class="form-row fr-hide"><label>MESIN</label><input id="f-mesin" readonly></div>
       <div class="form-row"><label>NAMA PRODUK</label><select id="f-produk"><option value="">Pilih Produk</option></select></div>
       <div class="form-row"><label>KPC PRODUK</label>
         <div class="kpc-wrap">
@@ -274,6 +284,23 @@ function dimApplyLock(){
 }
 function dimBases(m){return isRengg(m)?[32,24,10,10,3,3]:[74,35,32,8,8];}
 const DIM_IDS=[['d32_1','d32_2','d32_3'],['d24_1','d24_2','d24_3'],['d10a_1','d10a_2','d10a_3'],['d10b_1','d10b_2','d10b_3'],['d3a_1','d3a_2','d3a_3'],['d3b_1','d3b_2','d3b_3']];
+/* ===== METADATA BLOK HP: nm = nama, chip = label hijau (fungsi auto-desimal tetap pakai basis dimBases) ===== */
+const DIM_META_RENG=[
+ {nm:'Tinggi Profil',chip:'32 ± 1'},
+ {nm:'Lebar Atas',chip:'24 ± 1'},
+ {nm:'Lebar Sayap',chip:'10 ± 1'},
+ {nm:'Lebar Sayap',chip:'10 ± 1'},
+ {nm:'Lips',chip:'3 ± 1'},
+ {nm:'Lips',chip:'3 ± 1'}
+];
+const DIM_META_TRUSS=[
+ {nm:'Tinggi Profil',chip:'75±1'},
+ {nm:'Lebar Sayap Besar',chip:'35±1'},
+ {nm:'Lebar Sayap Kecil',chip:'33±1'},
+ {nm:'Bibir Kanal Atas',chip:'8+3/-1'},
+ {nm:'Bibir Kanal Bawah',chip:'8+1.5/-1'}
+];
+function dimIsMobile(){try{return window.matchMedia('(max-width:700px)').matches;}catch(e){return false;}}
 let CURRENT_MESIN='';
 let DIM_LOCK=null;
 let html5QrCode=null,isScanning=false;
@@ -327,10 +354,27 @@ async function nextNOR(tanggal,mesin){
 }
 function renderDimTable(){
   const bases=dimBases(CURRENT_MESIN);
-  let h='<table class="dim-table"><tr>'+bases.map(b=>'<th>'+b+' ± 1</th>').join('')+'</tr>';
-  for(let row=0;row<3;row++){h+='<tr>'+bases.map((b,c)=>'<td><input id="'+DIM_IDS[c][row]+'" class="auto-dec" data-base="'+b+'" type="text" inputmode="decimal"></td>').join('')+'</tr>';}
-  h+='</table>';
-  document.getElementById('dim-table-wrap').innerHTML=h;
+  const wrap=document.getElementById('dim-table-wrap');
+  if(dimIsMobile()){
+    /* HP: blok label-atas + chip hijau (nama) + input dalam 1 kotak; urut pos1->pos2->pos3 */
+    const meta=isRengg(CURRENT_MESIN)?DIM_META_RENG:DIM_META_TRUSS;
+    let h='';
+    for(let row=0;row<3;row++){
+      for(let c=0;c<bases.length;c++){
+        const m=meta[c],kd=String.fromCharCode(65+c)+(row+1);
+        h+='<div class="dm-blk"><div class="dm-lbl">'+m.nm+' ('+kd+') (mm)</div>'+
+           '<div class="dm-inrow"><span class="dm-chip">'+m.chip+'</span>'+
+           '<input id="'+DIM_IDS[c][row]+'" class="auto-dec" data-base="'+bases[c]+'" type="text" inputmode="decimal" placeholder="Input '+m.nm+' ('+kd+')"></div></div>';
+      }
+    }
+    wrap.innerHTML=h;
+  }else{
+    /* desktop/tablet: tabel horizontal verbatim */
+    let h='<table class="dim-table"><tr>'+bases.map(b=>'<th>'+b+' ± 1</th>').join('')+'</tr>';
+    for(let row=0;row<3;row++){h+='<tr>'+bases.map((b,c)=>'<td><input id="'+DIM_IDS[c][row]+'" class="auto-dec" data-base="'+b+'" type="text" inputmode="decimal"></td>').join('')+'</tr>';}
+    h+='</table>';
+    wrap.innerHTML=h;
+  }
 }
 function applyDecimal(el,base){
   let v=String(el.value).trim();
@@ -398,6 +442,8 @@ async function tambahBaru(){
   document.getElementById('f-tgl').value=tgl;
   await dimApplyLock();
   document.getElementById('f-nor').value=await nextNOR(tgl,CURRENT_MESIN);
+  /* mode input baru: NOR-MESIN disembunyikan di HP */
+  document.getElementById('dim-form').classList.remove('mode-edit');
   dimShow('form');
 }
 function resetForm(){
@@ -564,6 +610,8 @@ async function editData(id){
   pv.forEach((col,c)=>col.forEach((v,row)=>{const el=document.getElementById(DIM_IDS[c][row]);if(el){el.value=(v!==null&&v!==undefined)?Number(v).toFixed(2):'';}}));
   const elLb=document.getElementById('f-lb');if(elLb){elLb.value=(data.lb!==null&&data.lb!==undefined)?Number(data.lb).toFixed(2):'';}
   ['bow','cember','twist','berat'].forEach(k=>{const el=document.getElementById('f-'+k);if(el){el.value=fmt0Input(data[k]);}});
+  /* mode edit: semua kolom ditampilkan (juga di HP) */
+  document.getElementById('dim-form').classList.add('mode-edit');
   dimShow('form');
   setTimeout(checkFormComplete,100);
   toast('Mode EDIT aktif','ok');
