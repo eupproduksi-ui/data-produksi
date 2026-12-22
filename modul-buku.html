@@ -28,10 +28,10 @@ body{background:#f4f6f9}
 .kpc-scan{flex:0 0 auto;background:#1155cc;color:#fff;border:none;border-radius:6px;width:44px;height:44px;cursor:pointer;font-size:20px;display:flex;align-items:center;justify-content:center;margin-left:8px}
 .kpc-scan:active{transform:scale(.95);background:#0d3f92}
 .fp-crumb{display:flex;align-items:center;gap:12px;margin-bottom:14px;position:sticky;top:0;z-index:30;flex-wrap:wrap}
-/* ===== JUDUL LAYAR MESIN: rata tengah, tombol back disembunyikan ===== */
-.fp-crumb.fp-center{justify-content:center}
+/* ===== JUDUL LAYAR MESIN: kartu & garis seperti Data Dimensi ===== */
+.fp-crumb.fp-center{justify-content:center;padding:20px;margin-bottom:20px}
 .fp-crumb.fp-center>button:first-child{display:none}
-.fp-crumb.fp-center>span#fp-crumb{text-align:center;flex:1 1 100%}
+.fp-crumb.fp-center>span#fp-crumb{flex:0 0 auto;min-width:0;overflow:visible;text-align:center;white-space:nowrap;border-bottom:2px solid #1155cc;padding-bottom:3px;margin-bottom:30px}
 .fp-crumb button{background:#fff;border:1px solid #dfe4ec;border-radius:8px;padding:8px 14px;color:#1155cc;cursor:pointer}
 .fp-crumb span{color:#1155cc;letter-spacing:1px;text-transform:uppercase;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fp-tot-inline{display:inline}
@@ -156,9 +156,9 @@ body.fp-nofab .fp-fab{display:none!important}
 .fp-crumb span#fp-crumb-total{flex:0 0 auto;overflow:visible}
 .fp-tot-inline{display:none}
 .fp-total-badge{display:inline-flex;align-items:center;background:#e8eefb;color:#1155cc;border-radius:6px;padding:6px 10px;font-size:12px!important;font-weight:bold;flex:0 0 auto;letter-spacing:.5px}
-/* judul layar mesin di HP juga rata tengah */
+/* kartu judul layar mesin di HP: padding seperti kartu Data Dimensi */
+.fp-crumb.fp-center{padding:14px}
 .fp-crumb.fp-center>button:first-child{display:none}
-.fp-crumb.fp-center>span#fp-crumb{text-align:center;flex:1 1 100%}
 }
 </style>
 </head>
@@ -346,7 +346,7 @@ function fpShow(v){
   if(v!=='fp-view-detail'&&fpINLINE)fpCloseInline();
   ['fp-view-mesin','fp-view-tanggal','fp-view-form','fp-view-detail'].forEach(function(x){fpEl(x).classList.add('hidden')});
   fpEl(v).classList.remove('hidden');
-  /* ===== toggle class fp-center (judul tengah) hanya saat di layar pilih mesin ===== */
+  /* ===== toggle class fp-center (judul tengah + kartu) hanya saat di layar pilih mesin ===== */
   var crumb=document.querySelector('.fp-crumb');
   if(crumb) crumb.classList.toggle('fp-center', v==='fp-view-mesin');
   var s=((v==='fp-view-detail'||v==='fp-view-tanggal')&&fpMESIN);
