@@ -11,9 +11,9 @@ body{background:#f4f6f9;min-height:100vh}
 .hs-container{padding:16px;padding-bottom:80px;max-width:900px;margin:0 auto}
 .hs-card{background:#fff;border:1px solid #e3e7ee;border-radius:8px;padding:14px;margin-bottom:14px}
 .hs-hd{text-align:center;color:#1155cc;font-size:16px;padding:10px 0 6px;border-bottom:2px solid #1155cc;margin-bottom:12px;letter-spacing:1px}
-.hs-bar{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+/* baris tanggal: rata KIRI sejajar tabel */
+.hs-bar{display:flex;align-items:center;justify-content:flex-start;gap:10px;margin-bottom:12px;flex-wrap:wrap}
 .hs-date{padding:8px 12px;border:1px solid #cfd6e0;border-radius:10px;background:#fff;color:#1155cc;font-weight:bold;font-size:14px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
-.hs-sum{background:#e8eefb;color:#1155cc;border-radius:8px;padding:8px 12px;font-size:12px;letter-spacing:.5px}
 .hs-tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid #e3e7ee;border-radius:8px;background:#fff}
 .hs-tbl{border-collapse:collapse;width:100%;white-space:nowrap}
 .hs-tbl th{background:#1155cc;color:#fff;padding:9px 10px;border:1px solid #0d3f92;text-align:center;font-size:12px!important;letter-spacing:.5px}
@@ -38,7 +38,6 @@ body{background:#f4f6f9;min-height:100vh}
     <div class="hs-hd">HASIL PRODUKSI</div>
     <div class="hs-bar" id="hs-bar">
       <input type="date" id="hs-date" class="hs-date" title="Pilih tanggal">
-      <span class="hs-sum" id="hs-sum"></span>
     </div>
     <div id="hs-area"></div>
   </div>
@@ -67,7 +66,6 @@ function hsLoad(){
     if(r.error){area.innerHTML='<div class="err-msg">GAGAL MUAT: '+esc(r.error.message)+'</div>';return;}
     var rows=r.data||[];
     if(!rows.length){
-      document.getElementById('hs-sum').textContent='';
       area.innerHTML='<div class="empty-state">BELUM ADA DATA PRODUKSI<br>'+esc(fmtTgl(HS_DATE))+'</div>';
       return;
     }
@@ -83,11 +81,10 @@ function hsLoad(){
       if(ia<0)ia=999;if(ib<0)ib=999;
       return ia-ib;
     });
-    var grand=0,body='';
+    var body='';
     mesinOrder.forEach(function(m){
       var prods=Object.keys(g[m]).sort();
       var mtot=0;prods.forEach(function(p){mtot+=g[m][p];});
-      grand+=mtot;
       var n=prods.length+(prods.length>1?1:0);
       var first=true;
       prods.forEach(function(p){
@@ -104,7 +101,6 @@ function hsLoad(){
         body+='<tr class="hs-tot"><td class="l"><b>TOTAL</b></td><td><b>'+fmt(mtot)+'</b></td></tr>';
       }
     });
-    document.getElementById('hs-sum').textContent='TOTAL HARI : '+fmt(grand);
     area.innerHTML='<div class="hs-tbl-wrap"><table class="hs-tbl">'+
       '<tr><th>HARI</th><th>TANGGAL</th><th>MESIN</th><th>PRODUK</th><th>TOTAL</th></tr>'+
       body+'</table></div>';
