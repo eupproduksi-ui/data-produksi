@@ -151,7 +151,15 @@ body.fp-nofab .fp-fab{display:none!important}
 .fp-btn-md{padding:6px 10px;font-size:12px!important}
 .fp-btn-md svg{width:12px;height:12px}
 .fp-btn-refresh{padding:4px 10px;font-size:11px!important}
-.fp-crumb.fp-2row .fp-crumb-row2{display:flex;flex:0 0 100%;align-items:center;gap:8px}
+/* ===== BARIS 2 CRUMB (HP): 4 item SATU BARIS, UKURAN SAMA RATA, TIDAK TERPOTONG ===== */
+.fp-crumb.fp-2row .fp-crumb-row2{display:flex;flex:0 0 100%;align-items:stretch;gap:5px;flex-wrap:nowrap}
+.fp-crumb.fp-2row .fp-crumb-row2>#fp-crumb-total,
+.fp-crumb.fp-2row .fp-crumb-row2>#fp-btn-pilih-tgl,
+.fp-crumb.fp-2row .fp-crumb-row2>#fp-btn-refresh,
+.fp-crumb.fp-2row .fp-crumb-row2>#fp-btn-add{flex:1 1 0;min-width:0;width:auto;display:inline-flex;align-items:center;justify-content:center;gap:3px;padding:6px 2px;font-size:10px!important;letter-spacing:0;white-space:nowrap;overflow:hidden;border-radius:8px}
+.fp-crumb.fp-2row #fp-btn-pilih-tgl svg{width:10px;height:10px;margin-right:0}
+.fp-crumb.fp-2row #fp-cal-label{font-size:9px!important}
+.fp-crumb.fp-2row #fp-btn-refresh svg{width:10px;height:10px}
 .fp-crumb-date{display:none}
 .fp-crumb span#fp-crumb-total{flex:0 0 auto;overflow:visible}
 .fp-tot-inline{display:none}
