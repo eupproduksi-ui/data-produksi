@@ -312,6 +312,26 @@ function dimIsMobile(){try{return window.matchMedia('(max-width:700px)').matches
 let CURRENT_MESIN='';
 let DIM_LOCK=null;
 let DIM_FILTER_TGL='';
+
+/* ===== PATCH A: BROADCAST KPC dari menu QRCODE ===== */
+let DIM_KPC_LAST_TS=0;
+try{var _pk=localStorage.getItem('EUP_KPC_LAST');if(_pk){var _po=JSON.parse(_pk);DIM_KPC_LAST_TS=Number(_po.ts)||0;}}catch(e){}
+window.addEventListener('storage',function(e){
+  if(e.key!=='EUP_KPC_LAST'||!e.newValue)return;
+  try{
+    var o=JSON.parse(e.newValue);
+    var ts=Number(o.ts)||0;
+    if(ts>DIM_KPC_LAST_TS){
+      DIM_KPC_LAST_TS=ts;
+      var el=document.getElementById('f-kpc');
+      if(el && document.getElementById('dim-form').classList.contains('active')){
+        el.value=String(o.value||'');
+        checkFormComplete();
+      }
+    }
+  }catch(ex){}
+});
+
 let html5QrCode=null,isScanning=false;
 
 const ICO_EDIT='<svg viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c.39-.39.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>';
@@ -451,6 +471,22 @@ async function tambahBaru(){
   document.getElementById('f-tgl').value=tgl;
   await dimApplyLock();
   document.getElementById('f-nor').value=await nextNOR(tgl,CURRENT_MESIN);
+  /* ===== PATCH A lanjutan: cek KPC dari broadcast QRCODE saat form dibuka ===== */
+  try{
+    var _pk2=localStorage.getItem('EUP_KPC_LAST');
+    if(_pk2){
+      var _po2=JSON.parse(_pk2);
+      var ts2=Number(_po2.ts)||0;
+      if(ts2>DIM_KPC_LAST_TS){
+        DIM_KPC_LAST_TS=ts2;
+        var kpcVal=String(_po2.value||'').trim();
+        if(kpcVal){
+          document.getElementById('f-kpc').value=kpcVal;
+          checkFormComplete();
+        }
+      }
+    }
+  }catch(ex){}
   /* mode input baru: NOR-MESIN disembunyikan di HP */
   document.getElementById('dim-form').classList.remove('mode-edit');
   dimShow('form');
@@ -495,6 +531,8 @@ async function simpanData(){
   else{data.id='DM-'+Date.now();res=await sb.from('dimensi').insert([data]);}
   btn.textContent='SIMPAN';
   if(res.error){toast('Gagal: '+res.error.message,'err');btn.disabled=false;btn.classList.add('active');return;}
+  /* ===== PATCH C: reset DIM_KPC_LAST_TS agar scan berikutnya terisi lagi ===== */
+  DIM_KPC_LAST_TS=Date.now();
   toast(editId?'✅ DATA DIPERBARUI':'✅ DATA TERSIMPAN','ok');
   /* setelah simpan: arahkan filter list ke tanggal data supaya langsung terlihat */
   var df=document.getElementById('dim-tgl-filter');
@@ -509,7 +547,11 @@ function openQRScanner(){
   setTimeout(()=>{
     html5QrCode=new Html5Qrcode("qr-reader");
     html5QrCode.start({facingMode:"environment"},{fps:20,qrbox:{width:250,height:250},delayBetweenScanSuccess:100},
-      (txt)=>{document.getElementById('f-kpc').value=txt;document.getElementById('qr-result').textContent='✅ Terdeteksi: '+txt;setTimeout(()=>{closeQRScanner();checkFormComplete();},250);},()=>{}
+      (txt)=>{
+        document.getElementById('f-kpc').value=txt;
+        /* ===== PATCH B: update ts agar scan dari QRCODE tidak menimpa hasil scan internal ===== */
+        DIM_KPC_LAST_TS=Date.now();
+        document.getElementById('qr-result').textContent='✅ Terdeteksi: '+txt;setTimeout(()=>{closeQRScanner();checkFormComplete();},250);},()=>{}
     ).then(()=>{isScanning=true;}).catch(err=>{document.getElementById('qr-result').textContent='❌ Kamera gagal: '+err;});
   },350);
 }
