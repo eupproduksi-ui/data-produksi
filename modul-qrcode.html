@@ -15,10 +15,13 @@ body{background:#f4f6f9;min-height:100vh}
 .qc-hd{text-align:center;color:#1155cc;font-size:16px;padding:14px;border-bottom:2px solid #1155cc;margin-bottom:16px}
 .qc-frow{display:flex;align-items:center;gap:10px;margin-bottom:12px}
 .qc-frow label{width:110px;min-width:110px;color:#222;letter-spacing:1px}
-.qc-frow input{flex:1;min-width:0;padding:12px;border:1px solid #cfd6e0;border-radius:6px;background:#fff;color:#112233}
-.qc-detect{width:100%;background:#0F9488;color:#fff;border:none;border-radius:6px;padding:14px 18px;font-size:15px!important;letter-spacing:1px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:12px}
-.qc-detect:active{background:#0b6e65;transform:scale(.98)}
-.qc-detect svg{width:22px;height:22px;fill:#fff}
+/* ===== KOLOM KPC + TOMBOL SCAN DI DALAM (kanan dalam, satu kotak) ===== */
+.qc-kpcwrap{display:flex;align-items:stretch;flex:1;min-width:0;border:1px solid #cfd6e0;border-radius:6px;background:#fff;overflow:hidden}
+.qc-kpcwrap input{flex:1;min-width:0;border:none;background:transparent;padding:12px;color:#112233}
+.qc-kpcwrap input::placeholder{color:#9aa6b8}
+.qc-kpcwrap input:focus{outline:none;background:#f7faff}
+.qc-kpcscan{flex:0 0 auto;width:48px;background:#1155cc;color:#fff;border:none;border-left:1px solid #cfd6e0;cursor:pointer;font-size:20px;display:flex;align-items:center;justify-content:center}
+.qc-kpcscan:active{background:#0d3f92}
 .qc-foot{display:flex;gap:10px;background:#e5e9f0;padding:12px;border-radius:8px}
 .qc-primary{flex:1;background:#1155cc;color:#fff;border:none;border-radius:6px;padding:12px 18px;letter-spacing:1px;cursor:pointer}
 .qc-primary:active{background:#0d3f92}
@@ -42,6 +45,7 @@ body{background:#f4f6f9;min-height:100vh}
 @media(max-width:700px){
 .qc-frow{flex-wrap:nowrap;gap:8px}
 .qc-frow label{width:90px;min-width:90px;white-space:nowrap}
+.qc-kpcscan{width:44px}
 .qc-foot{flex-direction:column}
 }
 </style>
@@ -51,13 +55,12 @@ body{background:#f4f6f9;min-height:100vh}
 <div class="qc-container">
   <div class="qc-card">
     <div class="qc-hd">QRCODE</div>
-    <button type="button" class="qc-detect" id="qc-detect" onclick="qcOpenScan()">
-      <svg viewBox="0 0 24 24"><path d="M4 4h4V2H2v6h2V4zm16 0v4h2V2h-6v2h4zM4 20v-4H2v6h6v-2H4zm16 0h-4v2h6v-6h-2v4zM2 9h20v6H2V9zm2 2v2h16v-2H4z"/></svg>
-      QRCODE
-    </button>
     <div class="qc-frow">
       <label>NOR KPC</label>
-      <input id="qc-input" type="text" placeholder="Otomatis terisi dari deteksi / atau ketik manual">
+      <div class="qc-kpcwrap">
+        <input id="qc-input" type="text" placeholder="Otomatis terisi dari deteksi / atau ketik manual">
+        <button type="button" class="qc-kpcscan" onclick="qcOpenScan()" title="Scan QR">⊞</button>
+      </div>
     </div>
     <div class="qc-foot">
       <button type="button" class="qc-primary" onclick="qcCreate()">CREATE</button>
@@ -82,6 +85,7 @@ body{background:#f4f6f9;min-height:100vh}
 
 <script>
 var QC_CANVAS=null,QC_TEXT='',qcScan=null,qcScanning=false,qcToastTimer=null;
+/* ===== AKSES: menu ini hanya untuk akun DEDI ===== */
 function qcSessNama(){try{var s=localStorage.getItem('EUP_SESSION');if(s){var o=JSON.parse(s);return String(o.nama||o.username||'').toUpperCase();}}catch(e){}return '';}
 const QC_IS_DEDI=(qcSessNama()==='DEDI');
 
@@ -129,6 +133,7 @@ function qcDownload(){
   document.body.appendChild(a);a.click();document.body.removeChild(a);
   qcToast('QR terunduh.','ok');
 }
+/* ===== DETEKSI QR: live kamera (QR + barcode 1D) — overlay di halaman sama ===== */
 function qcFormats(){
   var F=window.Html5QrcodeSupportedFormats;
   if(!F)return undefined;
@@ -160,10 +165,10 @@ function qcCloseScan(){
   if(qcScan&&qcScanning){qcScan.stop().then(function(){qcScanning=false;try{qcScan.clear();}catch(e){}qcScan=null;}).catch(function(){qcScanning=false;qcScan=null;});}
   else{qcScanning=false;}
 }
+/* ===== INIT: DEDI = fungsi penuh; akun lain = hanya judul ===== */
 if(QC_IS_DEDI){
   document.getElementById('qc-input').addEventListener('keydown',function(e){if(e.key==='Enter')qcCreate();});
 }else{
-  var _d=document.getElementById('qc-detect');if(_d)_d.style.display='none';
   var _f=document.querySelector('.qc-frow');if(_f)_f.style.display='none';
   var _t=document.querySelector('.qc-foot');if(_t)_t.style.display='none';
 }
