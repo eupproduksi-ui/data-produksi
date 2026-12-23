@@ -281,25 +281,6 @@ var html5QrCode=null,isScanning=false;
 var fpINLINE=false;
 var FP_LOCK=null;
 
-/* ===== PATCH A: BROADCAST KPC dari menu QRCODE ===== */
-var FP_KPC_LAST_TS=0;
-try{var _pk=localStorage.getItem('EUP_KPC_LAST');if(_pk){var _po=JSON.parse(_pk);FP_KPC_LAST_TS=Number(_po.ts)||0;}}catch(e){}
-window.addEventListener('storage',function(e){
-  if(e.key!=='EUP_KPC_LAST'||!e.newValue)return;
-  try{
-    var o=JSON.parse(e.newValue);
-    var ts=Number(o.ts)||0;
-    if(ts>FP_KPC_LAST_TS){
-      FP_KPC_LAST_TS=ts;
-      var el=fpEl('fp-kpc');
-      if(el && !fpEl('fp-view-form').classList.contains('hidden')){
-        el.value=String(o.value||'');
-        fpDraftSave();fpUpdateQrPreview();
-      }
-    }
-  }catch(ex){}
-});
-
 function fpEl(id){return document.getElementById(id)}
 function fpIsRengg(m){return String(m||'').toUpperCase().indexOf('RENG')===0}
 function fpProdTipe(){return fpIsRengg(fpMESIN)?'RENG':'TRUSS'}
@@ -466,22 +447,6 @@ function fpPrepareForm(){
   var d=fpDraftPeek();
   if(d){if(d.tgl)fpEl('fp-tgl').value=d.tgl;fpEl('fp-kpc').value=d.kpc||'';fpEl('fp-coil').value=d.coil||'';fpCOIL=d.coil||'';fpROWS=d.rows||[];fpLoadProduk(d.produk||'');fpRefreshNo();fpRenderSummary();fpUpdateEstimasi()}
   else{fpLoadProduk()}
-  /* ===== PATCH A lanjutan: cek KPC dari broadcast QRCODE saat form dibuka ===== */
-  try{
-    var _pk2=localStorage.getItem('EUP_KPC_LAST');
-    if(_pk2){
-      var _po2=JSON.parse(_pk2);
-      var ts2=Number(_po2.ts)||0;
-      if(ts2>FP_KPC_LAST_TS){
-        FP_KPC_LAST_TS=ts2;
-        var kpcVal=String(_po2.value||'').trim();
-        if(kpcVal){
-          fpEl('fp-kpc').value=kpcVal;
-          fpUpdateQrPreview();
-        }
-      }
-    }
-  }catch(ex){}
   fpUpdateQrPreview();
   fpApplyLock();
 }
@@ -493,10 +458,7 @@ function fpOpenRowEdit(ri){var r=fpROWS[ri];if(!r)return;fpROWEDIT=ri;fpDATA={in
 function fpCloseModal(){fpEl('fp-modal').classList.add('hidden');fpROWEDIT=-1}
 function fpSimpanInputan(){var inp=Number(fpDATA.inputan)||0;if(inp<=0){fpToast('INPUTAN harus lebih dari 0','err');return}var maxLen=Math.max(fpDATA.prime.length,fpDATA.rijekCoil.length,fpDATA.rijekMesin.length,fpDATA.scrap.length,1);var rows=[];for(var i=0;i<maxLen;i++)rows.push({inputan:(i===0)?inp:0,prime:Number(fpDATA.prime[i])||0,rijekCoil:Number(fpDATA.rijekCoil[i])||0,rijekMesin:Number(fpDATA.rijekMesin[i])||0,scrap:Number(fpDATA.scrap[i])||0,nonPrime:(i===0)?(Number(fpDATA.nonPrime)||0):0});if(fpROWEDIT>=0&&fpROWEDIT<fpROWS.length){var args=[fpROWEDIT,1].concat(rows);Array.prototype.splice.apply(fpROWS,args);fpROWEDIT=-1}else{fpROWS=fpROWS.concat(rows)}fpCloseModal();fpRenderSummary();fpDraftSave()}
 
-async function fpSimpan(){var btn=fpEl('fp-sbm');if(!fpEl('fp-produk').value){fpToast('Pilih produk dulu','err');return}if(!fpROWS.length){fpToast('Klik +ADD untuk isi inputan','err');return}fpCOIL=(fpEl('fp-coil').value||'').replace(/[^0-9]/g,'');var p={mesin:fpMESIN,tanggal:fpEl('fp-tgl').value,operator:fpUserNama(),produk:fpEl('fp-produk').value,kpc:fpEl('fp-kpc').value,panjangCoil:fpCOIL,rows:fpROWS};if(btn){btn.disabled=true;btn.textContent='MENYIMPAN...'}try{if(fpEDIT){var noEd=fpEDIT.no;await fpUpdatePaket(p,noEd);fpCacheDel('det:'+fpMESIN+':'+fpEDIT.key)}else{var no=await fpNextNo(p.mesin,p.tanggal);await fpSimpanPaket(p,no);fpCacheClearMachine(p.mesin)}fpDraftClear();
-  /* ===== PATCH C: reset FP_KPC_LAST_TS agar scan berikutnya terisi lagi ===== */
-  FP_KPC_LAST_TS=Date.now();
-  fpCloseInline();if(btn){btn.disabled=true;btn.textContent='SIMPAN'}fpToast('DATA TERSIMPAN','ok');var key=p.tanggal;fpResetForm();fpKEY=key;fpShow('fp-view-detail');fpOpenDetail(key)}catch(e){if(btn){btn.disabled=false;btn.textContent='SIMPAN'}fpToast('Gagal: '+(e.message||e),'err')}}
+async function fpSimpan(){var btn=fpEl('fp-sbm');if(!fpEl('fp-produk').value){fpToast('Pilih produk dulu','err');return}if(!fpROWS.length){fpToast('Klik +ADD untuk isi inputan','err');return}fpCOIL=(fpEl('fp-coil').value||'').replace(/[^0-9]/g,'');var p={mesin:fpMESIN,tanggal:fpEl('fp-tgl').value,operator:fpUserNama(),produk:fpEl('fp-produk').value,kpc:fpEl('fp-kpc').value,panjangCoil:fpCOIL,rows:fpROWS};if(btn){btn.disabled=true;btn.textContent='MENYIMPAN...'}try{if(fpEDIT){var noEd=fpEDIT.no;await fpUpdatePaket(p,noEd);fpCacheDel('det:'+fpMESIN+':'+fpEDIT.key)}else{var no=await fpNextNo(p.mesin,p.tanggal);await fpSimpanPaket(p,no);fpCacheClearMachine(p.mesin)}fpDraftClear();fpCloseInline();if(btn){btn.disabled=true;btn.textContent='SIMPAN'}fpToast('DATA TERSIMPAN','ok');var key=p.tanggal;fpResetForm();fpKEY=key;fpShow('fp-view-detail');fpOpenDetail(key)}catch(e){if(btn){btn.disabled=false;btn.textContent='SIMPAN'}fpToast('Gagal: '+(e.message||e),'err')}}
 function fpEditCard(idx){var c=fpCARDS[idx];if(!c)return;fpCloseInline();FP_LOCK=null;fpEDIT={key:fpKEY,no:c.no};fpDraftClear();var b=fpEl('fp-sbm');if(b){b.disabled=false;b.textContent='SIMPAN'}fpShow('fp-view-form');fpEl('fp-crumb').textContent='DATA PRODUKSI '+fpMESIN;fpHideTotalBadge();fpEl('fp-op').value=fpUserNama();fpEl('fp-mesin').value=fpMESIN;fpEl('fp-tgl').value=fpKEY;fpEl('fp-no').value=c.no;fpEl('fp-kpc').value=c.kpc||'';fpEl('fp-coil').value=c.panjangCoil||'';fpCOIL=String(c.panjangCoil||'');fpROWS=(c.inputs||[]).map(function(r){return{inputan:r.inputan,prime:r.prime,rijekCoil:r.rijekCoil,rijekMesin:r.rijekMesin,scrap:r.scrap,nonPrime:r.nonPrime}});fpLoadProduk(c.produk);fpRenderSummary();fpUpdateEstimasi();fpUpdateQrPreview()}
 
 function fpOpenScan(){
@@ -510,8 +472,6 @@ function fpOpenScan(){
       function(txt){
         document.getElementById('qr-result').textContent='✅ Terdeteksi: '+txt;
         fpApplyKpc(txt);
-        /* ===== PATCH B: update ts agar scan dari QRCODE tidak menimpa hasil scan internal ===== */
-        FP_KPC_LAST_TS=Date.now();
         setTimeout(function(){fpCloseScan();},250);
       },function(){}
     ).then(function(){isScanning=true;}).catch(function(err){document.getElementById('qr-result').textContent='❌ Kamera gagal: '+err;});
@@ -615,7 +575,7 @@ function fpDrawCanvasDesktop(c,qr,foto){
   return cv;
 }
 
-function fpDrawCanvas(c,cols,useTotal,phys,qr,foto){var FF=fpAppFont();var F=24,S=2,names=['NO'].concat(cols.map(function(z){return z.l})).concat(useTotal?['TOTAL']:[]),nc=names.length,M=50,W=1200,CW=W-M*2,yTitle=50,yLineBlue=75,yNo=110,yQrTop=140,qrSize=160,yInfoStart=yQrTop+qrSize+40,lineH=F+14,infoLines=4,yTableHead=yInfoStart+(infoLines*lineH)+25,headH=F+20,rowH=F+20,tableBodyH=phys.length*rowH,tableTotalH=headH+tableBodyH,yTableBottom=yTableHead+tableTotalH,dw=0,dh=0;if(foto){dw=CW;dh=Math.round(CW*2/5)}var H=yTableBottom+30+(foto?(30+dh+30):0);var cv=document.createElement('canvas');cv.width=W*S;cv.height=H*S;var x=cv.getContext('2d');x.scale(S,S);x.fillStyle='#f7fafc';x.fillRect(0,0,W,H);x.textBaseline='middle';x.fillStyle='#112233';x.font='bold '+F+'px '+FF;x.textAlign='center';x.fillText('DATA PRODUKSI EUP GUDANG TAIPA 2026',W/2,yTitle);x.fillStyle='#1155cc';x.fillRect(M,yLineBlue,CW,8);x.fillStyle='#112233';x.font='bold '+F+'px '+FF;x.textAlign='center';x.fillText('[NO '+c.no+']',W/2,yNo);if(qr){try{x.drawImage(qr,M,yQrTop,qrSize,qrSize)}catch(e){}}x.textAlign='left';x.fillStyle='#112233';x.font='bold '+F+'px '+FF;x.fillText(c.kpc||'-',M+qrSize+25,yQrTop+qrSize/2);var inf=[['Tanggal',fpDispDate(c.tanggal)],['Operator',c.operator],['Mesin',c.mesin],['Produk',c.produk]];inf.forEach(function(row,i){var yp=yInfoStart+i*lineH+lineH/2;x.fillStyle='#334455';x.font='bold '+F+'px '+FF;x.fillText(row[0],M,yp);x.fillStyle='#112233';x.fillText(': '+row[1],M+250,yp)});var rejTotal=0;phys.forEach(function(p){rejTotal+=Number(p.row.rijekCoil)||0});var rejCx=W-M-250,rejCy=yQrTop+qrSize/2+20;x.save();x.translate(rejCx,rejCy);x.rotate(-25*Math.PI/180);x.font='bold 44px '+FF;x.textAlign='center';x.textBaseline='middle';x.shadowColor='rgba(0,0,0,0.6)';x.shadowOffsetX=5;x.shadowOffsetY=5;x.fillStyle='#e53935';x.fillText('RIJECTED COIL',0,-26);x.fillText(fpFmt(rejTotal),0,26);x.restore();x.fillStyle='#1155cc';x.fillRect(M,yTableHead,CW,headH);x.fillStyle='#fff';x.font='bold '+F+'px '+FF;x.textAlign='center';var colW=CW/nc;names.forEach(function(nm,i){x.fillText(nm,M+colW*i+colW/2,yTableHead+headH/2)});x.fillStyle='#fff';x.fillRect(M,yTableHead+headH,CW,tableBodyH);x.strokeStyle='#cfd6e0';x.lineWidth=1;var totalLeftX=M+colW*(nc-1);for(var r=0;r<=phys.length;r++){var yy=yTableHead+headH+(r*rowH);var endX=(useTotal&&r>0&&r<phys.length)?totalLeftX:(M+CW);x.beginPath();x.moveTo(M,yy);x.lineTo(endX,yy);x.stroke()}for(var i2=0;i2<=nc;i2++){var xx=M+colW*i2;x.beginPath();x.moveTo(xx,yTableHead);x.lineTo(xx,yTableHead+headH+tableBodyH);x.stroke()}x.strokeRect(M,yTableHead,CW,tableTotalH);x.fillStyle='#112233';x.font='bold '+F+'px '+FF;x.textAlign='center';phys.forEach(function(p,ri){var cy=yTableHead+headH+(ri*rowH)+rowH/2;x.fillText(String(p.no),M+colW/2,cy);cols.forEach(function(z,ci){var v=Number(p.row[z.k])||0;x.fillText(v?fpFmt(v):'',M+colW*(ci+1)+colW/2,cy)})});if(useTotal){var tx=M+colW*(nc-1);x.fillStyle='#1155cc';x.font='bold '+(F+2)+'px '+FF;x.fillText(fpFmt(c.total),tx+colW/2,yTableHead+headH+tableBodyH/2)}if(foto&&dw>0&&dh>0){var py=yTableBottom+30,px=(W-dw)/2,fw=foto.naturalWidth||foto.width,fh=foto.naturalHeight||foto.height;if(fw>0&&fh>0){var rt=dw/dh,sx=0,sy=0,sw=fw,sh=fh;if(fw/fh>rt){sw=fh*rt;sx=(fw-sw)/2}else{sh=fw/rt;sy=(fh-sh)/2}try{x.drawImage(foto,sx,sy,sw,sh,px,py,dw,dh);x.strokeStyle='#cfd6e0';x.strokeRect(px,py,dw,dh)}catch(e){}}}return cv}
+function fpDrawCanvas(c,cols,useTotal,phys,qr,foto){var FF=fpAppFont();var F=24,S=2,names=['NO'].concat(cols.map(function(z){return z.l})).concat(useTotal?['TOTAL']:[]),nc=names.length,M=50,W=1200,CW=W-M*2,yTitle=50,yLineBlue=75,yNo=110,yQrTop=140,qrSize=160,yInfoStart=yQrTop+qrSize+40,lineH=F+14,infoLines=4,yTableHead=yInfoStart+(infoLines*lineH)+25,headH=F+20,rowH=F+20,tableBodyH=phys.length*rowH,tableTotalH=headH+tableBodyH,yTableBottom=yTableHead+tableTotalH,dw=0,dh=0;if(foto){dw=CW;dh=Math.round(CW*2/5)}var H=yTableBottom+30+(foto?(30+dh+30):0);var cv=document.createElement('canvas');cv.width=W*S;cv.height=H*S;var x=cv.getContext('2d');x.scale(S,S);x.fillStyle='#f7fafc';x.fillRect(0,0,W,H);x.textBaseline='middle';x.fillStyle='#112233';x.font='bold '+F+'px '+FF;x.textAlign='center';x.fillText('DATA PRODUKSI EUP GUDANG TAIPA 2026',W/2,yTitle);x.fillStyle='#1155cc';x.fillRect(M,yLineBlue,CW,8);x.fillStyle='#112233';x.font='bold '+F+'px '+FF;x.textAlign='center';x.fillText('[NO '+c.no+']',W/2,yNo);if(qr){try:x.drawImage(qr,M,yQrTop,qrSize,qrSize)}catch(e){}}x.textAlign='left';x.fillStyle='#112233';x.font='bold '+F+'px '+FF;x.fillText(c.kpc||'-',M+qrSize+25,yQrTop+qrSize/2);var inf=[['Tanggal',fpDispDate(c.tanggal)],['Operator',c.operator],['Mesin',c.mesin],['Produk',c.produk]];inf.forEach(function(row,i){var yp=yInfoStart+i*lineH+lineH/2;x.fillStyle='#334455';x.font='bold '+F+'px '+FF;x.fillText(row[0],M,yp);x.fillStyle='#112233';x.fillText(': '+row[1],M+250,yp)});var rejTotal=0;phys.forEach(function(p){rejTotal+=Number(p.row.rijekCoil)||0});var rejCx=W-M-250,rejCy=yQrTop+qrSize/2+20;x.save();x.translate(rejCx,rejCy);x.rotate(-25*Math.PI/180);x.font='bold 44px '+FF;x.textAlign='center';x.textBaseline='middle';x.shadowColor='rgba(0,0,0,0.6)';x.shadowOffsetX=5;x.shadowOffsetY=5;x.fillStyle='#e53935';x.fillText('RIJECTED COIL',0,-26);x.fillText(fpFmt(rejTotal),0,26);x.restore();x.fillStyle='#1155cc';x.fillRect(M,yTableHead,CW,headH);x.fillStyle='#fff';x.font='bold '+F+'px '+FF;x.textAlign='center';var colW=CW/nc;names.forEach(function(nm,i){x.fillText(nm,M+colW*i+colW/2,yTableHead+headH/2)});x.fillStyle='#fff';x.fillRect(M,yTableHead+headH,CW,tableBodyH);x.strokeStyle='#cfd6e0';x.lineWidth=1;var totalLeftX=M+colW*(nc-1);for(var r=0;r<=phys.length;r++){var yy=yTableHead+headH+(r*rowH);var endX=(useTotal&&r>0&&r<phys.length)?totalLeftX:(M+CW);x.beginPath();x.moveTo(M,yy);x.lineTo(endX,yy);x.stroke()}for(var i2=0;i2<=nc;i2++){var xx=M+colW*i2;x.beginPath();x.moveTo(xx,yTableHead);x.lineTo(xx,yTableHead+headH+tableBodyH);x.stroke()}x.strokeRect(M,yTableHead,CW,tableTotalH);x.fillStyle='#112233';x.font='bold '+F+'px '+FF;x.textAlign='center';phys.forEach(function(p,ri){var cy=yTableHead+headH+(ri*rowH)+rowH/2;x.fillText(String(p.no),M+colW/2,cy);cols.forEach(function(z,ci){var v=Number(p.row[z.k])||0;x.fillText(v?fpFmt(v):'',M+colW*(ci+1)+colW/2,cy)})});if(useTotal){var tx=M+colW*(nc-1);x.fillStyle='#1155cc';x.font='bold '+(F+2)+'px '+FF;x.fillText(fpFmt(c.total),tx+colW/2,yTableHead+headH+tableBodyH/2)}if(foto&&dw>0&&dh>0){var py=yTableBottom+30,px=(W-dw)/2,fw=foto.naturalWidth||foto.width,fh=foto.naturalHeight||foto.height;if(fw>0&&fh>0){var rt=dw/dh,sx=0,sy=0,sw=fw,sh=fh;if(fw/fh>rt){sw=fh*rt;sx=(fw-sw)/2}else{sh=fw/rt;sy=(fh-sh)/2}try{x.drawImage(foto,sx,sy,sw,sh,px,py,dw,dh);x.strokeStyle='#cfd6e0';x.strokeRect(px,py,dw,dh)}catch(e){}}}return cv}
 function fpBuildPrintPNG(cb){var c=fpPRINTCARD;if(!c){alert('Tidak ada data');return}var cols=fpIKOLS.filter(function(z){return fpPRINTCOLS[z.k]&&z.k!=='nonPrime'}),useTotal=!!fpPRINTCOLS['total'],sessions=[];(c.inputs||[]).forEach(function(r){if(Number(r.inputan)>0||sessions.length===0)sessions.push([r]);else sessions[sessions.length-1].push(r)});var phys=[];sessions.forEach(function(ss,si){ss.forEach(function(r,i){phys.push({no:(i===0)?(si+1):'',row:r})})});if(!phys.length)phys=[{no:1,row:{}}];var foto=(c._fotoImg&&c._fotoImg.complete&&c._fotoImg.naturalWidth>0)?c._fotoImg:null;if(c.kpc)fpQrDrawable(c,240,function(qr){cb(fpDrawCanvas(c,cols,useTotal,phys,qr,foto))});else cb(fpDrawCanvas(c,cols,useTotal,phys,null,foto))}
 function fpNamaFile(){var c=fpPRINTCARD;return(fpMESIN||'DATA')+' ('+(c?c.no:'')+').png'}
 function fpPrintSig(){var c=fpPRINTCARD;if(!c)return'';var cols=fpIKOLS.filter(function(z){return fpPRINTCOLS[z.k]&&z.k!=='nonPrime'}).map(function(z){return z.k}).join(',');var ut=fpPRINTCOLS['total']?'T':'';var foto=(c._fotoImg&&c._fotoImg.complete&&c._fotoImg.naturalWidth>0)?'F':'-';return cols+'|'+ut+'|'+foto}
