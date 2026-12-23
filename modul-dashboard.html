@@ -30,6 +30,8 @@ body{background:#f4f6f9;min-height:100vh;display:flex;flex-direction:column}
 .table-wrap table{border-collapse:collapse;white-space:nowrap;width:100%}
 .table-wrap th{background:#1155cc;color:#fff;padding:9px 12px;border:1px solid #0d3f92;text-align:center;font-size:13px;font-weight:bold}
 .table-wrap td{padding:9px 12px;border:1px solid #e3e7ee;text-align:center;font-size:13px;font-weight:bold;color:#112233}
+/* ===== ISI SEL RATA KIRI (khusus 5 kolom: INPUTAN, PRIME, RIJEK COIL, RIJEK MESIN, SCRAP) ===== */
+.table-wrap td.ta-l{text-align:left}
 .table-wrap tr:nth-child(even) td{background:#f7f9fc}
 </style>
 </head>
@@ -145,11 +147,11 @@ function renderProduksi(rows){
       '<td>'+esc(r.produk||'-')+'</td>'+
       '<td>'+esc(r.kpc||'-')+'</td>'+
       '<td>'+esc(r.panjang_coil||'-')+'</td>'+
-      '<td>'+joinRincian(r.inputanList)+'</td>'+
-      '<td>'+joinRincian(r.primeList)+'</td>';
-    if(showRm)html+='<td>'+joinRincian(r.rijekMesinList)+'</td>';
-    if(showRc)html+='<td>'+joinRincian(r.rijekCoilList)+'</td>';
-    if(showSc)html+='<td>'+joinRincian(r.scrapList)+'</td>';
+      '<td class="ta-l">'+joinRincian(r.inputanList)+'</td>'+
+      '<td class="ta-l">'+joinRincian(r.primeList)+'</td>';
+    if(showRm)html+='<td class="ta-l">'+joinRincian(r.rijekMesinList)+'</td>';
+    if(showRc)html+='<td class="ta-l">'+joinRincian(r.rijekCoilList)+'</td>';
+    if(showSc)html+='<td class="ta-l">'+joinRincian(r.scrapList)+'</td>';
     html+='<td style="color:#1155cc;font-weight:bold">'+fpFmt(r.totalInputan)+'</td>'+
           '<td>'+fpFmt(r.totalPotongan)+'</td>'+
           '</tr>';
