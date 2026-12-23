@@ -16,7 +16,6 @@ body{background:#f4f6f9;min-height:100vh}
 .qc-frow{display:flex;align-items:center;gap:10px;margin-bottom:12px}
 .qc-frow label{width:110px;min-width:110px;color:#222;letter-spacing:1px}
 .qc-frow input{flex:1;min-width:0;padding:12px;border:1px solid #cfd6e0;border-radius:6px;background:#fff;color:#112233}
-/* tombol deteksi besar */
 .qc-detect{width:100%;background:#0F9488;color:#fff;border:none;border-radius:6px;padding:14px 18px;font-size:15px!important;letter-spacing:1px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:12px}
 .qc-detect:active{background:#0b6e65;transform:scale(.98)}
 .qc-detect svg{width:22px;height:22px;fill:#fff}
@@ -52,7 +51,6 @@ body{background:#f4f6f9;min-height:100vh}
 <div class="qc-container">
   <div class="qc-card">
     <div class="qc-hd">QRCODE</div>
-    <!-- Tombol deteksi QR (tulisan: QRCODE) -->
     <button type="button" class="qc-detect" id="qc-detect" onclick="qcOpenScan()">
       <svg viewBox="0 0 24 24"><path d="M4 4h4V2H2v6h2V4zm16 0v4h2V2h-6v2h4zM4 20v-4H2v6h6v-2H4zm16 0h-4v2h6v-6h-2v4zM2 9h20v6H2V9zm2 2v2h16v-2H4z"/></svg>
       QRCODE
@@ -84,7 +82,6 @@ body{background:#f4f6f9;min-height:100vh}
 
 <script>
 var QC_CANVAS=null,QC_TEXT='',qcScan=null,qcScanning=false,qcToastTimer=null;
-/* ===== AKSES: menu ini hanya untuk akun DEDI ===== */
 function qcSessNama(){try{var s=localStorage.getItem('EUP_SESSION');if(s){var o=JSON.parse(s);return String(o.nama||o.username||'').toUpperCase();}}catch(e){}return '';}
 const QC_IS_DEDI=(qcSessNama()==='DEDI');
 
@@ -104,6 +101,10 @@ function qcMake(text,px){
   x.fillStyle='#000';
   for(var r=0;r<n;r++)for(var c=0;c<n;c++)if(qr.isDark(r,c))x.fillRect((c+quiet)*scale,(r+quiet)*scale,scale,scale);
   return cv;
+}
+/* ===== BROADCAST KPC ke modul lain (Buku Produksi & Data Dimensi) ===== */
+function qcBroadcastKpc(text){
+  try{localStorage.setItem('EUP_KPC_LAST',JSON.stringify({value:String(text||''),ts:Date.now()}));}catch(e){}
 }
 function qcCreate(){
   if(!QC_IS_DEDI)return;
@@ -128,7 +129,6 @@ function qcDownload(){
   document.body.appendChild(a);a.click();document.body.removeChild(a);
   qcToast('QR terunduh.','ok');
 }
-/* ===== DETEKSI QR: live kamera (QR + barcode 1D) ===== */
 function qcFormats(){
   var F=window.Html5QrcodeSupportedFormats;
   if(!F)return undefined;
@@ -149,6 +149,7 @@ function qcOpenScan(){
         if(!txt)return;
         document.getElementById('qc-scan-result').textContent='✅ Terdeteksi: '+txt;
         document.getElementById('qc-input').value=txt;
+        qcBroadcastKpc(txt);
         setTimeout(function(){qcCloseScan();qcCreate();},250);
       },function(){}
     ).then(function(){qcScanning=true;}).catch(function(err){document.getElementById('qc-scan-result').textContent='❌ Kamera gagal: '+err;});
@@ -159,7 +160,6 @@ function qcCloseScan(){
   if(qcScan&&qcScanning){qcScan.stop().then(function(){qcScanning=false;try{qcScan.clear();}catch(e){}qcScan=null;}).catch(function(){qcScanning=false;qcScan=null;});}
   else{qcScanning=false;}
 }
-/* ===== INIT: DEDI = fungsi penuh; akun lain = hanya judul ===== */
 if(QC_IS_DEDI){
   document.getElementById('qc-input').addEventListener('keydown',function(e){if(e.key==='Enter')qcCreate();});
 }else{
