@@ -523,7 +523,7 @@ function fpDrawCanvasDesktop(c,qr,foto){
   var phys=[];sessions.forEach(function(ss,si){ss.forEach(function(r,i){phys.push({no:(i===0)?(si+1):'',row:r,si:si})})});
   if(!phys.length)phys=[{no:1,row:{},si:0}];
   var sessSpot=[];phys.forEach(function(p){sessSpot[p.si]=(sessSpot[p.si]||0)+fpRowPotongan(p.row)});
-  var sessRange=[];phys.forEach(function(p,ri){var s=sessRange[p.si];if(!s)sessRange[p.si]={start:ri,end:ri};else s.end:ri;});
+  var sessRange=[];phys.forEach(function(p,ri){var s=sessRange[p.si];if(!s)sessRange[p.si]={start:ri,end:ri};else s.end=ri;});
   var yTitle=50,yLineBlue=75,yNo=110,yQrTop=140,qrSize=160,yInfoStart=yQrTop+qrSize+40,lineH=F+14,infoLines=4,yTableHead=yInfoStart+infoLines*lineH+25,headH=Fh+20,rowH=F+20,tableBodyH=phys.length*rowH,tableTotalH=headH+tableBodyH,yTableBottom=yTableHead+tableTotalH;
   var dw=0,dh=0;if(foto){dw=CW;dh=Math.round(CW*2/5);}
   var H=yTableBottom+30+(foto?(30+dh+30):0);
