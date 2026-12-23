@@ -106,10 +106,6 @@ function qcMake(text,px){
   for(var r=0;r<n;r++)for(var c=0;c<n;c++)if(qr.isDark(r,c))x.fillRect((c+quiet)*scale,(r+quiet)*scale,scale,scale);
   return cv;
 }
-/* ===== BROADCAST KPC ke modul lain (Buku Produksi & Data Dimensi) ===== */
-function qcBroadcastKpc(text){
-  try{localStorage.setItem('EUP_KPC_LAST',JSON.stringify({value:String(text||''),ts:Date.now()}));}catch(e){}
-}
 function qcCreate(){
   if(!QC_IS_DEDI)return;
   var v=(document.getElementById('qc-input').value||'').trim();
@@ -154,7 +150,6 @@ function qcOpenScan(){
         if(!txt)return;
         document.getElementById('qc-scan-result').textContent='✅ Terdeteksi: '+txt;
         document.getElementById('qc-input').value=txt;
-        qcBroadcastKpc(txt);
         setTimeout(function(){qcCloseScan();qcCreate();},250);
       },function(){}
     ).then(function(){qcScanning=true;}).catch(function(err){document.getElementById('qc-scan-result').textContent='❌ Kamera gagal: '+err;});
