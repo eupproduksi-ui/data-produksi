@@ -281,6 +281,25 @@ var html5QrCode=null,isScanning=false;
 var fpINLINE=false;
 var FP_LOCK=null;
 
+/* ===== PATCH A: BROADCAST KPC dari menu QRCODE ===== */
+var FP_KPC_LAST_TS=0;
+try{var _pk=localStorage.getItem('EUP_KPC_LAST');if(_pk){var _po=JSON.parse(_pk);FP_KPC_LAST_TS=Number(_po.ts)||0;}}catch(e){}
+window.addEventListener('storage',function(e){
+  if(e.key!=='EUP_KPC_LAST'||!e.newValue)return;
+  try{
+    var o=JSON.parse(e.newValue);
+    var ts=Number(o.ts)||0;
+    if(ts>FP_KPC_LAST_TS){
+      FP_KPC_LAST_TS=ts;
+      var el=fpEl('fp-kpc');
+      if(el && !fpEl('fp-view-form').classList.contains('hidden')){
+        el.value=String(o.value||'');
+        fpDraftSave();fpUpdateQrPreview();
+      }
+    }
+  }catch(ex){}
+});
+
 function fpEl(id){return document.getElementById(id)}
 function fpIsRengg(m){return String(m||'').toUpperCase().indexOf('RENG')===0}
 function fpProdTipe(){return fpIsRengg(fpMESIN)?'RENG':'TRUSS'}
@@ -447,6 +466,22 @@ function fpPrepareForm(){
   var d=fpDraftPeek();
   if(d){if(d.tgl)fpEl('fp-tgl').value=d.tgl;fpEl('fp-kpc').value=d.kpc||'';fpEl('fp-coil').value=d.coil||'';fpCOIL=d.coil||'';fpROWS=d.rows||[];fpLoadProduk(d.produk||'');fpRefreshNo();fpRenderSummary();fpUpdateEstimasi()}
   else{fpLoadProduk()}
+  /* ===== PATCH A lanjutan: cek KPC dari broadcast QRCODE saat form dibuka ===== */
+  try{
+    var _pk2=localStorage.getItem('EUP_KPC_LAST');
+    if(_pk2){
+      var _po2=JSON.parse(_pk2);
+      var ts2=Number(_po2.ts)||0;
+      if(ts2>FP_KPC_LAST_TS){
+        FP_KPC_LAST_TS=ts2;
+        var kpcVal=String(_po2.value||'').trim();
+        if(kpcVal){
+          fpEl('fp-kpc').value=kpcVal;
+          fpUpdateQrPreview();
+        }
+      }
+    }
+  }catch(ex){}
   fpUpdateQrPreview();
   fpApplyLock();
 }
@@ -458,7 +493,10 @@ function fpOpenRowEdit(ri){var r=fpROWS[ri];if(!r)return;fpROWEDIT=ri;fpDATA={in
 function fpCloseModal(){fpEl('fp-modal').classList.add('hidden');fpROWEDIT=-1}
 function fpSimpanInputan(){var inp=Number(fpDATA.inputan)||0;if(inp<=0){fpToast('INPUTAN harus lebih dari 0','err');return}var maxLen=Math.max(fpDATA.prime.length,fpDATA.rijekCoil.length,fpDATA.rijekMesin.length,fpDATA.scrap.length,1);var rows=[];for(var i=0;i<maxLen;i++)rows.push({inputan:(i===0)?inp:0,prime:Number(fpDATA.prime[i])||0,rijekCoil:Number(fpDATA.rijekCoil[i])||0,rijekMesin:Number(fpDATA.rijekMesin[i])||0,scrap:Number(fpDATA.scrap[i])||0,nonPrime:(i===0)?(Number(fpDATA.nonPrime)||0):0});if(fpROWEDIT>=0&&fpROWEDIT<fpROWS.length){var args=[fpROWEDIT,1].concat(rows);Array.prototype.splice.apply(fpROWS,args);fpROWEDIT=-1}else{fpROWS=fpROWS.concat(rows)}fpCloseModal();fpRenderSummary();fpDraftSave()}
 
-async function fpSimpan(){var btn=fpEl('fp-sbm');if(!fpEl('fp-produk').value){fpToast('Pilih produk dulu','err');return}if(!fpROWS.length){fpToast('Klik +ADD untuk isi inputan','err');return}fpCOIL=(fpEl('fp-coil').value||'').replace(/[^0-9]/g,'');var p={mesin:fpMESIN,tanggal:fpEl('fp-tgl').value,operator:fpUserNama(),produk:fpEl('fp-produk').value,kpc:fpEl('fp-kpc').value,panjangCoil:fpCOIL,rows:fpROWS};if(btn){btn.disabled=true;btn.textContent='MENYIMPAN...'}try{if(fpEDIT){var noEd=fpEDIT.no;await fpUpdatePaket(p,noEd);fpCacheDel('det:'+fpMESIN+':'+fpEDIT.key)}else{var no=await fpNextNo(p.mesin,p.tanggal);await fpSimpanPaket(p,no);fpCacheClearMachine(p.mesin)}fpDraftClear();fpCloseInline();if(btn){btn.disabled=true;btn.textContent='SIMPAN'}fpToast('DATA TERSIMPAN','ok');var key=p.tanggal;fpResetForm();fpKEY=key;fpShow('fp-view-detail');fpOpenDetail(key)}catch(e){if(btn){btn.disabled=false;btn.textContent='SIMPAN'}fpToast('Gagal: '+(e.message||e),'err')}}
+async function fpSimpan(){var btn=fpEl('fp-sbm');if(!fpEl('fp-produk').value){fpToast('Pilih produk dulu','err');return}if(!fpROWS.length){fpToast('Klik +ADD untuk isi inputan','err');return}fpCOIL=(fpEl('fp-coil').value||'').replace(/[^0-9]/g,'');var p={mesin:fpMESIN,tanggal:fpEl('fp-tgl').value,operator:fpUserNama(),produk:fpEl('fp-produk').value,kpc:fpEl('fp-kpc').value,panjangCoil:fpCOIL,rows:fpROWS};if(btn){btn.disabled=true;btn.textContent='MENYIMPAN...'}try{if(fpEDIT){var noEd=fpEDIT.no;await fpUpdatePaket(p,noEd);fpCacheDel('det:'+fpMESIN+':'+fpEDIT.key)}else{var no=await fpNextNo(p.mesin,p.tanggal);await fpSimpanPaket(p,no);fpCacheClearMachine(p.mesin)}fpDraftClear();
+  /* ===== PATCH C: reset FP_KPC_LAST_TS agar scan berikutnya terisi lagi ===== */
+  FP_KPC_LAST_TS=Date.now();
+  fpCloseInline();if(btn){btn.disabled=true;btn.textContent='SIMPAN'}fpToast('DATA TERSIMPAN','ok');var key=p.tanggal;fpResetForm();fpKEY=key;fpShow('fp-view-detail');fpOpenDetail(key)}catch(e){if(btn){btn.disabled=false;btn.textContent='SIMPAN'}fpToast('Gagal: '+(e.message||e),'err')}}
 function fpEditCard(idx){var c=fpCARDS[idx];if(!c)return;fpCloseInline();FP_LOCK=null;fpEDIT={key:fpKEY,no:c.no};fpDraftClear();var b=fpEl('fp-sbm');if(b){b.disabled=false;b.textContent='SIMPAN'}fpShow('fp-view-form');fpEl('fp-crumb').textContent='DATA PRODUKSI '+fpMESIN;fpHideTotalBadge();fpEl('fp-op').value=fpUserNama();fpEl('fp-mesin').value=fpMESIN;fpEl('fp-tgl').value=fpKEY;fpEl('fp-no').value=c.no;fpEl('fp-kpc').value=c.kpc||'';fpEl('fp-coil').value=c.panjangCoil||'';fpCOIL=String(c.panjangCoil||'');fpROWS=(c.inputs||[]).map(function(r){return{inputan:r.inputan,prime:r.prime,rijekCoil:r.rijekCoil,rijekMesin:r.rijekMesin,scrap:r.scrap,nonPrime:r.nonPrime}});fpLoadProduk(c.produk);fpRenderSummary();fpUpdateEstimasi();fpUpdateQrPreview()}
 
 function fpOpenScan(){
@@ -469,7 +507,13 @@ function fpOpenScan(){
   setTimeout(function(){
     html5QrCode=new Html5Qrcode("qr-reader");
     html5QrCode.start({facingMode:"environment"},{fps:20,qrbox:{width:250,height:250},delayBetweenScanSuccess:100},
-      function(txt){document.getElementById('qr-result').textContent='✅ Terdeteksi: '+txt;fpApplyKpc(txt);setTimeout(function(){fpCloseScan();},250);},function(){}
+      function(txt){
+        document.getElementById('qr-result').textContent='✅ Terdeteksi: '+txt;
+        fpApplyKpc(txt);
+        /* ===== PATCH B: update ts agar scan dari QRCODE tidak menimpa hasil scan internal ===== */
+        FP_KPC_LAST_TS=Date.now();
+        setTimeout(function(){fpCloseScan();},250);
+      },function(){}
     ).then(function(){isScanning=true;}).catch(function(err){document.getElementById('qr-result').textContent='❌ Kamera gagal: '+err;});
   },350);
 }
