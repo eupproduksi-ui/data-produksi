@@ -142,10 +142,10 @@ function renderProduksi(rows){
     html+='<tr>'+
       '<td>'+(i+1)+'</td>'+
       '<td>'+fmtTgl(r.tanggal)+'</td>'+
-      '<td>'+esc(r.operator||'-')+'</td>'+
-      '<td>'+esc(r.mesin)+'</td>'+
-      '<td>'+esc(r.produk||'-')+'</td>'+
-      '<td>'+esc(r.kpc||'-')+'</td>'+
+      '<td class="ta-l">'+esc(r.operator||'-')+'</td>'+
+      '<td class="ta-l">'+esc(r.mesin)+'</td>'+
+      '<td class="ta-l">'+esc(r.produk||'-')+'</td>'+
+      '<td class="ta-l">'+esc(r.kpc||'-')+'</td>'+
       '<td>'+esc(r.panjang_coil||'-')+'</td>'+
       '<td class="ta-l">'+joinRincian(r.inputanList)+'</td>'+
       '<td class="ta-l">'+joinRincian(r.primeList)+'</td>';
