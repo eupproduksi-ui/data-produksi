@@ -166,7 +166,7 @@ function dimTable(rows,bases,startNo){
   for(let row=1;row<=3;row++){bases.forEach(b=>h+='<th>'+b+' ± 1</th>');}
   h+='<th>LEBAR BAWAH</th><th>BOW</th><th>CEMBER</th><th>TWIST</th><th>BERAT</th></tr>';
   rows.forEach((r,i)=>{
-    h+='<tr><td>'+(startNo+i)+'</td><td>'+fmtTgl(r.tanggal)+'</td><td>'+esc(r.operator)+'</td><td>'+esc(r.mesin)+'</td><td>'+esc(r.nama_produk)+'</td><td>'+esc(r.kpc_produk)+'</td><td>'+esc(r.panjang_produk||'-')+'</td>';
+    h+='<tr><td>'+(startNo+i)+'</td><td>'+fmtTgl(r.tanggal)+'</td><td class="ta-l">'+esc(r.operator)+'</td><td class="ta-l">'+esc(r.mesin)+'</td><td class="ta-l">'+esc(r.nama_produk)+'</td><td class="ta-l">'+esc(r.kpc_produk)+'</td><td>'+esc(r.panjang_produk||'-')+'</td>';
     for(let row=1;row<=3;row++){bases.forEach((b,c)=>{h+='<td>'+fmt2(r[DB_PREFIX[c]+row])+'</td>';});}
     h+='<td>'+fmt2(r.lb)+'</td><td>'+fmt0(r.bow)+'</td><td>'+fmt0(r.cember)+'</td><td>'+fmt0(r.twist)+'</td><td>'+fmt0(r.berat)+'</td></tr>';
   });
