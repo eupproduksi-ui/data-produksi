@@ -302,7 +302,8 @@ function fpApplyLock(){
     fpLoadProduk(lk||cur);
   });
 }
-function fpUserNama(){return OPERATOR_DEFAULT}
+/* ===== OPERATOR mengikuti akun login (fallback DEDI) ===== */
+function fpUserNama(){try{var s=localStorage.getItem('EUP_SESSION');if(s){var o=JSON.parse(s);var n=String(o.nama||o.username||'').trim();if(n)return n;}}catch(e){}return OPERATOR_DEFAULT;}
 function fpFmt(n){return Number(n||0).toLocaleString('id-ID')}
 function fpEsc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
 function fpToday(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
