@@ -18,14 +18,16 @@ body{background:#f4f6f9;min-height:100vh}
 .sv-card h3{color:#1155cc;border-bottom:2px solid #1155cc;padding-bottom:10px;margin-bottom:16px}
 .sv-top-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:12px}
 .sv-top-left{display:flex;flex-direction:column;gap:12px}
-.sv-top-right{display:flex;flex-direction:column}
+.sv-top-right{display:flex;flex-direction:column;min-height:0}
 .sv-top-right label{display:block;font-size:12px;color:#666;letter-spacing:.5px;text-transform:uppercase;margin-bottom:6px}
-.sv-top-right textarea{flex:1;min-height:100%;border:1px solid #cfd6e0;border-radius:6px;padding:12px;font-size:14px!important;font-weight:bold!important;color:#112233;resize:none;background:#fff}
+.sv-top-right textarea{flex:1 1 0;min-height:0;border:1px solid #cfd6e0;border-radius:6px;padding:12px;font-size:14px!important;font-weight:bold!important;color:#112233;resize:none;background:#fff}
 .sv-frow{display:flex;align-items:flex-start;gap:14px;margin-bottom:12px}
 .sv-frow label{width:150px;min-width:150px;font-size:13px;padding-top:10px;color:#222}
 .sv-frow input,.sv-frow select,.sv-frow textarea{flex:1;padding:12px;border:1px solid #cfd6e0;border-radius:6px;background:#fff;color:#112233;font-weight:bold}
 .sv-frow input[readonly]{background:#eceff3;color:#555}
 .sv-frow textarea{min-height:60px;resize:vertical;line-height:1.4}
+/* ===== HASIL: gaya sama Waktu Servis (lblcell abu) + full-width + tinggi dikurangi ===== */
+.sv-hasil-ta{width:100%;border:none;outline:none;background:transparent;font-size:13px!important;font-weight:bold!important;color:#112233;padding:7px 3px;min-height:40px;resize:vertical;line-height:1.4}
 .sv-primary{background:#1155cc;color:#fff;border:none;border-radius:6px;padding:12px 22px;font-weight:bold;letter-spacing:1px;cursor:pointer}
 .sv-outline{background:#fff;color:#1155cc;border:1px solid #1155cc;border-radius:6px;padding:12px 20px;font-weight:bold;cursor:pointer}
 .sv-form-foot{display:flex;justify-content:space-between;align-items:center;background:#e5e9f0;padding:12px;border-radius:8px;margin-top:10px;gap:10px}
@@ -171,7 +173,11 @@ table.sv-tbl{min-width:520px}
           </tr>
         </table>
       </div>
-      <div class="sv-frow"><label>HASIL</label><textarea name="hasil" required></textarea></div>
+      <div class="sv-tblwrap">
+        <table class="sv-tbl">
+          <tr><th class="sv-lblcell">HASIL</th><td><textarea name="hasil" required class="sv-hasil-ta"></textarea></td></tr>
+        </table>
+      </div>
       <div class="sv-tblwrap">
         <table class="sv-sign-tbl">
           <tr><th>Pelapor</th><th>Verivikasi</th><th>Pelaksana</th><th>Mengetahui</th></tr>
