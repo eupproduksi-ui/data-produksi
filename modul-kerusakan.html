@@ -26,6 +26,13 @@ body{background:#f4f6f9;min-height:100vh}
 .krsk-frow input,.krsk-frow select,.krsk-frow textarea{flex:1;padding:12px;border:1px solid #cfd6e0;border-radius:6px;background:#fff;color:#112233;font-weight:bold}
 .krsk-frow input[readonly]{background:#eceff3;color:#555}
 .krsk-frow textarea{min-height:60px;resize:vertical;line-height:1.4}
+/* ===== HASIL & sel textarea dalam tabel (sejajar kiri tabel lain) ===== */
+.krsk-hasil-ta{width:100%;border:none;outline:none;background:transparent;font-size:13px!important;font-weight:bold!important;color:#112233;padding:7px 3px;min-height:40px;resize:vertical;line-height:1.4;display:block}
+.krsk-cell-ta{width:100%;border:none;outline:none;background:transparent;font-size:13px!important;font-weight:bold!important;color:#112233;padding:7px 3px;min-height:60px;resize:vertical;line-height:1.4;display:block}
+/* ===== blok atas (NO..kerusakan) jadi tabel seragam ===== */
+.krsk-tbl td select{width:100%;border:none;outline:none;background:transparent;font-size:13px!important;font-weight:bold!important;color:#112233;text-align:center;padding:7px 3px}
+.krsk-tbl td.krsk-kerusakan-cell{padding:0;vertical-align:top;position:relative}
+.krsk-tbl td.krsk-kerusakan-cell textarea{position:absolute;left:0;top:0;width:100%;height:100%;border:none;border-radius:0;padding:12px;resize:none;background:#fff;font-size:14px!important;font-weight:bold!important;color:#112233;box-sizing:border-box}
 .krsk-primary{background:#1155cc;color:#fff;border:none;border-radius:6px;padding:12px 22px;font-weight:bold;letter-spacing:1px;cursor:pointer}
 .krsk-outline{background:#fff;color:#1155cc;border:1px solid #1155cc;border-radius:6px;padding:12px 20px;font-weight:bold;cursor:pointer}
 .krsk-form-foot{display:flex;justify-content:space-between;align-items:center;background:#e5e9f0;padding:12px;border-radius:8px;margin-top:10px;gap:10px}
@@ -34,6 +41,8 @@ body{background:#f4f6f9;min-height:100vh}
 .krsk-fab.is-hidden{display:none!important}
 .krsk-tblwrap{overflow-x:auto;margin:6px 0 14px;border:1px solid #9aa6b8;border-radius:6px}
 table.krsk-tbl{width:100%;border-collapse:collapse;min-width:620px;background:#fff}
+/* ===== fixed layout utk tabel yg pakai colgroup (sejajar garis antar-tabel) ===== */
+table.krsk-tbl.krsk-fix{table-layout:fixed}
 .krsk-tbl th{background:#eef2f8;color:#112233;padding:8px 6px;border:1px solid #9aa6b8;font-size:12px!important;text-align:center;white-space:nowrap}
 .krsk-tbl td{padding:5px 6px;border:1px solid #9aa6b8;text-align:center;vertical-align:middle;background:#fff}
 .krsk-tbl td input{width:100%;border:none;outline:none;background:transparent;font-size:13px!important;font-weight:bold!important;color:#112233;text-align:center;padding:7px 3px}
@@ -134,23 +143,48 @@ table.krsk-tbl{min-width:520px}
   <div class="krsk-card">
     <h3 id="krsk-h3">INPUT DATA KERUSAKAN MESIN</h3>
     <form onsubmit="event.preventDefault();">
-      <div class="krsk-frow"><label>NO</label><input name="no" readonly value=""></div>
-      <div class="krsk-top-grid">
-        <div class="krsk-top-left">
-          <div class="krsk-frow"><label>TANGGAL</label><input name="tanggal" type="date" required onchange="refreshNo();krskSyncTanggal()"></div>
-          <div class="krsk-frow"><label>OPERATOR</label><input readonly id="opfld"></div>
-          <div class="krsk-frow"><label>MESIN</label><select name="mesin" id="msfld" required onchange="refreshNo()"><option value="">-- Pilih --</option></select></div>
-          <div class="krsk-frow"><label>JAM BERHENTI</label><input name="jamBerhenti" type="time" required></div>
-        </div>
-        <div class="krsk-top-right">
-          <label>Kerusakan</label>
-          <textarea name="kerusakan" required placeholder="Tuliskan kerusakan di sini..."></textarea>
-        </div>
+      <!-- ===== NO..JAM BERHENTI + KERUSAKAN: 5 kolom fixed, garis kiri kerusakan sejajar Jenis Spare Part & Jumlah ===== -->
+      <div class="krsk-tblwrap">
+        <table class="krsk-tbl krsk-fix">
+          <colgroup><col style="width:120px"><col><col><col><col></colgroup>
+          <tr>
+            <th class="krsk-lblcell">NO</th>
+            <td><input name="no" readonly value=""></td>
+            <th colspan="3">KERUSAKAN</th>
+          </tr>
+          <tr>
+            <th class="krsk-lblcell">TANGGAL</th>
+            <td><input name="tanggal" type="date" required onchange="refreshNo();krskSyncTanggal()"></td>
+            <td class="krsk-kerusakan-cell" rowspan="4" colspan="3"><textarea name="kerusakan" required placeholder="Tuliskan kerusakan di sini..."></textarea></td>
+          </tr>
+          <tr>
+            <th class="krsk-lblcell">OPERATOR</th>
+            <td><input readonly id="opfld"></td>
+          </tr>
+          <tr>
+            <th class="krsk-lblcell">MESIN</th>
+            <td><select name="mesin" id="msfld" required onchange="refreshNo()"><option value="">-- Pilih --</option></select></td>
+          </tr>
+          <tr>
+            <th class="krsk-lblcell">JAM BERHENTI</th>
+            <td><input name="jamBerhenti" type="time" required></td>
+          </tr>
+        </table>
       </div>
-      <div class="krsk-frow"><label>PENGECEKAN KERUSAKAN</label><textarea name="pengecekan" required></textarea></div>
-      <div class="krsk-frow"><label>TINDAKAN</label><textarea name="tindakan" required></textarea></div>
+      <!-- ===== PENGECEKAN KERUSAKAN & TINDAKAN: tabel full-width sejajar kiri ===== -->
       <div class="krsk-tblwrap">
         <table class="krsk-tbl">
+          <tr><th class="krsk-lblcell">PENGECEKAN KERUSAKAN</th><td colspan="2"><textarea name="pengecekan" class="krsk-cell-ta" required></textarea></td></tr>
+        </table>
+      </div>
+      <div class="krsk-tblwrap">
+        <table class="krsk-tbl">
+          <tr><th class="krsk-lblcell">TINDAKAN</th><td colspan="2"><textarea name="tindakan" class="krsk-cell-ta" required></textarea></td></tr>
+        </table>
+      </div>
+      <div class="krsk-tblwrap">
+        <table class="krsk-tbl krsk-fix">
+          <colgroup><col style="width:120px"><col><col><col><col></colgroup>
           <tr><th rowspan="5" class="krsk-lblcell">Pemakaian<br>Spare Part</th><th>Jenis Spare Part</th><th>Jumlah</th><th>Jenis Spare Part</th><th>Jumlah</th></tr>
           <tr><td><input id="sp0j1"></td><td><input id="sp0q1" placeholder="0"></td><td><input id="sp0j2"></td><td><input id="sp0q2" placeholder="0"></td></tr>
           <tr><td><input id="sp1j1"></td><td><input id="sp1q1" placeholder="0"></td><td><input id="sp1j2"></td><td><input id="sp1q2" placeholder="0"></td></tr>
@@ -171,7 +205,11 @@ table.krsk-tbl{min-width:520px}
           </tr>
         </table>
       </div>
-      <div class="krsk-frow"><label>HASIL</label><textarea name="hasil" required></textarea></div>
+      <div class="krsk-tblwrap">
+        <table class="krsk-tbl">
+          <tr><th class="krsk-lblcell">HASIL</th><td colspan="2"><textarea name="hasil" required class="krsk-hasil-ta"></textarea></td></tr>
+        </table>
+      </div>
       <div class="krsk-tblwrap">
         <table class="krsk-sign-tbl">
           <tr><th>Pelapor</th><th>Verivikasi</th><th>Pelaksana</th><th>Mengetahui</th></tr>
