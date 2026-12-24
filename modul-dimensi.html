@@ -313,6 +313,9 @@ let CURRENT_MESIN='';
 let DIM_LOCK=null;
 let DIM_FILTER_TGL='';
 
+/* ===== OPERATOR mengikuti akun login (fallback DEDI) ===== */
+function dimSessNama(){try{var s=localStorage.getItem('EUP_SESSION');if(s){var o=JSON.parse(s);return String(o.nama||o.username||'').trim();}}catch(e){}return '';}
+
 let html5QrCode=null,isScanning=false;
 
 const ICO_EDIT='<svg viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c.39-.39.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>';
@@ -448,6 +451,7 @@ async function tambahBaru(){
   document.getElementById('btn-simpan').textContent='SIMPAN';
   renderDimTable();resetForm();isiProdukOptions();
   document.getElementById('f-mesin').value=CURRENT_MESIN;
+  document.getElementById('f-op').value=dimSessNama()||'DEDI';
   const tgl=todayISO();
   document.getElementById('f-tgl').value=tgl;
   await dimApplyLock();
