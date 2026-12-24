@@ -41,6 +41,8 @@ body{background:#f4f6f9;min-height:100vh}
 .sv-fab.is-hidden{display:none!important}
 .sv-tblwrap{overflow-x:auto;margin:6px 0 14px;border:1px solid #9aa6b8;border-radius:6px}
 table.sv-tbl{width:100%;border-collapse:collapse;min-width:620px;background:#fff}
+/* ===== fixed layout utk tabel yg pakai colgroup (sejajar garis antar-tabel) ===== */
+table.sv-tbl.sv-fix{table-layout:fixed}
 .sv-tbl th{background:#eef2f8;color:#112233;padding:8px 6px;border:1px solid #9aa6b8;font-size:12px!important;text-align:center;white-space:nowrap}
 .sv-tbl td{padding:5px 6px;border:1px solid #9aa6b8;text-align:center;vertical-align:middle;background:#fff}
 .sv-tbl td input{width:100%;border:none;outline:none;background:transparent;font-size:13px!important;font-weight:bold!important;color:#112233;text-align:center;padding:7px 3px}
@@ -141,18 +143,19 @@ table.sv-tbl{min-width:520px}
   <div class="sv-card">
     <h3 id="sv-h3">INPUT DATA SERVIS BERKALA</h3>
     <form onsubmit="event.preventDefault();">
-      <!-- ===== NO..JAM BERHENTI + SERVIS BERKALA: tabel seragam (sejajar spare/waktu/hasil) ===== -->
+      <!-- ===== NO..JAM BERHENTI + SERVIS: 5 kolom fixed, garis kiri servis sejajar Jenis Spare Part & Jumlah ===== -->
       <div class="sv-tblwrap">
-        <table class="sv-tbl">
+        <table class="sv-tbl sv-fix">
+          <colgroup><col style="width:120px"><col><col><col><col></colgroup>
           <tr>
             <th class="sv-lblcell">NO</th>
             <td><input name="no" readonly value=""></td>
-            <th>SERVIS BERKALA</th>
+            <th colspan="3">SERVIS BERKALA</th>
           </tr>
           <tr>
             <th class="sv-lblcell">TANGGAL</th>
             <td><input name="tanggal" type="date" required onchange="refreshNo();svSyncTanggal()"></td>
-            <td class="sv-servis-cell" rowspan="4"><textarea name="servisBerkala" required placeholder="Input Servis Berkala di sini..."></textarea></td>
+            <td class="sv-servis-cell" rowspan="4" colspan="3"><textarea name="servisBerkala" required placeholder="Input Servis Berkala di sini..."></textarea></td>
           </tr>
           <tr>
             <th class="sv-lblcell">OPERATOR</th>
@@ -180,7 +183,8 @@ table.sv-tbl{min-width:520px}
         </table>
       </div>
       <div class="sv-tblwrap">
-        <table class="sv-tbl">
+        <table class="sv-tbl sv-fix">
+          <colgroup><col style="width:120px"><col><col><col><col></colgroup>
           <tr><th rowspan="5" class="sv-lblcell">Pemakaian<br>Spare Part</th><th>Jenis Spare Part</th><th>Jumlah</th><th>Jenis Spare Part</th><th>Jumlah</th></tr>
           <tr><td><input id="sp0j1"></td><td><input id="sp0q1" placeholder="0"></td><td><input id="sp0j2"></td><td><input id="sp0q2" placeholder="0"></td></tr>
           <tr><td><input id="sp1j1"></td><td><input id="sp1q1" placeholder="0"></td><td><input id="sp1j2"></td><td><input id="sp1q2" placeholder="0"></td></tr>
