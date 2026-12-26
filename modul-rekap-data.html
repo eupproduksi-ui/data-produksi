@@ -18,10 +18,11 @@ body{background:#f4f6f9;min-height:100vh}
 .rd-mesin-grid{display:flex;flex-direction:column;gap:10px}
 .rd-mesin-card{background:#fff;border:1px solid #dfe4ec;border-radius:8px;padding:16px 20px;text-align:left;color:#1155cc;font-weight:bold;cursor:pointer}
 .rd-mesin-card:hover{background:#1155cc;color:#fff}
-/* ===== PILLS PRODUK (horizontal, wrap di HP) ===== */
-.rd-prod-wrap{display:flex;flex-wrap:wrap;gap:8px}
+/* ===== PILLS PRODUK (horizontal, tetap tampil di atas tabel) ===== */
+.rd-prod-wrap{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
 .rd-prod-pill{background:#fff;border:1px solid #1155cc;color:#1155cc;border-radius:20px;padding:10px 18px;font-size:13px!important;font-weight:bold;cursor:pointer;white-space:nowrap}
-.rd-prod-pill:hover{background:#1155cc;color:#fff}
+.rd-prod-pill:hover{background:#e8f0fe}
+.rd-prod-pill.active{background:#1155cc;color:#fff}
 /* ===== TABEL DATA ===== */
 .rd-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid #e3e7ee;border-radius:8px;background:#fff}
 .rd-tbl{border-collapse:collapse;width:100%;white-space:nowrap}
@@ -44,7 +45,7 @@ body{background:#f4f6f9;min-height:100vh}
 </head>
 <body>
 <div class="rd-container">
-  <div class="rd-crumb" id="rd-crumb"><button onclick="rdBack()">◀</button><span id="rd-crumb-t">REKAP DATA</span></div>
+  <div class="rd-crumb"><button onclick="rdBack()">◀</button><span id="rd-crumb-t">REKAP DATA / PILIH MESIN</span></div>
 
   <!-- LAYAR 1: PILIH MESIN -->
   <section id="rd-v-mesin">
@@ -52,18 +53,14 @@ body{background:#f4f6f9;min-height:100vh}
     <div class="rd-mesin-grid" id="rd-mesin-grid"></div>
   </section>
 
-  <!-- LAYAR 2: PILIH PRODUK (horizontal pills) -->
+  <!-- LAYAR 2: PILLS PRODUK (horizontal) + TABEL DATA di bawahnya -->
   <section id="rd-v-prod" style="display:none">
-    <div class="rd-card"><div class="rd-hd" id="rd-prod-hd">PILIH PRODUK</div></div>
+    <div class="rd-card"><div class="rd-hd" id="rd-prod-hd">PRODUK</div></div>
     <div class="rd-prod-wrap" id="rd-prod-wrap"></div>
-  </section>
-
-  <!-- LAYAR 3: TABEL DATA -->
-  <section id="rd-v-data" style="display:none">
     <div class="rd-card">
       <div class="rd-hd" id="rd-data-hd">DATA</div>
-      <div class="rd-info" id="rd-info" style="text-align:center;color:#666;font-size:12px;margin-bottom:10px"></div>
-      <div id="rd-area"></div>
+      <div id="rd-info" style="text-align:center;color:#666;font-size:12px;margin-bottom:10px"></div>
+      <div id="rd-area"><div class="empty-state">PILIH PRODUK DI ATAS</div></div>
     </div>
   </section>
 </div>
@@ -80,7 +77,7 @@ const PRODUK_TRUSS=['TASO (TS) C75.75','TASO (TS) C75.65','KASO (KSO) C75.75','K
 function isRengg(m){return String(m||'').toUpperCase().indexOf('RENG')===0;}
 function produkList(m){return isRengg(m)?PRODUK_RENG:PRODUK_TRUSS;}
 
-var RD_MESIN=null,RD_PRODUK=null,RD_HIST=[];
+var RD_MESIN=null,RD_PRODUK=null;
 
 function sessNama(){try{var s=localStorage.getItem('EUP_SESSION');if(s){var o=JSON.parse(s);return String(o.nama||o.username||'').toUpperCase();}}catch(e){}return '';}
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
@@ -90,20 +87,18 @@ function fmtTgl(s){if(!s)return '-';var m=String(s).match(/^(\d{4})-(\d{2})-(\d{
 function joinRincian(a){return (a&&a.length)?a.map(fmt).join(' + '):'-';}
 function tsOf(id){var m=String(id||'').match(/(\d{10,})/);return m?Number(m[1]):0;}
 
-function show(name){
-  ['mesin','prod','data'].forEach(function(v){document.getElementById('rd-v-'+v).style.display=(v===name)?'':'none';});
+function updateCrumb(){
   var t=document.getElementById('rd-crumb-t');
-  if(name==='mesin')t.textContent='REKAP DATA / PILIH MESIN';
-  else if(name==='prod')t.textContent='REKAP DATA / '+esc(RD_MESIN);
-  else t.textContent='REKAP DATA / '+esc(RD_MESIN)+' / '+esc(RD_PRODUK);
+  if(document.getElementById('rd-v-mesin').style.display!=='none')t.textContent='REKAP DATA / PILIH MESIN';
+  else t.textContent='REKAP DATA / '+RD_MESIN+(RD_PRODUK?' / '+RD_PRODUK:'');
+}
+function show(name){
+  document.getElementById('rd-v-mesin').style.display=(name==='mesin')?'':'none';
+  document.getElementById('rd-v-prod').style.display=(name==='prod')?'':'none';
+  updateCrumb();
   window.scrollTo(0,0);
 }
-function rdBack(){
-  var cur=document.querySelector('section:not([style*="display: none"])').id;
-  if(cur==='rd-v-prod')show('mesin');
-  else if(cur==='rd-v-data')show('prod');
-  else show('mesin');
-}
+function rdBack(){show('mesin');}
 
 function renderMesin(){
   document.getElementById('rd-mesin-grid').innerHTML=MESIN_LIST.map(function(m){
@@ -111,21 +106,25 @@ function renderMesin(){
   }).join('');
 }
 function rdPickMesin(m){
-  RD_MESIN=m;
-  var list=produkList(m);
+  RD_MESIN=m;RD_PRODUK=null;
   document.getElementById('rd-prod-hd').textContent='PRODUK — '+m;
-  document.getElementById('rd-prod-wrap').innerHTML=list.map(function(p){
-    return '<button class="rd-prod-pill" onclick="rdPickProduk(\''+att(p)+'\')">'+esc(p)+'</button>';
+  document.getElementById('rd-prod-wrap').innerHTML=produkList(m).map(function(p){
+    return '<button class="rd-prod-pill" data-p="'+att(p)+'" onclick="rdPickProduk(\''+att(p)+'\')">'+esc(p)+'</button>';
   }).join('');
+  document.getElementById('rd-data-hd').textContent='DATA';
+  document.getElementById('rd-info').textContent='';
+  document.getElementById('rd-area').innerHTML='<div class="empty-state">PILIH PRODUK DI ATAS</div>';
   show('prod');
 }
 
 async function rdPickProduk(p){
   RD_PRODUK=p;
+  /* tandai pill aktif — pills TETAP tampil, tidak pindah layar */
+  document.querySelectorAll('#rd-prod-wrap .rd-prod-pill').forEach(function(b){b.classList.toggle('active',b.getAttribute('data-p')===p);});
+  updateCrumb();
   document.getElementById('rd-data-hd').textContent=RD_MESIN+' · '+p;
   document.getElementById('rd-info').textContent='';
   document.getElementById('rd-area').innerHTML='<div class="empty-state">Memuat...</div>';
-  show('data');
   try{
     var rows=await rdFetch(RD_MESIN,p);
     var cards=rdAggregate(rows);
