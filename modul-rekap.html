@@ -25,7 +25,6 @@ body{background:#f4f6f9;min-height:100vh;display:flex;flex-direction:column}
 .mc-name{flex:1;min-width:0}
 .mc-exp{background:#1155cc;color:#fff;border:none;border-radius:6px;padding:8px 14px;font-weight:bold;font-size:12px;letter-spacing:1px;cursor:pointer;flex:0 0 auto}
 .mc-exp:active{background:#0d3f92}
-/* ===== TOMBOL EXPORT DISEMBUNYIKAN SEMENTARA (nanti dibuat ulang) ===== */
 .mc-exp{display:none!important}
 .table-wrap{overflow-x:auto;border:1px solid #e3e7ee;border-radius:6px}
 table{border-collapse:collapse;white-space:nowrap}
@@ -41,43 +40,62 @@ tr:nth-child(even) td{background:#f7f9fc}
 .empty-state{text-align:center;padding:50px;color:#888}
 .empty-state h3{font-size:20px;margin-bottom:10px;color:#1155cc}
 .footer{text-align:center;padding:20px;color:#666;font-size:12px;font-weight:bold;letter-spacing:1px;margin-top:auto;position:static}
-/* dropdown EXPORT */
 .mc-menu{position:absolute;z-index:300;background:#fff;border:1px solid #dfe4ec;border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.18);padding:6px;min-width:150px;display:flex;flex-direction:column;gap:2px}
 .mc-menu.hidden{display:none}
 .mc-menu button{background:none;border:none;text-align:left;padding:9px 12px;font-weight:bold;color:#112233;cursor:pointer;border-radius:6px;font-size:14px}
 .mc-menu button:hover{background:#eef2f8}
-/* print */
 #mc-print{display:none}
 @page{size:A3 landscape;margin:8mm}
 @media print{
   body.mc-printing > *:not(#mc-print){display:none!important}
   #mc-print{display:block!important}
 }
+/* ===== POLA REKAP DATA: breadcrumb + pills + tabel header-beku ===== */
+.rk-crumb{display:flex;align-items:center;gap:12px;margin-bottom:14px;background:#fff;border:1px solid #e3e7ee;border-radius:8px;padding:12px 14px}
+.rk-crumb button{background:#fff;border:1px solid #dfe4ec;border-radius:8px;padding:8px 14px;color:#1155cc;cursor:pointer}
+.rk-crumb span{color:#1155cc;letter-spacing:1px;text-transform:uppercase;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px!important;font-weight:bold}
+.rk-hd{text-align:center;color:#1155cc;font-size:16px;padding:10px 0 6px;border-bottom:2px solid #1155cc;margin-bottom:12px;letter-spacing:1px;font-weight:bold}
+.rk-prod-wrap{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.rk-prod-pill{background:#fff;border:1px solid #1155cc;color:#1155cc;border-radius:20px;padding:10px 18px;font-size:13px!important;font-weight:bold;cursor:pointer;white-space:nowrap}
+.rk-prod-pill:hover{background:#e8f0fe}
+.rk-prod-pill.active{background:#1155cc;color:#fff}
+.rk-card{background:#fff;border:1px solid #e3e7ee;border-radius:8px;padding:14px;margin-bottom:14px}
+.rk-wrap{overflow:auto;max-height:70vh;border:1px solid #e3e7ee;border-radius:8px;background:#fff}
+table.rk-tbl{border-collapse:separate;border-spacing:0;width:100%;white-space:nowrap}
+.rk-tbl th{position:sticky;top:0;z-index:2;background:#1155cc;color:#fff;padding:9px 10px;border:0;border-bottom:1px solid #0d3f92;border-right:1px solid #0d3f92;text-align:center;font-size:12px!important;letter-spacing:.5px}
+.rk-tbl th:last-child{border-right:none}
+.rk-tbl td{padding:9px 10px;border:0;border-bottom:1px solid #e3e7ee;border-right:1px solid #e3e7ee;text-align:center;font-size:13px!important;color:#112233;vertical-align:middle}
+.rk-tbl td:last-child{border-right:none}
+.rk-tbl td.l{text-align:left;white-space:normal;min-width:120px}
+.rk-tbl tr:nth-child(even) td{background:#f7f9fc}
+@media(max-width:700px){
+  .main{padding:10px}
+  .rk-wrap{max-height:65vh}
+  .rk-tbl th{padding:6px 4px;font-size:10px!important}
+  .rk-tbl td{padding:6px 4px;font-size:11px!important}
+  .rk-tbl td.l{min-width:100px}
+  .rk-prod-pill{padding:8px 14px;font-size:12px!important}
+}
 </style>
 </head>
 <body>
 <main class="main">
-  <!-- PILIH MESIN -->
-  <div class="subview" id="rk-mesin">
-    <div class="card">
-      <div class="data-header"><div style="display:flex;align-items:center;gap:10px"><h2>PILIH MESIN</h2></div></div>
-    </div>
-    <div class="mesin-list" id="mesin-grid"></div>
-  </div>
+  <div class="rk-crumb"><button onclick="rkBack()">◀</button><span id="rk-crumb-t">REKAP DIMENSI / PILIH MESIN</span></div>
 
-  <!-- REKAP DATA -->
-  <div class="subview" id="rk-list">
-    <div class="card">
-      <div class="data-header">
-        <div style="display:flex;align-items:center;gap:10px">
-          <button class="back-btn" onclick="rkShow('mesin')">◀</button>
-          <h2 id="rk-title">REKAP DIMENSI</h2>
-        </div>
-        <button class="btn-outline" onclick="loadRekap()">🔄 REFRESH</button>
-      </div>
-      <div id="rk-table"></div>
+  <!-- LAYAR 1: PILIH MESIN -->
+  <section id="rk-v-mesin" class="subview active">
+    <div class="rk-card"><div class="rk-hd">PILIH MESIN</div></div>
+    <div class="mesin-list" id="mesin-grid"></div>
+  </section>
+
+  <!-- LAYAR 2: PILLS PRODUK + TABEL -->
+  <section id="rk-v-prod" class="subview">
+    <div class="rk-prod-wrap" id="rk-prod-wrap"></div>
+    <div class="rk-card">
+      <div id="rk-info" style="text-align:center;color:#666;font-size:12px;margin-bottom:10px;font-weight:bold"></div>
+      <div id="rk-area"><div class="empty-state">PILIH PRODUK DI ATAS</div></div>
     </div>
-  </div>
+  </section>
 </main>
 <footer class="footer">EUP GUDANG TAIPA</footer>
 
@@ -95,10 +113,13 @@ const SUPABASE_URL='https://ijefhnwfpkzmqskkqjhr.supabase.co';
 const SUPABASE_KEY='sb_publishable_cmk5cFjdhUZiBaE8kZFvxg_aFRGCr2s';
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const MESIN_LIST=['RENGG 031-F','RENGG 033-F','TRUSS-038-F','TRUSS-039-F','TRUSS-043-F'];
+const PRODUK_RENG=['TASO (MX) R32.45','KASO (KXO) R32.45','KASO (KXO) R32.40'];
+const PRODUK_TRUSS=['TASO (TS) C75.75','TASO (TS) C75.65','KASO (KSO) C75.75','KASO (KSO) C75.65'];
 function isRengg(m){return String(m||'').toUpperCase().indexOf('RENGG')===0;}
+function produkList(m){return isRengg(m)?PRODUK_RENG:PRODUK_TRUSS;}
 function dimBases(m){return isRengg(m)?[32,24,10,10,3,3]:[74,35,32,8,8];}
 const DB_PREFIX=['dim_32_','dim_24_','dim_10a_','dim_10b_','dim_3a_','dim_3b_'];
-let CURRENT_MESIN='';
+let RK_MESIN='',RK_PRODUK=null;
 var MC_MESIN='';
 
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
@@ -112,48 +133,85 @@ function toast(m,t){
   el.style.cssText='position:fixed;top:20px;left:50%;transform:translateX(-50%);z-index:2000;box-shadow:0 4px 12px rgba(0,0,0,.2)';
   document.body.appendChild(el);setTimeout(()=>el.remove(),2500);
 }
+
+/* ===== NAVIGASI 2 LAYAR ===== */
+function updateCrumb(){
+  var t=document.getElementById('rk-crumb-t');
+  if(document.getElementById('rk-v-mesin').classList.contains('active'))t.textContent='REKAP DIMENSI / PILIH MESIN';
+  else t.textContent='REKAP DIMENSI / '+RK_MESIN+(RK_PRODUK?' / '+RK_PRODUK:'');
+}
 function rkShow(name){
-  ['mesin','list'].forEach(v=>document.getElementById('rk-'+v).classList.toggle('active',v===name));
+  document.getElementById('rk-v-mesin').classList.toggle('active',name==='mesin');
+  document.getElementById('rk-v-prod').classList.toggle('active',name==='prod');
+  updateCrumb();
   window.scrollTo(0,0);
 }
+function rkBack(){rkShow('mesin');}
+
 function renderMesinGrid(){
   document.getElementById('mesin-grid').innerHTML=MESIN_LIST.map(function(m){
-    return '<div class="mesin-card" onclick="pilihMesin(\''+m+'\')">'+
+    return '<div class="mesin-card" onclick="rkPickMesin(\''+m+'\')">'+
       '<span class="mc-name">'+esc(m)+'</span>'+
       '<button class="mc-exp" onclick="event.stopPropagation();mcExportOpen(\''+m+'\',this)">EXPORT ▾</button>'+
     '</div>';
   }).join('');
 }
-function pilihMesin(m){
-  CURRENT_MESIN=m;
-  document.getElementById('rk-title').textContent='REKAP DIMENSI '+m;
-  rkShow('list');loadRekap();
+function rkPickMesin(m){
+  RK_MESIN=m;RK_PRODUK=null;
+  document.getElementById('rk-prod-wrap').innerHTML=produkList(m).map(function(p){
+    return '<button class="rk-prod-pill" data-p="'+esc(p)+'" onclick="rkPickProduk(\''+esc(p)+'\')">'+esc(p)+'</button>';
+  }).join('');
+  document.getElementById('rk-info').textContent='';
+  document.getElementById('rk-area').innerHTML='<div class="empty-state">PILIH PRODUK DI ATAS</div>';
+  rkShow('prod');
 }
 
-async function loadRekap(){
-  const box=document.getElementById('rk-table');
-  box.innerHTML='<div class="empty-state">Memuat...</div>';
-  const {data,error}=await sb.from('dimensi').select('*').eq('mesin',CURRENT_MESIN);
-  if(error){box.innerHTML='<div class="status err">'+error.message+'</div>';return;}
-  const arr=(data||[]).sort((a,b)=>String(a.tanggal).localeCompare(String(b.tanggal))||Number(a.nor)-Number(b.nor));
-  if(!arr.length){box.innerHTML='<div class="empty-state"><h3>Belum ada data</h3><p>Tidak ada data dimensi untuk '+esc(CURRENT_MESIN)+'</p></div>';return;}
+async function rkPickProduk(p){
+  RK_PRODUK=p;
+  document.querySelectorAll('#rk-prod-wrap .rk-prod-pill').forEach(function(b){b.classList.toggle('active',b.getAttribute('data-p')===p);});
+  updateCrumb();
+  document.getElementById('rk-info').textContent='';
+  document.getElementById('rk-area').innerHTML='<div class="empty-state">Memuat...</div>';
+  try{
+    var rows=await rkFetch(RK_MESIN,p);
+    document.getElementById('rk-info').textContent=rows.length?('TOTAL '+rows.length+' DATA'):'BELUM ADA DATA';
+    document.getElementById('rk-area').innerHTML=rows.length?rkRender(rows):'<div class="empty-state">BELUM ADA DATA<br>untuk mesin '+esc(RK_MESIN)+' · produk '+esc(p)+'</div>';
+  }catch(e){
+    document.getElementById('rk-area').innerHTML='<div class="status err">GAGAL MUAT: '+esc(e.message||e)+'</div>';
+  }
+}
 
-  const bases=dimBases(CURRENT_MESIN);
-  let head='<tr><th>NO</th><th>TANGGAL</th><th>OPERATOR</th><th>MESIN</th><th>NAMA PRODUK</th><th>KPC</th><th>PANJANG</th>';
-  for(let row=1;row<=3;row++){bases.forEach(b=>head+='<th>'+b+' ± 1</th>');}
+async function rkFetch(m,p){
+  var out=[],from=0,step=1000;
+  for(;;){
+    var r=await sb.from('dimensi').select('*').eq('mesin',m).eq('nama_produk',p)
+      .order('tanggal',{ascending:true}).order('nor',{ascending:true}).range(from,from+step-1);
+    if(r.error)throw r.error;
+    out=out.concat(r.data||[]);
+    if(!r.data||r.data.length<step)break;
+    from+=step;
+  }
+  return out;
+}
+
+/* ===== TABEL: semua kolom selalu tampil, header beku ===== */
+function rkRender(rows){
+  var bases=dimBases(RK_MESIN);
+  var head='<tr><th>NO</th><th>TANGGAL</th><th>OPERATOR</th><th>MESIN</th><th>NAMA PRODUK</th><th>KPC</th><th>PANJANG</th>';
+  for(var row=1;row<=3;row++){bases.forEach(function(b){head+='<th>'+b+' ± 1</th>';});}
   head+='<th>LEBAR BAWAH</th><th>BOW</th><th>CEMBER</th><th>TWIST</th><th>BERAT</th></tr>';
-
-  let body='';
-  arr.forEach(r=>{
-    body+='<tr><td>'+esc(r.nor)+'</td><td>'+fmtTgl(r.tanggal)+'</td><td>'+esc(r.operator)+'</td><td>'+esc(r.mesin)+'</td><td>'+esc(r.nama_produk)+'</td><td>'+esc(r.kpc_produk)+'</td><td>'+esc(r.panjang_produk||'-')+'</td>';
-    for(let row=1;row<=3;row++){
-      bases.forEach((b,c)=>{body+='<td>'+fmt2(r[DB_PREFIX[c]+row])+'</td>';});
-    }
+  var body='';
+  rows.forEach(function(r){
+    body+='<tr><td>'+esc(r.nor)+'</td><td>'+fmtTgl(r.tanggal)+'</td>'+
+      '<td class="l">'+esc(r.operator)+'</td>'+
+      '<td class="l">'+esc(r.mesin)+'</td>'+
+      '<td class="l">'+esc(r.nama_produk)+'</td>'+
+      '<td class="l">'+esc(r.kpc_produk)+'</td>'+
+      '<td>'+esc(r.panjang_produk||'-')+'</td>';
+    for(var rw=1;rw<=3;rw++){bases.forEach(function(b,c){body+='<td>'+fmt2(r[DB_PREFIX[c]+rw])+'</td>';});}
     body+='<td>'+fmt2(r.lb)+'</td><td>'+fmt0(r.bow)+'</td><td>'+fmt0(r.cember)+'</td><td>'+fmt0(r.twist)+'</td><td>'+fmt0(r.berat)+'</td></tr>';
   });
-
-  box.innerHTML='<div class="table-wrap"><table>'+head+body+'</table></div>';
-  toast('✅ Rekap dimuat ('+arr.length+' data)','ok');
+  return '<div class="rk-wrap"><table class="rk-tbl">'+head+body+'</table></div>';
 }
 
 /* ================= EXPORT PER MESIN (logika utuh, tombol disembunyikan) ================= */
@@ -220,8 +278,6 @@ function mcDoPrint(html){
   window.addEventListener('afterprint',done);
   setTimeout(function(){window.print();},60);
 }
-
-/* ===== EXCEL WEB: clipboard TABEL HTML (angka bersih) + TSV cadangan ===== */
 function legacyCopy(txt){
   try{
     var ta=document.createElement('textarea');ta.value=txt;ta.setAttribute('readonly','');
@@ -255,9 +311,7 @@ function mcExcelWeb(){
     var t=mcBuild(m,rows);
     return {t:t, txt:mcTsv(t), n:rows.length};
   });
-
   var hasCI=!!(window.ClipboardItem&&navigator.clipboard&&navigator.clipboard.write);
-
   if(hasCI){
     var htmlP=fp.then(function(d){return new Blob([mcHtmlTable(d.t)],{type:'text/html'});});
     var txtP=fp.then(function(d){return new Blob([d.txt],{type:'text/plain'});});
@@ -266,7 +320,6 @@ function mcExcelWeb(){
     catch(e){clipP=Promise.reject(e);}
     var ciOkP=clipP.then(function(){return true;},function(){return false;});
     var win=null;try{win=window.open('about:blank','_blank');}catch(e){win=null;}
-
     if(!win){
       Promise.all([fp,ciOkP]).then(function(r){
         toast(r[1]?('✅ Data tersalin. Popup diblokir — izinkan popup atau buka Excel Web manual, lalu Paste di A1.'):'⚠️ Salin gagal. Tekan menu Copy lalu Paste.',r[1]?'ok':'err');
@@ -280,7 +333,6 @@ function mcExcelWeb(){
     }).catch(function(e){try{win.close();}catch(er){}toast('Gagal: '+(e.message||e),'err');});
     return;
   }
-
   toast('MEMUAT DATA '+m+'...','ok');
   fp.then(function(d){
     return copyText(d.txt).then(function(ok){
@@ -290,7 +342,6 @@ function mcExcelWeb(){
     });
   }).catch(function(e){toast('Gagal: '+(e.message||e),'err');});
 }
-
 async function mcAct(act){
   var m=MC_MESIN;mcCloseMenu();
   if(!m)return;
