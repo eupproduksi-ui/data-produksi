@@ -123,7 +123,7 @@ async function rdPickProduk(p){
   try{
     var rows=await rdFetch(RD_MESIN,p);
     var cards=rdAggregate(rows);
-    document.getElementById('rd-info').textContent=cards.length?('TOTAL '+cards.length+' PAKET'):'BELUM ADA DATA';
+    document.getElementById('rd-info').textContent=cards.length?('TOTAL '+cards.length+' DATA'):'BELUM ADA DATA';
     document.getElementById('rd-area').innerHTML=cards.length?rdRender(cards):'<div class="empty-state">BELUM ADA DATA<br>untuk mesin '+esc(RD_MESIN)+' · produk '+esc(p)+'</div>';
   }catch(e){
     document.getElementById('rd-area').innerHTML='<div class="err-msg">GAGAL MUAT: '+esc(e.message||e)+'</div>';
