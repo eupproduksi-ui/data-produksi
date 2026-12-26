@@ -152,7 +152,7 @@ function rpSortKron(rows){
   });
 }
 function rpTable(rows){
-  var head='<tr><th>NO</th><th>HARI</th><th>TANGGAL</th><th>PRODUK</th><th>WAKTU</th><th>AKSI</th></tr>';
+  var head='<tr><th>NO</th><th>HARI</th><th>TANGGAL</th><th>MESIN</th><th>PRODUK</th><th>WAKTU</th><th>AKSI</th></tr>';
   var body='';
   rows.forEach(function(r,i){
     var la="data-id='"+att(r.id)+"' data-tgl='"+att(r.tanggal)+"' data-msin='"+att(r.mesin)+"' data-prod='"+att(r.produk)+"'";
@@ -160,6 +160,7 @@ function rpTable(rows){
       '<td>'+(i+1)+'</td>'+
       '<td>'+esc(rpNamaHari(r.tanggal))+'</td>'+
       '<td>'+esc(fmtTgl(r.tanggal))+'</td>'+
+      '<td>'+esc(r.mesin||'-')+'</td>'+
       '<td>'+esc(r.produk||'-')+'</td>'+
       '<td>'+esc(rpWkOf(r))+'</td>'+
       '<td><span class="rp-act">'+
