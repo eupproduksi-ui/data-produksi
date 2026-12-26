@@ -21,7 +21,6 @@ body{background:#f4f6f9;min-height:100vh}
 .rd-prod-pill{background:#fff;border:1px solid #1155cc;color:#1155cc;border-radius:20px;padding:10px 18px;font-size:13px!important;font-weight:bold;cursor:pointer;white-space:nowrap}
 .rd-prod-pill:hover{background:#e8f0fe}
 .rd-prod-pill.active{background:#1155cc;color:#fff}
-/* ===== TABEL: wrap jadi kotak scroll (vertikal+horizontal), header sticky ===== */
 .rd-wrap{overflow:auto;max-height:70vh;border:1px solid #e3e7ee;border-radius:8px;background:#fff}
 .rd-tbl{border-collapse:separate;border-spacing:0;width:100%;white-space:nowrap}
 .rd-tbl th{position:sticky;top:0;z-index:2;background:#1155cc;color:#fff;padding:9px 10px;border-bottom:1px solid #0d3f92;border-right:1px solid #0d3f92;text-align:center;font-size:12px!important;letter-spacing:.5px}
@@ -128,7 +127,6 @@ async function rdPickProduk(p){
   }
 }
 
-/* urut ambil dari tanggal TERLAMA (ascending) */
 async function rdFetch(mesin,produk){
   var out=[],from=0,step=1000;
   for(;;){
@@ -152,24 +150,18 @@ function rdAggregate(rows){
     if(i)o.inputan.push(i);if(p)o.prime.push(p);if(rm)o.rm.push(rm);if(rc)o.rc.push(rc);if(sc)o.sc.push(sc);if(npv)o.np.push(npv);
     o.tot+=i;o.npSum+=npv;o.totMax=o.tot+o.npSum;o.pot+=p+rm+rc+sc;
   });
-  /* URUT DARI TANGGAL TERLAMA -> terbaru; NO 1 = paling lama */
   return Object.values(g).sort(function(a,b){
     if(a.tanggal!==b.tanggal)return a.tanggal<b.tanggal?-1:1;
     return a.tsMin-b.tsMin;
   });
 }
 
+/* ===== SEMUA KOLOM SELALU TAMPIL (walau isi '-') ===== */
 function rdRender(cards){
-  var showRm=cards.some(function(c){return c.rm.length});
-  var showRc=cards.some(function(c){return c.rc.length});
-  var showSc=cards.some(function(c){return c.sc.length});
-  var showNp=cards.some(function(c){return c.np.length});
-  var h='<div class="rd-wrap"><table class="rd-tbl"><tr><th>NO</th><th>TANGGAL</th><th>OPERATOR</th><th>MESIN</th><th>NAMA PRODUK</th><th>KPC</th><th>PANJANG COIL</th><th>INPUTAN</th><th>PRIME</th>';
-  if(showRm)h+='<th>RIJEK MESIN</th>';
-  if(showRc)h+='<th>RIJEK COIL</th>';
-  if(showSc)h+='<th>SCRAP</th>';
-  if(showNp)h+='<th>NON PRIME</th>';
-  h+='<th>TOTAL</th><th>TOTAL MAX</th><th>TOTAL POTONGAN</th></tr>';
+  var h='<div class="rd-wrap"><table class="rd-tbl"><tr>'+
+    '<th>NO</th><th>TANGGAL</th><th>OPERATOR</th><th>MESIN</th><th>NAMA PRODUK</th><th>KPC</th><th>PANJANG COIL</th>'+
+    '<th>INPUTAN</th><th>PRIME</th><th>RIJEK MESIN</th><th>RIJEK COIL</th><th>SCRAP</th><th>NON PRIME</th>'+
+    '<th>TOTAL</th><th>TOTAL MAX</th><th>TOTAL POTONGAN</th></tr>';
   cards.forEach(function(c,i){
     h+='<tr><td>'+(i+1)+'</td><td>'+fmtTgl(c.tanggal)+'</td>'+
        '<td class="l">'+esc(c.operator||'-')+'</td>'+
@@ -178,12 +170,12 @@ function rdRender(cards){
        '<td class="l">'+esc(c.kpc||'-')+'</td>'+
        '<td>'+esc(c.coil||'-')+'</td>'+
        '<td class="l">'+joinRincian(c.inputan)+'</td>'+
-       '<td class="l">'+joinRincian(c.prime)+'</td>';
-    if(showRm)h+='<td class="l">'+joinRincian(c.rm)+'</td>';
-    if(showRc)h+='<td class="l">'+joinRincian(c.rc)+'</td>';
-    if(showSc)h+='<td class="l">'+joinRincian(c.sc)+'</td>';
-    if(showNp)h+='<td class="l">'+joinRincian(c.np)+'</td>';
-    h+='<td class="tot">'+fmt(c.tot)+'</td>'+
+       '<td class="l">'+joinRincian(c.prime)+'</td>'+
+       '<td class="l">'+joinRincian(c.rm)+'</td>'+
+       '<td class="l">'+joinRincian(c.rc)+'</td>'+
+       '<td class="l">'+joinRincian(c.sc)+'</td>'+
+       '<td class="l">'+joinRincian(c.np)+'</td>'+
+       '<td class="tot">'+fmt(c.tot)+'</td>'+
        '<td class="tot">'+fmt(c.totMax)+'</td>'+
        '<td>'+fmt(c.pot)+'</td></tr>';
   });
