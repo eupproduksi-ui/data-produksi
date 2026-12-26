@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rekap Data</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Arial',Helvetica,sans-serif!important;font-size:14px!important;font-weight:bold!important}
+body{background:#f4f6f9;min-height:100vh}
+.rd-container{padding:16px;padding-bottom:80px}
+.rd-card{background:#fff;border:1px solid #e3e7ee;border-radius:8px;padding:14px;margin-bottom:14px}
+.rd-hd{text-align:center;color:#1155cc;font-size:16px;padding:10px 0 6px;border-bottom:2px solid #1155cc;margin-bottom:12px;letter-spacing:1px}
+.rd-info{text-align:center;color:#666;font-size:12px;margin-bottom:10px}
+.rd-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid #e3e7ee;border-radius:8px;background:#fff}
+.rd-tbl{border-collapse:collapse;width:100%;white-space:nowrap}
+.rd-tbl th{background:#1155cc;color:#fff;padding:9px 10px;border:1px solid #0d3f92;text-align:center;font-size:12px!important;letter-spacing:.5px}
+.rd-tbl td{padding:9px 10px;border:1px solid #e3e7ee;text-align:center;font-size:13px!important;color:#112233;vertical-align:middle}
+.rd-tbl td.l{text-align:left;white-space:normal;min-width:120px}
+.rd-tbl td.tot{color:#1155cc}
+.rd-tbl tr:nth-child(even) td{background:#f7f9fc}
+.empty-state{text-align:center;padding:40px;color:#888}
+.err-msg{color:red;text-align:center;padding:20px;font-weight:bold;background:#fee;border-radius:8px}
+@media(max-width:700px){
+  .rd-container{padding:10px}
+  .rd-card{padding:10px}
+  .rd-tbl th{padding:6px 4px;font-size:10px!important}
+  .rd-tbl td{padding:6px 4px;font-size:11px!important}
+  .rd-tbl td.l{min-width:100px}
+}
+</style>
+</head>
+<body>
+<div class="rd-container">
+  <div class="rd-card">
+    <div class="rd-hd">REKAP DATA</div>
+    <div class="rd-info" id="rd-info"></div>
+    <div id="rd-area"></div>
+  </div>
+</div>
+
+<script>
+const SUPABASE_URL='https://ijefhnwfpkzmqskkqjhr.supabase.co';
+const SUPABASE_KEY='sb_publishable_cmk5cFjdhUZiBaE8kZFvxg_aFRGCr2s';
+const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const TABEL='buku_produksi';
+
+function rdSess(){try{var s=localStorage.getItem('EUP_SESSION');if(s){var o=JSON.parse(s);return String(o.nama||o.username||'').toUpperCase();}}catch(e){}return '';}
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function fmt(n){return Number(n||0).toLocaleString('id-ID');}
+function fmtTgl(s){if(!s)return '-';var m=String(s).match(/^(\d{4})-(\d{2})-(\d{2})/);if(m)return m[3]+'/'+m[2]+'/'+m[1];return s;}
+function joinRincian(a){return (a&&a.length)?a.map(fmt).join(' + '):'-';}
+function tsOf(id){var m=String(id||'').match(/(\d{10,})/);return m?Number(m[1]):0;}
+
+/* ===== ambil SEMUA riwayat (paging 1000/baris, aman dari limit Supabase) =====
+   ASUMSI: semua riwayat urut tanggal terbaru->lama.
+   MAU HARI INI SAJA? ganti isi rdFetchAll() menjadi:
+   return (await sb.from(TABEL).select('*').eq('tanggal',todayISO())).data||[];   ===== */
+function todayISO(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+async function rdFetchAll(){
+  var out=[],from=0,step=1000;
+  for(;;){
+    var r=await sb.from(TABEL).select('*').order('tanggal',{ascending:false}).order('id',{ascending:true}).range(from,from+step-1);
+    if(r.error)throw r.error;
+    out=out.concat(r.data||[]);
+    if(!r.data||r.data.length<step)break;
+    from+=step;
+  }
+  return out;
+}
+
+/* ===== agregasi per paket (NO) seperti dashboard ===== */
+function rdAggregate(rows){
+  var g={};
+  rows.forEach(function(r){
+    var k=(r.mesin||'')+'|'+(r.tanggal||'')+'|'+(r.nor||'')+'|'+(r.produk||'')+'|'+(r.kpc||'')+'|'+(r.panjang_coil||'');
+    if(!g[k])g[k]={tanggal:r.tanggal,mesin:r.mesin,nor:Number(r.nor)||0,operator:r.operator,produk:r.produk,kpc:r.kpc,coil:r.panjang_coil,tsMin:tsOf(r.id),inputan:[],prime:[],rm:[],rc:[],sc:[],tot:0,pot:0};
+    var o=g[k],t=tsOf(r.id);if(t<o.tsMin)o.tsMin=t;
+    var i=Number(r.inputan)||0,p=Number(r.prime)||0,rm=Number(r.rijek_mesin)||0,rc=Number(r.rijek_coil)||0,sc=Number(r.scrap)||0;
+    if(i)o.inputan.push(i);if(p)o.prime.push(p);if(rm)o.rm.push(rm);if(rc)o.rc.push(rc);if(sc)o.sc.push(sc);
+    o.tot+=i;o.pot+=p+rm+rc+sc;
+  });
+  return Object.values(g).sort(function(a,b){
+    if(a.tanggal!==b.tanggal)return a.tanggal<b.tanggal?1:-1;
+    return a.tsMin-b.tsMin;
+  });
+}
+
+function rdRender(cards){
+  var showRm=cards.some(function(c){return c.rm.length});
+  var showRc=cards.some(function(c){return c.rc.length});
+  var showSc=cards.some(function(c){return c.sc.length});
+  var h='<div class="rd-wrap"><table class="rd-tbl"><tr><th>NO</th><th>TANGGAL</th><th>OPERATOR</th><th>MESIN</th><th>NAMA PRODUK</th><th>KPC</th><th>PANJANG COIL</th><th>INPUTAN</th><th>PRIME</th>';
+  if(showRm)h+='<th>RIJEK MESIN</th>';
+  if(showRc)h+='<th>RIJEK COIL</th>';
+  if(showSc)h+='<th>SCRAP</th>';
+  h+='<th>TOTAL</th><th>TOTAL POTONGAN</th></tr>';
+  cards.forEach(function(c,i){
+    h+='<tr><td>'+(i+1)+'</td><td>'+fmtTgl(c.tanggal)+'</td>'+
+       '<td class="l">'+esc(c.operator||'-')+'</td>'+
+       '<td class="l">'+esc(c.mesin||'-')+'</td>'+
+       '<td class="l">'+esc(c.produk||'-')+'</td>'+
+       '<td class="l">'+esc(c.kpc||'-')+'</td>'+
+       '<td>'+esc(c.coil||'-')+'</td>'+
+       '<td class="l">'+joinRincian(c.inputan)+'</td>'+
+       '<td class="l">'+joinRincian(c.prime)+'</td>';
+    if(showRm)h+='<td class="l">'+joinRincian(c.rm)+'</td>';
+    if(showRc)h+='<td class="l">'+joinRincian(c.rc)+'</td>';
+    if(showSc)h+='<td class="l">'+joinRincian(c.sc)+'</td>';
+    h+='<td class="tot">'+fmt(c.tot)+'</td><td>'+fmt(c.pot)+'</td></tr>';
+  });
+  return h+'</table></div>';
+}
+
+(async function init(){
+  if(rdSess()!=='DEDI'){
+    document.getElementById('rd-area').innerHTML='<div class="empty-state">MENU KHUSUS AKUN DEDI</div>';
+    return;
+  }
+  var area=document.getElementById('rd-area');
+  area.innerHTML='<div class="empty-state">Memuat...</div>';
+  try{
+    var rows=await rdFetchAll();
+    var cards=rdAggregate(rows);
+    document.getElementById('rd-info').textContent=cards.length?('TOTAL '+cards.length+' DATA · TANPA FILTER · READ-ONLY'):'';
+    area.innerHTML=cards.length?rdRender(cards):'<div class="empty-state">BELUM ADA DATA</div>';
+  }catch(e){
+    area.innerHTML='<div class="err-msg">GAGAL MUAT: '+esc(e.message||e)+'</div>';
+  }
+})();
+</script>
+</body>
+</html>
