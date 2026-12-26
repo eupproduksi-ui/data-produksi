@@ -8,10 +8,21 @@
 <style>
 *{box-sizing:border-box;margin:0;padding:0;font-family:'Arial',Helvetica,sans-serif!important;font-size:14px!important;font-weight:bold!important}
 body{background:#f4f6f9;min-height:100vh}
-.rd-container{padding:16px;padding-bottom:80px}
+.rd-container{padding:16px;padding-bottom:80px;max-width:1200px;margin:0 auto}
 .rd-card{background:#fff;border:1px solid #e3e7ee;border-radius:8px;padding:14px;margin-bottom:14px}
 .rd-hd{text-align:center;color:#1155cc;font-size:16px;padding:10px 0 6px;border-bottom:2px solid #1155cc;margin-bottom:12px;letter-spacing:1px}
-.rd-info{text-align:center;color:#666;font-size:12px;margin-bottom:10px}
+.rd-crumb{display:flex;align-items:center;gap:12px;margin-bottom:14px;background:#fff;border:1px solid #e3e7ee;border-radius:8px;padding:12px 14px}
+.rd-crumb button{background:#fff;border:1px solid #dfe4ec;border-radius:8px;padding:8px 14px;color:#1155cc;cursor:pointer}
+.rd-crumb span{color:#1155cc;letter-spacing:1px;text-transform:uppercase;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px!important}
+/* ===== GRID MESIN (vertikal) ===== */
+.rd-mesin-grid{display:flex;flex-direction:column;gap:10px}
+.rd-mesin-card{background:#fff;border:1px solid #dfe4ec;border-radius:8px;padding:16px 20px;text-align:left;color:#1155cc;font-weight:bold;cursor:pointer}
+.rd-mesin-card:hover{background:#1155cc;color:#fff}
+/* ===== PILLS PRODUK (horizontal, wrap di HP) ===== */
+.rd-prod-wrap{display:flex;flex-wrap:wrap;gap:8px}
+.rd-prod-pill{background:#fff;border:1px solid #1155cc;color:#1155cc;border-radius:20px;padding:10px 18px;font-size:13px!important;font-weight:bold;cursor:pointer;white-space:nowrap}
+.rd-prod-pill:hover{background:#1155cc;color:#fff}
+/* ===== TABEL DATA ===== */
 .rd-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid #e3e7ee;border-radius:8px;background:#fff}
 .rd-tbl{border-collapse:collapse;width:100%;white-space:nowrap}
 .rd-tbl th{background:#1155cc;color:#fff;padding:9px 10px;border:1px solid #0d3f92;text-align:center;font-size:12px!important;letter-spacing:.5px}
@@ -27,16 +38,34 @@ body{background:#f4f6f9;min-height:100vh}
   .rd-tbl th{padding:6px 4px;font-size:10px!important}
   .rd-tbl td{padding:6px 4px;font-size:11px!important}
   .rd-tbl td.l{min-width:100px}
+  .rd-prod-pill{padding:8px 14px;font-size:12px!important}
 }
 </style>
 </head>
 <body>
 <div class="rd-container">
-  <div class="rd-card">
-    <div class="rd-hd">REKAP DATA</div>
-    <div class="rd-info" id="rd-info"></div>
-    <div id="rd-area"></div>
-  </div>
+  <div class="rd-crumb" id="rd-crumb"><button onclick="rdBack()">◀</button><span id="rd-crumb-t">REKAP DATA</span></div>
+
+  <!-- LAYAR 1: PILIH MESIN -->
+  <section id="rd-v-mesin">
+    <div class="rd-card"><div class="rd-hd">PILIH MESIN</div></div>
+    <div class="rd-mesin-grid" id="rd-mesin-grid"></div>
+  </section>
+
+  <!-- LAYAR 2: PILIH PRODUK (horizontal pills) -->
+  <section id="rd-v-prod" style="display:none">
+    <div class="rd-card"><div class="rd-hd" id="rd-prod-hd">PILIH PRODUK</div></div>
+    <div class="rd-prod-wrap" id="rd-prod-wrap"></div>
+  </section>
+
+  <!-- LAYAR 3: TABEL DATA -->
+  <section id="rd-v-data" style="display:none">
+    <div class="rd-card">
+      <div class="rd-hd" id="rd-data-hd">DATA</div>
+      <div class="rd-info" id="rd-info" style="text-align:center;color:#666;font-size:12px;margin-bottom:10px"></div>
+      <div id="rd-area"></div>
+    </div>
+  </section>
 </div>
 
 <script>
@@ -45,22 +74,73 @@ const SUPABASE_KEY='sb_publishable_cmk5cFjdhUZiBaE8kZFvxg_aFRGCr2s';
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const TABEL='buku_produksi';
 
-function rdSess(){try{var s=localStorage.getItem('EUP_SESSION');if(s){var o=JSON.parse(s);return String(o.nama||o.username||'').toUpperCase();}}catch(e){}return '';}
+const MESIN_LIST=['RENGG 031-F','RENGG 033-F','TRUSS-038-F','TRUSS-039-F','TRUSS-043-F'];
+const PRODUK_RENG=['TASO (MX) R32.45','KASO (KXO) R32.45','KASO (KXO) R32.40'];
+const PRODUK_TRUSS=['TASO (TS) C75.75','TASO (TS) C75.65','KASO (KSO) C75.75','KASO (KSO) C75.65'];
+function isRengg(m){return String(m||'').toUpperCase().indexOf('RENG')===0;}
+function produkList(m){return isRengg(m)?PRODUK_RENG:PRODUK_TRUSS;}
+
+var RD_MESIN=null,RD_PRODUK=null,RD_HIST=[];
+
+function sessNama(){try{var s=localStorage.getItem('EUP_SESSION');if(s){var o=JSON.parse(s);return String(o.nama||o.username||'').toUpperCase();}}catch(e){}return '';}
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function att(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/"/g,'&quot;');}
 function fmt(n){return Number(n||0).toLocaleString('id-ID');}
 function fmtTgl(s){if(!s)return '-';var m=String(s).match(/^(\d{4})-(\d{2})-(\d{2})/);if(m)return m[3]+'/'+m[2]+'/'+m[1];return s;}
 function joinRincian(a){return (a&&a.length)?a.map(fmt).join(' + '):'-';}
 function tsOf(id){var m=String(id||'').match(/(\d{10,})/);return m?Number(m[1]):0;}
 
-/* ===== ambil SEMUA riwayat (paging 1000/baris, aman dari limit Supabase) =====
-   ASUMSI: semua riwayat urut tanggal terbaru->lama.
-   MAU HARI INI SAJA? ganti isi rdFetchAll() menjadi:
-   return (await sb.from(TABEL).select('*').eq('tanggal',todayISO())).data||[];   ===== */
-function todayISO(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
-async function rdFetchAll(){
+function show(name){
+  ['mesin','prod','data'].forEach(function(v){document.getElementById('rd-v-'+v).style.display=(v===name)?'':'none';});
+  var t=document.getElementById('rd-crumb-t');
+  if(name==='mesin')t.textContent='REKAP DATA / PILIH MESIN';
+  else if(name==='prod')t.textContent='REKAP DATA / '+esc(RD_MESIN);
+  else t.textContent='REKAP DATA / '+esc(RD_MESIN)+' / '+esc(RD_PRODUK);
+  window.scrollTo(0,0);
+}
+function rdBack(){
+  var cur=document.querySelector('section:not([style*="display: none"])').id;
+  if(cur==='rd-v-prod')show('mesin');
+  else if(cur==='rd-v-data')show('prod');
+  else show('mesin');
+}
+
+function renderMesin(){
+  document.getElementById('rd-mesin-grid').innerHTML=MESIN_LIST.map(function(m){
+    return '<div class="rd-mesin-card" onclick="rdPickMesin(\''+att(m)+'\')">'+esc(m)+'</div>';
+  }).join('');
+}
+function rdPickMesin(m){
+  RD_MESIN=m;
+  var list=produkList(m);
+  document.getElementById('rd-prod-hd').textContent='PRODUK — '+m;
+  document.getElementById('rd-prod-wrap').innerHTML=list.map(function(p){
+    return '<button class="rd-prod-pill" onclick="rdPickProduk(\''+att(p)+'\')">'+esc(p)+'</button>';
+  }).join('');
+  show('prod');
+}
+
+async function rdPickProduk(p){
+  RD_PRODUK=p;
+  document.getElementById('rd-data-hd').textContent=RD_MESIN+' · '+p;
+  document.getElementById('rd-info').textContent='';
+  document.getElementById('rd-area').innerHTML='<div class="empty-state">Memuat...</div>';
+  show('data');
+  try{
+    var rows=await rdFetch(RD_MESIN,p);
+    var cards=rdAggregate(rows);
+    document.getElementById('rd-info').textContent=cards.length?('TOTAL '+cards.length+' PAKET'):'BELUM ADA DATA';
+    document.getElementById('rd-area').innerHTML=cards.length?rdRender(cards):'<div class="empty-state">BELUM ADA DATA<br>untuk mesin '+esc(RD_MESIN)+' · produk '+esc(p)+'</div>';
+  }catch(e){
+    document.getElementById('rd-area').innerHTML='<div class="err-msg">GAGAL MUAT: '+esc(e.message||e)+'</div>';
+  }
+}
+
+async function rdFetch(mesin,produk){
   var out=[],from=0,step=1000;
   for(;;){
-    var r=await sb.from(TABEL).select('*').order('tanggal',{ascending:false}).order('id',{ascending:true}).range(from,from+step-1);
+    var r=await sb.from(TABEL).select('*').eq('mesin',mesin).eq('produk',produk)
+      .order('tanggal',{ascending:false}).order('id',{ascending:true}).range(from,from+step-1);
     if(r.error)throw r.error;
     out=out.concat(r.data||[]);
     if(!r.data||r.data.length<step)break;
@@ -69,7 +149,6 @@ async function rdFetchAll(){
   return out;
 }
 
-/* ===== agregasi per paket (NO) seperti dashboard ===== */
 function rdAggregate(rows){
   var g={};
   rows.forEach(function(r){
@@ -112,21 +191,13 @@ function rdRender(cards){
   return h+'</table></div>';
 }
 
-(async function init(){
-  if(rdSess()!=='DEDI'){
-    document.getElementById('rd-area').innerHTML='<div class="empty-state">MENU KHUSUS AKUN DEDI</div>';
+(function init(){
+  if(sessNama()!=='DEDI'){
+    document.body.innerHTML='<div class="rd-container"><div class="rd-card"><div class="empty-state">MENU KHUSUS AKUN DEDI</div></div></div>';
     return;
   }
-  var area=document.getElementById('rd-area');
-  area.innerHTML='<div class="empty-state">Memuat...</div>';
-  try{
-    var rows=await rdFetchAll();
-    var cards=rdAggregate(rows);
-    document.getElementById('rd-info').textContent=cards.length?('TOTAL '+cards.length+' DATA · TANPA FILTER · READ-ONLY'):'';
-    area.innerHTML=cards.length?rdRender(cards):'<div class="empty-state">BELUM ADA DATA</div>';
-  }catch(e){
-    area.innerHTML='<div class="err-msg">GAGAL MUAT: '+esc(e.message||e)+'</div>';
-  }
+  renderMesin();
+  show('mesin');
 })();
 </script>
 </body>
