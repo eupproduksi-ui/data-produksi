@@ -75,6 +75,10 @@ body.fp-nofab .fp-fab{display:none!important}
 .fp-edit{cursor:pointer;background:#fff}
 .fp-edit:hover{background:#e8eefb;outline:2px solid #1155cc33}
 .fp-cellin{width:90px;padding:4px 6px;border:1px solid #1155cc;border-radius:4px;text-align:center;background:#fff;font-weight:bold}
+/* ===== FOOTER TABEL: 4 BARIS TOTAL ===== */
+.fp-table tfoot td{background:#1155cc;color:#fff;padding:10px 14px;font-weight:bold;font-size:13px!important;border:1px solid #0d3f92;letter-spacing:.5px}
+.fp-table tfoot .fp-foot-label{text-align:right;padding-right:20px;background:#0d3f92}
+.fp-table tfoot .fp-foot-val{text-align:left;color:#fff3cd;font-size:14px!important;background:#1155cc;min-width:100px}
 .fp-det-head{display:flex;gap:10px;align-items:center;margin-bottom:12px}
 .fp-det-no{background:#1155cc;color:#fff;border-radius:16px;padding:7px 16px;font-weight:bold}
 .fp-sep{display:flex;align-items:center;justify-content:space-between;background:#fff3cd;border-top:3px double #1155cc;border-bottom:3px double #1155cc;padding:10px 14px;margin:0 0 14px;color:#1155cc;letter-spacing:1px}
@@ -303,7 +307,6 @@ function fpEsc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g
 function fpToday(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
 function fpDispDate(k){return String(k).split('-').reverse().join('/')}
 function fpIsDesktop(){try{return window.matchMedia('(pointer: fine)').matches;}catch(e){return false;}}
-/* ===== HELPER: ambil milidetik dari id BP-<ts>-... (fallback 0) ===== */
 function tsOfId(id){var m=String(id||'').match(/(\d{10,})/);return m?Number(m[1]):0;}
 function fpShiftOf(id){var m=String(id||'').match(/(\d{10,})/);if(!m)return 'pagi';var d=new Date(Number(m[1]));var mins=d.getHours()*60+d.getMinutes();return mins>=990?'lembur':'pagi';}
 function fpAppFont(){
@@ -323,7 +326,6 @@ function fpRetry(){fpHideErr();if(fpMESIN){if(!fpEl('fp-view-detail').classList.
 async function fpNextNo(mesin,iso){if(!iso)return 1;var r=await sb.from(TABEL).select('nor').eq('mesin',mesin).eq('tanggal',iso);var mx=0;(r.data||[]).forEach(function(x){var n=Number(x.nor)||0;if(n>mx)mx=n});return mx+1}
 async function fpListTanggal(mesin){var r=await sb.from(TABEL).select('tanggal,inputan').eq('mesin',mesin);if(r.error)throw r.error;var map={};(r.data||[]).forEach(function(x){var k=x.tanggal;if(!map[k])map[k]=0;map[k]+=Number(x.inputan)||0});return Object.keys(map).sort(function(a,b){return b.localeCompare(a)}).map(function(k){var m=k.match(/^(\d{4})-(\d{2})-(\d{2})/);return{bulan:m?BULAN[(+m[2])-1]+' '+m[1]:'',key:k,tgl:m?m[3]+'/'+m[2]:'',total:map[k]}})}
 async function fpDetail(mesin,key){var r=await sb.from(TABEL).select('*').eq('mesin',mesin).eq('tanggal',key).order('id',{ascending:true});if(r.error)throw r.error;var g={};(r.data||[]).forEach(function(x){var n=Number(x.nor);if(!g[n])g[n]={no:n,tanggal:x.tanggal,operator:x.operator,mesin:x.mesin,produk:x.produk,kpc:x.kpc,panjangCoil:x.panjang_coil,inputs:[],ts:x.id};g[n].inputs.push({inputan:x.inputan,prime:x.prime,rijekCoil:x.rijek_coil,rijekMesin:x.rijek_mesin,scrap:x.scrap,nonPrime:x.non_prime})});var cards=Object.values(g).sort(function(a,b){return a.no-b.no});cards.forEach(function(c){var t=fpTotals(c.inputs);c.total=t.t;c.totalMax=t.tm;c.totalPot=t.tp});return{cards:cards}}
-/* ===== EDIT WARIS WAKTU ASLI: originalTs dipakai kalau ada, fallback Date.now() ===== */
 async function fpSimpanPaket(p,no,originalTs){var ts=originalTs||Date.now(),grup='GR-'+ts;var rows=p.rows.map(function(r,i){return{id:'BP-'+ts+'-'+String(i).padStart(4,'0'),grup:grup,nor:no,tanggal:p.tanggal,operator:p.operator,mesin:p.mesin,produk:p.produk,kpc:p.kpc,panjang_coil:Number(p.panjangCoil)||0,inputan:Number(r.inputan)||0,prime:Number(r.prime)||0,rijek_coil:Number(r.rijekCoil)||0,rijek_mesin:Number(r.rijekMesin)||0,scrap:Number(r.scrap)||0,non_prime:Number(r.nonPrime)||0}});var r=await sb.from(TABEL).insert(rows);if(r.error)throw r.error;return{ok:true}}
 async function fpUpdatePaket(p,no,originalTs){await sb.from(TABEL).delete().eq('mesin',p.mesin).eq('tanggal',p.tanggal).eq('nor',no);return fpSimpanPaket(p,no,originalTs)}
 async function fpHapusPaket(mesin,key,no){var r=await sb.from(TABEL).delete().eq('mesin',mesin).eq('tanggal',key).eq('nor',no);if(r.error)throw r.error;return{ok:true}}
@@ -425,7 +427,41 @@ async function fpHapusCard(idx){var c=fpCARDS[idx];if(!c)return;if(!confirm('Hap
 var fpIKOLS=[{k:'inputan',l:'INPUTAN'},{k:'prime',l:'PRIME'},{k:'rijekCoil',l:'RIJEK COIL'},{k:'rijekMesin',l:'RIJEK MESIN'},{k:'scrap',l:'SCRAP'},{k:'nonPrime',l:'NON PRIME'}];
 function fpTotals(rows){var t=0,tm=0,tp=0;rows.forEach(function(r){var i=Number(r.inputan)||0,np=Number(r.nonPrime)||0;t+=i;tm+=i+np;tp+=(Number(r.prime)||0)+(Number(r.rijekCoil)||0)+(Number(r.rijekMesin)||0)+(Number(r.scrap)||0)});return{t:t,tm:tm,tp:tp}}
 function fpRowPotongan(r){return(Number(r.prime)||0)+(Number(r.rijekCoil)||0)+(Number(r.rijekMesin)||0)+(Number(r.scrap)||0)}
-function fpMergedTable(rows,editable){var tot=fpTotals(rows);var vis=fpIKOLS.filter(function(c){return rows.some(function(r){return Number(r[c.k])||0})});var sessions=[];rows.forEach(function(r,ri){if(Number(r.inputan)>0||sessions.length===0)sessions.push([{ri:ri,r:r}]);else sessions[sessions.length-1].push({ri:ri,r:r})});var sessData=[],physCount=0;sessions.forEach(function(sess,si){var phys=[];sess.forEach(function(item,i){if(i>0){var ada=vis.some(function(c){return Number(item.r[c.k])||0});if(!ada)return}phys.push({no:(i===0)?(si+1):'',ri:item.ri,row:item.r})});var spot=0;sess.forEach(function(item){spot+=fpRowPotongan(item.r)});physCount+=phys.length;sessData.push({phys:phys,pot:spot})});var head='<tr><th class="fp-th">NO</th>'+vis.map(function(c){return'<th class="fp-th">'+c.l+'</th>'}).join('')+'<th class="fp-th">POT/SCRAP</th><th class="fp-th">TOTAL</th><th class="fp-th">TOTAL MAX</th><th class="fp-th">TOTAL POTONGAN</th>';if(editable)head+='<th class="fp-th" style="width:76px">AKSI</th>';head+='</tr>';var body='',placed=false;sessData.forEach(function(sd){sd.phys.forEach(function(p,idx){body+='<tr><td class="fp-td">'+p.no+'</td>';body+=vis.map(function(c){var v=Number(p.row[c.k])||0;if(editable)return'<td class="fp-td fp-edit" onclick="fpEditCell(this,'+p.ri+',\''+c.k+'\')">'+(v?fpFmt(v):'')+'</td>';return'<td class="fp-td">'+(v?fpFmt(v):'')+'</td>'}).join('');if(idx===0)body+='<td class="fp-td fp-pot-hp" rowspan="'+sd.phys.length+'">'+fpFmt(sd.pot)+'</td>';if(!placed){placed=true;body+='<td class="fp-merge" rowspan="'+physCount+'">'+fpFmt(tot.t)+'</td><td class="fp-merge" rowspan="'+physCount+'">'+fpFmt(tot.tm)+'</td><td class="fp-merge" rowspan="'+physCount+'">'+fpFmt(tot.tp)+'</td>'}if(editable)body+='<td class="fp-td" style="text-align:center;white-space:nowrap"><span style="display:inline-flex;gap:6px;justify-content:center"><button type="button" onclick="fpOpenRowEdit('+p.ri+')" title="Edit Baris" style="display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border:none;border-radius:6px;background:#e8eefb;cursor:pointer"><svg viewBox="0 0 24 24" style="width:18px;height:18px;fill:#1155cc"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c.39-.39.39-1.02 0-1.41l-1.41 0-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg></button><button class="fp-delbtn" onclick="fpDelRow('+p.ri+')" title="Hapus Baris"><svg viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg></button></span></td>';body+='</tr>'})});if(!physCount){var cs=vis.length+5+(editable?1:0);body='<tr><td class="fp-td" colspan="'+cs+'">Belum ada inputan</td></tr>'}return'<table class="fp-table">'+head+body+'</table>'}
+/* ===== TABEL: kolom data saja; 4 TOTAL pindah ke footer (tfoot) ===== */
+function fpMergedTable(rows,editable){
+  var tot=fpTotals(rows);
+  var vis=fpIKOLS.filter(function(c){return rows.some(function(r){return Number(r[c.k])||0})});
+  var sessions=[];rows.forEach(function(r,ri){if(Number(r.inputan)>0||sessions.length===0)sessions.push([{ri:ri,r:r}]);else sessions[sessions.length-1].push({ri:ri,r:r})});
+  var sessData=[],physCount=0;
+  sessions.forEach(function(sess,si){
+    var phys=[];sess.forEach(function(item,i){if(i>0){var ada=vis.some(function(c){return Number(item.r[c.k])||0});if(!ada)return}phys.push({no:(i===0)?(si+1):'',ri:item.ri,row:item.r})});
+    var spot=0;sess.forEach(function(item){spot+=fpRowPotongan(item.r)});
+    physCount+=phys.length;sessData.push({phys:phys,pot:spot});
+  });
+  var head='<tr><th class="fp-th">NO</th>'+vis.map(function(c){return'<th class="fp-th">'+c.l+'</th>'}).join('');
+  if(editable)head+='<th class="fp-th" style="width:76px">AKSI</th>';
+  head+='</tr>';
+  var body='';
+  sessData.forEach(function(sd){
+    sd.phys.forEach(function(p){
+      body+='<tr><td class="fp-td">'+p.no+'</td>';
+      body+=vis.map(function(c){var v=Number(p.row[c.k])||0;if(editable)return'<td class="fp-td fp-edit" onclick="fpEditCell(this,'+p.ri+',\''+c.k+'\')">'+(v?fpFmt(v):'')+'</td>';return'<td class="fp-td">'+(v?fpFmt(v):'')+'</td>'}).join('');
+      if(editable)body+='<td class="fp-td" style="text-align:center;white-space:nowrap"><span style="display:inline-flex;gap:6px;justify-content:center"><button type="button" onclick="fpOpenRowEdit('+p.ri+')" title="Edit Baris" style="display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border:none;border-radius:6px;background:#e8eefb;cursor:pointer"><svg viewBox="0 0 24 24" style="width:18px;height:18px;fill:#1155cc"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c.39-.39.39-1.02 0-1.41l-1.41 0-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg></button><button class="fp-delbtn" onclick="fpDelRow('+p.ri+')" title="Hapus Baris"><svg viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg></button></span></td>';
+      body+='</tr>';
+    });
+  });
+  var totalCols=1+vis.length+(editable?1:0);
+  var labSpan=Math.max(1,totalCols-1);
+  if(!physCount){body='<tr><td class="fp-td" colspan="'+totalCols+'">Belum ada inputan</td></tr>';}
+  var potList=[];sessData.forEach(function(sd){if(sd.pot)potList.push(sd.pot)});
+  var foot='<tfoot>'+
+    '<tr><td colspan="'+labSpan+'" class="fp-foot-label">TOTAL</td><td class="fp-foot-val">'+fpFmt(tot.t)+'</td></tr>'+
+    '<tr><td colspan="'+labSpan+'" class="fp-foot-label">TOTAL MAX</td><td class="fp-foot-val">'+fpFmt(tot.tm)+'</td></tr>'+
+    '<tr><td colspan="'+labSpan+'" class="fp-foot-label">POT/SCRAP</td><td class="fp-foot-val">'+(potList.length?potList.map(fpFmt).join(' + '):'-')+'</td></tr>'+
+    '<tr><td colspan="'+labSpan+'" class="fp-foot-label">TOTAL POTONGAN</td><td class="fp-foot-val">'+fpFmt(tot.tp)+'</td></tr>'+
+    '</tfoot>';
+  return '<table class="fp-table">'+head+body+foot+'</table>';
+}
 function fpRenderSummary(){fpEl('fp-summary').innerHTML=fpROWS.length?fpMergedTable(fpROWS,true):''}
 function fpDelRow(i){if(i<0||i>=fpROWS.length)return;fpROWS.splice(i,1);fpRenderSummary();fpDraftSave()}
 function fpEditCell(td,ri,col){if(td.getElementsByTagName('input').length)return;var cur=Number(fpROWS[ri][col])||0;td.innerHTML='<input class="fp-cellin" type="text" inputmode="numeric" value="'+(cur?cur:'')+'">';var inp=td.getElementsByTagName('input')[0];inp.focus();inp.select();var done=function(){fpROWS[ri][col]=Number(inp.value.replace(/[^0-9]/g,''))||0;fpRenderSummary();fpDraftSave()};inp.onblur=done;inp.onkeydown=function(ev){if(ev.key==='Enter')inp.blur()};inp.onclick=function(ev){ev.stopPropagation()}}
