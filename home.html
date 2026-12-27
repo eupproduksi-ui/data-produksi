@@ -58,13 +58,13 @@ if(!EUP_SESSION||!EUP_SESSION.nama){location.replace('login.html');}
 function rpSessNama(){try{var s=localStorage.getItem('EUP_SESSION');if(s){var o=JSON.parse(s);return String(o.nama||o.username||'').toUpperCase();}}catch(e){}return '';}
 const MENU_BASE=[
   {id:'dashboard',  label:'Dashboard',        src:'modul-dashboard.html'},
+  {id:'buku',       label:'Buku Produksi',    src:'modul-buku.html'},
+  {id:'dimensi',    label:'Data Dimensi',     src:'modul-dimensi.html'},
+  {id:'hasil',      label:'Hasil Produksi',   src:'modul-hasil.html'},
+  {id:'rencana',    label:'Rencana Produksi', src:'modul-rencana-produksi.html'},
   {id:'rekapdata',  label:'Rekap Data',       src:'modul-rekap-data.html'},
   {id:'rekap',      label:'Rekap Dimensi',    src:'modul-rekap.html'},
   {id:'qrcode',     label:'QRCODE',           src:'modul-qrcode.html'},
-  {id:'rencana',    label:'Rencana Produksi', src:'modul-rencana-produksi.html'},
-  {id:'buku',       label:'Buku Produksi',    src:'modul-buku.html'},
-  {id:'hasil',      label:'Hasil Produksi',   src:'modul-hasil.html'},
-  {id:'dimensi',    label:'Data Dimensi',     src:'modul-dimensi.html'},
   {id:'log',        label:'Log Mesin',        src:'modul-logmesin.html'},
   {id:'setting',    label:'Setting Mesin',    src:'modul-setting.html'},
   {id:'rusak',      label:'Kerusakan Mesin',  src:'modul-kerusakan.html'},
