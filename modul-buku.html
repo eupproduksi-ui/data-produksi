@@ -75,10 +75,9 @@ body.fp-nofab .fp-fab{display:none!important}
 .fp-edit{cursor:pointer;background:#fff}
 .fp-edit:hover{background:#e8eefb;outline:2px solid #1155cc33}
 .fp-cellin{width:90px;padding:4px 6px;border:1px solid #1155cc;border-radius:4px;text-align:center;background:#fff;font-weight:bold}
-/* ===== FOOTER TABEL: 4 BARIS TOTAL ===== */
-.fp-table tfoot td{background:#1155cc;color:#fff;padding:10px 14px;font-weight:bold;font-size:13px!important;border:1px solid #0d3f92;letter-spacing:.5px}
-.fp-table tfoot .fp-foot-label{text-align:right;padding-right:20px;background:#0d3f92}
-.fp-table tfoot .fp-foot-val{text-align:left;color:#fff3cd;font-size:14px!important;background:#1155cc;min-width:100px}
+/* ===== FOOTER 3 BARIS: polos, rata kiri, pemisah titik dua ===== */
+.fp-table tfoot td{background:#fff;color:#112233;padding:8px 12px;text-align:left;border:1px solid #e3e7ee;font-weight:bold;font-size:13px!important}
+.fp-table tfoot .fp-fl{display:inline-block;min-width:150px}
 .fp-det-head{display:flex;gap:10px;align-items:center;margin-bottom:12px}
 .fp-det-no{background:#1155cc;color:#fff;border-radius:16px;padding:7px 16px;font-weight:bold}
 .fp-sep{display:flex;align-items:center;justify-content:space-between;background:#fff3cd;border-top:3px double #1155cc;border-bottom:3px double #1155cc;padding:10px 14px;margin:0 0 14px;color:#1155cc;letter-spacing:1px}
@@ -408,7 +407,7 @@ async function fpOpenDetail(key){var g=++fpGEN;fpKEY=key;fpShow('fp-view-detail'
 function fpRenderEmptyToday(){fpLoadingToast(false);fpKEY=fpToday();fpCARDS=[];fpShow('fp-view-detail');fpCrumbDetail(fpKEY,0);fpEl('fp-detail-box').innerHTML='<div class="fp-card" style="text-align:center;color:#888;padding:30px">BELUM ADA DATA</div>'}
 function fpRenderLoading(){var h='';for(var i=0;i<2;i++)h+='<div class="fp-skel"><div style="display:flex;gap:12px;align-items:center"><div class="fp-skel-qr"></div><div style="flex:1"><div class="fp-skel-line w40"></div><div class="fp-skel-line w60"></div></div></div><div class="fp-skel-line w80"></div><div class="fp-skel-line w60"></div><div class="fp-skel-line w40"></div></div>';fpEl('fp-detail-box').innerHTML=h}
 function fpRenderDetail(d){fpLoadingToast(false);fpCARDS=d.cards||[];var sum=0;fpCARDS.forEach(function(c){sum+=Number(c.total)||0});fpCrumbDetail(fpKEY,sum);
-  var cardArr=fpCARDS.map(function(c,idx){var qr=c.kpc?'<img class="fp-qr" width="86" height="86" data-qr="'+encodeURIComponent(c.kpc)+'" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">':'<div class="fp-qr" style="width:86px;height:86px"></div>';return'<div class="fp-card" data-fp-card="'+idx+'"><div class="fp-det-head"><span class="fp-det-no">NO '+c.no+'</span><button class="fp-icobtn" title="Edit" onclick="fpEditCard('+idx+')">&#9998;</button><button class="fp-icobtn" title="Download" onclick="fpOpenPrint('+idx+')"><svg viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg></button><button class="fp-icobtn" title="Full Screen" onclick="fpFullScreen('+idx+')"><svg viewBox="0 0 24 24"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg></button><button class="fp-icobtn" title="Hapus" onclick="fpHapusCard('+idx+')" style="color:#d32f2f"><svg viewBox="0 0 24 24" style="fill:#d32f2f"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg></button></div><div class="fp-det-body"><div class="fp-det-left"><div class="fp-qrrow">'+qr+'<div class="fp-kpc">'+(c.kpc||'-')+'</div></div><div class="fp-inf"><b>TANGGAL</b> '+fpDispDate(c.tanggal)+'</div><div class="fp-inf"><b>OPERATOR</b> '+fpEsc(c.operator)+'</div><div class="fp-inf"><b>MESIN</b> '+fpEsc(c.mesin)+'</div><div class="fp-inf"><b>PRODUK</b> '+fpEsc(c.produk)+'</div><div class="fp-inf"><b>PANJANG COIL</b> '+fpFmt(c.panjangCoil)+'</div></div></div><div style="height:12px"></div>'+fpMergedTable(c.inputs)+'</div>'});
+  var cardArr=fpCARDS.map(function(c,idx){var qr=c.kpc?'<img class="fp-qr" width="86" height="86" data-qr="'+encodeURIComponent(c.kpc)+'" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">':'<div class="fp-qr" style="width:86px;height:86px"></div>';return'<div class="fp-card" data-fp-card="'+idx+'"><div class="fp-det-head"><span class="fp-det-no">NO '+c.no+'</span><button class="fp-icobtn" title="Edit" onclick="fpEditCard('+idx+')">&#9998;</button><button class="fp-icobtn" title="Download" onclick="fpOpenPrint('+idx+')"><svg viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg></button><button class="fp-icobtn" title="Full Screen" onclick="fpFullScreen('+idx+')"><svg viewBox="0 0 24 24"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg></button><button class="fp-icobtn" title="Hapus" onclick="fpHapusCard('+idx+')" style="color:#d32f2f"><svg viewBox="0 0 24 24" style="fill:#d32f2f"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg></button></div><div class="fp-det-body"><div class="fp-det-left"><div class="fp-qrrow">'+qr+'<div class="fp-kpc">'+(c.kpc||'-')+'</div></div><div class="fp-inf"><b>TANGGAL</b> : '+fpDispDate(c.tanggal)+'</div><div class="fp-inf"><b>OPERATOR</b> : '+fpEsc(c.operator)+'</div><div class="fp-inf"><b>MESIN</b> : '+fpEsc(c.mesin)+'</div><div class="fp-inf"><b>PRODUK</b> : '+fpEsc(c.produk)+'</div><div class="fp-inf"><b>PANJANG COIL</b> : '+fpFmt(c.panjangCoil)+'</div></div></div><div style="height:12px"></div>'+fpMergedTable(c.inputs)+'</div>'});
   var sumLembur=0,anyPagi=false,anyLembur=false;
   fpCARDS.forEach(function(c){var sh=fpShiftOf(c.ts);if(sh==='lembur'){sumLembur+=Number(c.total)||0;anyLembur=true}else{anyPagi=true}});
   var html;
@@ -427,7 +426,7 @@ async function fpHapusCard(idx){var c=fpCARDS[idx];if(!c)return;if(!confirm('Hap
 var fpIKOLS=[{k:'inputan',l:'INPUTAN'},{k:'prime',l:'PRIME'},{k:'rijekCoil',l:'RIJEK COIL'},{k:'rijekMesin',l:'RIJEK MESIN'},{k:'scrap',l:'SCRAP'},{k:'nonPrime',l:'NON PRIME'}];
 function fpTotals(rows){var t=0,tm=0,tp=0;rows.forEach(function(r){var i=Number(r.inputan)||0,np=Number(r.nonPrime)||0;t+=i;tm+=i+np;tp+=(Number(r.prime)||0)+(Number(r.rijekCoil)||0)+(Number(r.rijekMesin)||0)+(Number(r.scrap)||0)});return{t:t,tm:tm,tp:tp}}
 function fpRowPotongan(r){return(Number(r.prime)||0)+(Number(r.rijekCoil)||0)+(Number(r.rijekMesin)||0)+(Number(r.scrap)||0)}
-/* ===== TABEL: kolom data saja; 4 TOTAL pindah ke footer (tfoot) ===== */
+/* ===== TABEL: POT/SCRAP kembali jadi kolom; 3 TOTAL jadi footer polos rata kiri dgn titik dua ===== */
 function fpMergedTable(rows,editable){
   var tot=fpTotals(rows);
   var vis=fpIKOLS.filter(function(c){return rows.some(function(r){return Number(r[c.k])||0})});
@@ -438,27 +437,25 @@ function fpMergedTable(rows,editable){
     var spot=0;sess.forEach(function(item){spot+=fpRowPotongan(item.r)});
     physCount+=phys.length;sessData.push({phys:phys,pot:spot});
   });
-  var head='<tr><th class="fp-th">NO</th>'+vis.map(function(c){return'<th class="fp-th">'+c.l+'</th>'}).join('');
+  var head='<tr><th class="fp-th">NO</th>'+vis.map(function(c){return'<th class="fp-th">'+c.l+'</th>'}).join('')+'<th class="fp-th">POT/SCRAP</th>';
   if(editable)head+='<th class="fp-th" style="width:76px">AKSI</th>';
   head+='</tr>';
   var body='';
   sessData.forEach(function(sd){
-    sd.phys.forEach(function(p){
+    sd.phys.forEach(function(p,idx){
       body+='<tr><td class="fp-td">'+p.no+'</td>';
       body+=vis.map(function(c){var v=Number(p.row[c.k])||0;if(editable)return'<td class="fp-td fp-edit" onclick="fpEditCell(this,'+p.ri+',\''+c.k+'\')">'+(v?fpFmt(v):'')+'</td>';return'<td class="fp-td">'+(v?fpFmt(v):'')+'</td>'}).join('');
+      if(idx===0)body+='<td class="fp-td fp-pot-hp" rowspan="'+sd.phys.length+'">'+fpFmt(sd.pot)+'</td>';
       if(editable)body+='<td class="fp-td" style="text-align:center;white-space:nowrap"><span style="display:inline-flex;gap:6px;justify-content:center"><button type="button" onclick="fpOpenRowEdit('+p.ri+')" title="Edit Baris" style="display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border:none;border-radius:6px;background:#e8eefb;cursor:pointer"><svg viewBox="0 0 24 24" style="width:18px;height:18px;fill:#1155cc"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c.39-.39.39-1.02 0-1.41l-1.41 0-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg></button><button class="fp-delbtn" onclick="fpDelRow('+p.ri+')" title="Hapus Baris"><svg viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg></button></span></td>';
       body+='</tr>';
     });
   });
-  var totalCols=1+vis.length+(editable?1:0);
-  var labSpan=Math.max(1,totalCols-1);
+  var totalCols=1+vis.length+1+(editable?1:0);
   if(!physCount){body='<tr><td class="fp-td" colspan="'+totalCols+'">Belum ada inputan</td></tr>';}
-  var potList=[];sessData.forEach(function(sd){if(sd.pot)potList.push(sd.pot)});
   var foot='<tfoot>'+
-    '<tr><td colspan="'+labSpan+'" class="fp-foot-label">TOTAL</td><td class="fp-foot-val">'+fpFmt(tot.t)+'</td></tr>'+
-    '<tr><td colspan="'+labSpan+'" class="fp-foot-label">TOTAL MAX</td><td class="fp-foot-val">'+fpFmt(tot.tm)+'</td></tr>'+
-    '<tr><td colspan="'+labSpan+'" class="fp-foot-label">POT/SCRAP</td><td class="fp-foot-val">'+(potList.length?potList.map(fpFmt).join(' + '):'-')+'</td></tr>'+
-    '<tr><td colspan="'+labSpan+'" class="fp-foot-label">TOTAL POTONGAN</td><td class="fp-foot-val">'+fpFmt(tot.tp)+'</td></tr>'+
+    '<tr><td colspan="'+totalCols+'"><span class="fp-fl">TOTAL</span>: '+fpFmt(tot.t)+'</td></tr>'+
+    '<tr><td colspan="'+totalCols+'"><span class="fp-fl">TOTAL MAX</span>: '+fpFmt(tot.tm)+'</td></tr>'+
+    '<tr><td colspan="'+totalCols+'"><span class="fp-fl">TOTAL POTONGAN</span>: '+fpFmt(tot.tp)+'</td></tr>'+
     '</tfoot>';
   return '<table class="fp-table">'+head+body+foot+'</table>';
 }
