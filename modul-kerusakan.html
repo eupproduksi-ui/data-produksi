@@ -26,13 +26,14 @@ body{background:#f4f6f9;min-height:100vh}
 .krsk-frow input,.krsk-frow select,.krsk-frow textarea{flex:1;padding:12px;border:1px solid #cfd6e0;border-radius:6px;background:#fff;color:#112233;font-weight:bold}
 .krsk-frow input[readonly]{background:#eceff3;color:#555}
 .krsk-frow textarea{min-height:60px;resize:vertical;line-height:1.4}
-/* ===== HASIL & sel textarea dalam tabel (sejajar kiri tabel lain) ===== */
 .krsk-hasil-ta{width:100%;border:none;outline:none;background:transparent;font-size:13px!important;font-weight:bold!important;color:#112233;padding:7px 3px;min-height:40px;resize:vertical;line-height:1.4;display:block}
 .krsk-cell-ta{width:100%;border:none;outline:none;background:transparent;font-size:13px!important;font-weight:bold!important;color:#112233;padding:7px 3px;min-height:60px;resize:vertical;line-height:1.4;display:block}
-/* ===== blok atas (NO..kerusakan) jadi tabel seragam ===== */
 .krsk-tbl td select{width:100%;border:none;outline:none;background:transparent;font-size:13px!important;font-weight:bold!important;color:#112233;text-align:center;padding:7px 3px}
 .krsk-tbl td.krsk-kerusakan-cell{padding:0;vertical-align:top;position:relative}
 .krsk-tbl td.krsk-kerusakan-cell textarea{position:absolute;left:0;top:0;width:100%;height:100%;border:none;border-radius:0;padding:12px;resize:none;background:#fff;font-size:14px!important;font-weight:bold!important;color:#112233;box-sizing:border-box}
+/* ===== SEL TAMPILAN (read-only) meniru form ===== */
+.krsk-tbl td.krsk-view-kerusakan{padding:12px;text-align:left;vertical-align:top;white-space:normal;background:#fff;line-height:1.4}
+.krsk-tbl td.krsk-wide-cell{padding:10px 12px;text-align:left;white-space:normal;vertical-align:top;line-height:1.4}
 .krsk-primary{background:#1155cc;color:#fff;border:none;border-radius:6px;padding:12px 22px;font-weight:bold;letter-spacing:1px;cursor:pointer}
 .krsk-outline{background:#fff;color:#1155cc;border:1px solid #1155cc;border-radius:6px;padding:12px 20px;font-weight:bold;cursor:pointer}
 .krsk-form-foot{display:flex;justify-content:space-between;align-items:center;background:#e5e9f0;padding:12px;border-radius:8px;margin-top:10px;gap:10px}
@@ -41,7 +42,6 @@ body{background:#f4f6f9;min-height:100vh}
 .krsk-fab.is-hidden{display:none!important}
 .krsk-tblwrap{overflow-x:auto;margin:6px 0 14px;border:1px solid #9aa6b8;border-radius:6px}
 table.krsk-tbl{width:100%;border-collapse:collapse;min-width:620px;background:#fff}
-/* ===== fixed layout utk tabel yg pakai colgroup (sejajar garis antar-tabel) ===== */
 table.krsk-tbl.krsk-fix{table-layout:fixed}
 .krsk-tbl th{background:#eef2f8;color:#112233;padding:8px 6px;border:1px solid #9aa6b8;font-size:12px!important;text-align:center;white-space:nowrap}
 .krsk-tbl td{padding:5px 6px;border:1px solid #9aa6b8;text-align:center;vertical-align:middle;background:#fff}
@@ -70,12 +70,6 @@ table.krsk-tbl.krsk-fix{table-layout:fixed}
 .krsk-rec-val{flex:1;color:#112233;word-break:break-word}
 .krsk-rec-tbl{padding:9px 12px;border-bottom:1px solid #f0f2f6}
 .krsk-rec-tbl .krsk-tblwrap{margin:0;border:none}
-.krsk-top-grid-card{display:grid;grid-template-columns:1fr 1fr;gap:0;border-bottom:1px solid #f0f2f6}
-.krsk-top-grid-card .krsk-top-left{padding:6px 12px;border-right:1px solid #f0f2f6}
-.krsk-top-grid-card .krsk-top-right{padding:6px 12px}
-.krsk-top-grid-card .krsk-rec-row{padding:6px 0;border-bottom:none}
-.krsk-top-grid-card .krsk-rec-lbl{flex:0 0 120px}
-.krsk-top-grid-card .krsk-top-right label{font-size:11px;color:#666;letter-spacing:.5px;text-transform:uppercase;margin-bottom:6px;padding-top:6px}
 .krsk-kerusakan-box{background:#fff;border:1px solid #cfd6e0;border-radius:6px;padding:12px;min-height:110px;color:#112233;font-size:14px!important;line-height:1.4;word-break:break-word}
 .badge{display:inline-block;padding:3px 8px;border-radius:4px;font-size:11px}
 .st-Pending{background:#fff3cd;color:#8a6d00}
@@ -115,8 +109,6 @@ table.krsk-tbl.krsk-fix{table-layout:fixed}
 #view-form .krsk-frow>input,#view-form .krsk-frow>select,#view-form .krsk-frow>textarea{flex:1 1 auto;min-width:0;width:auto}
 .krsk-top-grid{grid-template-columns:1fr}
 .krsk-top-right textarea{min-height:120px}
-.krsk-top-grid-card{grid-template-columns:1fr}
-.krsk-top-grid-card .krsk-top-left{border-right:none;border-bottom:1px solid #f0f2f6;padding-bottom:8px;margin-bottom:8px}
 .krsk-sign-tbl{font-size:11px!important}
 .krsk-primary,.krsk-outline{padding:12px 14px}
 .krsk-rec-lbl{flex:0 0 110px}
@@ -143,7 +135,6 @@ table.krsk-tbl{min-width:520px}
   <div class="krsk-card">
     <h3 id="krsk-h3">INPUT DATA KERUSAKAN MESIN</h3>
     <form onsubmit="event.preventDefault();">
-      <!-- ===== NO..JAM BERHENTI + KERUSAKAN: 5 kolom fixed, garis kiri kerusakan sejajar Jenis Spare Part & Jumlah ===== -->
       <div class="krsk-tblwrap">
         <table class="krsk-tbl krsk-fix">
           <colgroup><col style="width:120px"><col><col><col><col></colgroup>
@@ -171,15 +162,14 @@ table.krsk-tbl{min-width:520px}
           </tr>
         </table>
       </div>
-      <!-- ===== PENGECEKAN KERUSAKAN & TINDAKAN: tabel full-width sejajar kiri ===== -->
       <div class="krsk-tblwrap">
         <table class="krsk-tbl">
-          <tr><th class="krsk-lblcell">PENGECEKAN KERUSAKAN</th><td colspan="2"><textarea name="pengecekan" class="krsk-cell-ta" required></textarea></td></tr>
+          <tr><th class="krsk-lblcell">PENGECEKAN KERUSAKAN</th><td colspan="4"><textarea name="pengecekan" class="krsk-cell-ta" required></textarea></td></tr>
         </table>
       </div>
       <div class="krsk-tblwrap">
         <table class="krsk-tbl">
-          <tr><th class="krsk-lblcell">TINDAKAN</th><td colspan="2"><textarea name="tindakan" class="krsk-cell-ta" required></textarea></td></tr>
+          <tr><th class="krsk-lblcell">TINDAKAN</th><td colspan="4"><textarea name="tindakan" class="krsk-cell-ta" required></textarea></td></tr>
         </table>
       </div>
       <div class="krsk-tblwrap">
@@ -207,7 +197,7 @@ table.krsk-tbl{min-width:520px}
       </div>
       <div class="krsk-tblwrap">
         <table class="krsk-tbl">
-          <tr><th class="krsk-lblcell">HASIL</th><td colspan="2"><textarea name="hasil" required class="krsk-hasil-ta"></textarea></td></tr>
+          <tr><th class="krsk-lblcell">HASIL</th><td colspan="4"><textarea name="hasil" required class="krsk-hasil-ta"></textarea></td></tr>
         </table>
       </div>
       <div class="krsk-tblwrap">
@@ -256,7 +246,6 @@ const LIST_MSIN=['RENGG 031-F','RENGG 033-F','TRUSS-038-F','TRUSS-039-F','TRUSS-
 const LIST_TEK=['WINGGLI','DEDI','RISNO','HENDRIK','DIKI'];
 const NAMA_HARI=['MINGGU','SENIN','SELASA','RABU','KAMIS','JUMAT','SABTU'];
 
-/* ===== FILTER AKSES PER OPERATOR ===== */
 const OP_5=['DEDI','RISNO','HENDRIK','DIKI','WAHID'];
 function getSessionName(){
   try{var s=localStorage.getItem('EUP_SESSION');if(s){var o=JSON.parse(s);return String(o.nama||o.username||'').toUpperCase();}}catch(e){}
@@ -300,7 +289,6 @@ async function refreshNo(){
   var last=new Date(y,m,0).getDate();
   var awal=ym+'-01',akhir=ym+'-'+String(last).padStart(2,'0');
   var q=sb.from(TABEL).select('"NO"').eq('MESIN',f.mesin.value).gte('TANGGAL',awal).lte('TANGGAL',akhir);
-  /* NO ikut filter kepemilikan supaya tidak lompat-lompat */
   if(IS_OP5)q=q.eq('OPERATOR',SESS_NAME);
   var r=await q;
   var mx=0;(r.data||[]).forEach(function(x){var n=Number(x.NO)||0;if(n>mx)mx=n});
@@ -347,9 +335,6 @@ function krskParseSpare(r){
   return s.split(/,\s*/).map(function(nm){var m=nm.match(/^(.+?)\s*\(([^)]*)\)\s*$/);return m?{j:m[1].trim(),q:m[2].trim()}:{j:nm,q:""}});
 }
 
-var KRSH_LEFT=[["OPERATOR","OPERATOR",0,0],["MESIN","MESIN",0,0],["JAM BERHENTI","JAM_BERHENTI",0,0]];
-var KRSH_MID=[["PENGECEKAN KERUSAKAN",COL_PENGECEKAN,0,0],["TINDAKAN","TINDAKAN",0,0]];
-var KRSH_BEFORE_SIGN=[["HASIL","HASIL",0,0]];
 var KRSH_AFTER_SIGN=[["STATUS","STATUS",0,1],["TGL BRIFING","TANGGAL_BRIFING",1,0],["KETERANGAN","KETERANGAN",0,0]];
 
 function krskFieldRows(fields,r,dlMode){
@@ -370,6 +355,25 @@ function krskFieldRows(fields,r,dlMode){
   return rows;
 }
 function krskCell(v){return(v==null||String(v).trim()==="")?"-":esc(v)}
+
+/* ===== BLOK ATAS (meniru form): tabel kiri TANGGAL..JAM + KERUSAKAN kanan memanjang ===== */
+function krskTopCard(r){
+  var ker=(r.KERUSAKAN==null||r.KERUSAKAN==="")?"-":esc(r.KERUSAKAN);
+  return '<div class="krsk-rec-tbl"><div class="krsk-tblwrap"><table class="krsk-tbl krsk-fix"><colgroup><col style="width:120px"><col><col><col><col></colgroup>'+
+    '<tr><th class="krsk-lblcell">TANGGAL</th><td><span class="krsk-tval">'+krskCell(fmtD(r.TANGGAL))+'</span></td><th colspan="3">KERUSAKAN</th></tr>'+
+    '<tr><th class="krsk-lblcell">OPERATOR</th><td><span class="krsk-tval">'+krskCell(r.OPERATOR)+'</span></td><td class="krsk-view-kerusakan" rowspan="3" colspan="3">'+ker+'</td></tr>'+
+    '<tr><th class="krsk-lblcell">MESIN</th><td><span class="krsk-tval">'+krskCell(r.MESIN)+'</span></td></tr>'+
+    '<tr><th class="krsk-lblcell">JAM BERHENTI</th><td><span class="krsk-tval">'+krskCell(fmtJam(r.JAM_BERHENTI))+'</span></td></tr>'+
+    '</table></div></div>';
+}
+/* ===== PENGECEKAN & TINDAKAN jadi tabel label-kiri penuh (sama seperti form) ===== */
+function krskMidTables(r){
+  return '<div class="krsk-rec-tbl"><div class="krsk-tblwrap"><table class="krsk-tbl"><tr><th class="krsk-lblcell">PENGECEKAN KERUSAKAN</th><td class="krsk-wide-cell" colspan="4">'+krskCell(r[COL_PENGECEKAN])+'</td></tr></table></div></div>'+
+         '<div class="krsk-rec-tbl"><div class="krsk-tblwrap"><table class="krsk-tbl"><tr><th class="krsk-lblcell">TINDAKAN</th><td class="krsk-wide-cell" colspan="4">'+krskCell(r.TINDAKAN)+'</td></tr></table></div></div>';
+}
+function krskHasilTable(r){
+  return '<div class="krsk-rec-tbl"><div class="krsk-tblwrap"><table class="krsk-tbl"><tr><th class="krsk-lblcell">HASIL</th><td class="krsk-wide-cell" colspan="4">'+krskCell(r.HASIL)+'</td></tr></table></div></div>';
+}
 function krskSpCard(r){
   var arr=krskParseSpare(r),pad=[];for(var i=0;i<8;i++)pad.push(arr[i]||{j:"",q:""});
   function cell(idx){var it=pad[idx];return'<td><span class="krsk-tval">'+krskCell(it.j)+'</span></td><td><span class="krsk-tval">'+krskCell(it.q)+'</span></td>'}
@@ -378,17 +382,13 @@ function krskSpCard(r){
 function krskWkCard(r){
   return'<div class="krsk-rec-tbl"><div class="krsk-tblwrap"><table class="krsk-tbl"><tr><th rowspan="3" class="krsk-lblcell">Waktu<br>Perbaikan</th><th colspan="2">Mulai</th><th colspan="2">Selesai</th><th rowspan="2">Total Waktu</th></tr><tr><th>Tanggal</th><th>jam</th><th>Tanggal</th><th>jam</th></tr><tr><td><span class="krsk-tval">'+krskCell(fmtD2(r.MULAI_TGL||r.TANGGAL))+'</span></td><td><span class="krsk-tval">'+krskCell(fmtJam(r.JAM_MULAI))+'</span></td><td><span class="krsk-tval">'+krskCell(fmtD2(r.SELESAI_TGL||r.TANGGAL))+'</span></td><td><span class="krsk-tval">'+krskCell(fmtJam(r.JAM_SELESAI))+'</span></td><td><span class="krsk-tval">'+krskCell(r.TOTAL_WAKTU)+'</span></td></tr></table></div></div>';
 }
-function krskTopCard(r){
-  var ker=(r.KERUSAKAN==null||r.KERUSAKAN==="")?"-":esc(r.KERUSAKAN);
-  return'<div class="krsk-top-grid-card"><div class="krsk-top-left">'+krskFieldRows(KRSH_LEFT,r)+'</div><div class="krsk-top-right"><label>Kerusakan</label><div class="krsk-kerusakan-box">'+ker+'</div></div></div>';
-}
 function krskSignCard(r){
   function sig(nm){var v=String(nm==null?"":nm).trim();return'<td class="krsk-sign-cell"><span class="krsk-sign-name">'+(v?"("+esc(v)+")":"( &nbsp; )")+'</span></td>'}
   return'<div class="krsk-rec-tbl"><div class="krsk-tblwrap"><table class="krsk-sign-tbl"><tr><th>Pelapor</th><th>Verivikasi</th><th>Pelaksana</th><th>Mengetahui</th></tr><tr><td class="krsk-sign-jab">Operator/Support</td><td class="krsk-sign-jab">Operator/Support</td><td class="krsk-sign-jab">Teknisi</td><td class="krsk-sign-jab">kabag.Maintenance</td></tr><tr>'+sig(r.PELAPOR||r.OPERATOR)+sig(r.VERIVIKASI)+sig(r.PELAKSANA||r.TEKNISI)+sig(r.MENGETAHUI)+'</tr></table></div></div>';
 }
 function krskCardDl(r){
-  var hd='<div class="krsk-rec-hd"><span class="krsk-rec-left"><span class="krsk-rec-no">NO '+esc(r.NO||"-")+'</span></span><span class="krsk-rec-tgl">'+esc(fmtD(r.TANGGAL))+'</span></div>';
-  return'<div class="krsk-rec">'+hd+krskTopCard(r)+krskFieldRows(KRSH_MID,r,true)+krskSpCard(r)+krskWkCard(r)+krskFieldRows(KRSH_BEFORE_SIGN,r,true)+krskSignCard(r)+'<div class="krsk-dl-footer">&copy; '+new Date().getFullYear()+' EUP GUDANG TAIPA</div></div>';
+  var hd='<div class="krsk-rec-hd"><span class="krsk-rec-left"><span class="krsk-rec-no">NO '+esc(r.NO||"-")+'</span></span></div>';
+  return'<div class="krsk-rec">'+hd+krskTopCard(r)+krskMidTables(r)+krskSpCard(r)+krskWkCard(r)+krskHasilTable(r)+krskSignCard(r)+'<div class="krsk-dl-footer">&copy; '+new Date().getFullYear()+' EUP GUDANG TAIPA</div></div>';
 }
 function krskCard(r){
   var mine=isMine(r);
@@ -400,7 +400,7 @@ function krskCard(r){
     (canEd?"<button class='krsk-ico' title='Hapus' onclick='krskHapus(this)' "+la+">"+KRSK_ICO_DEL+"</button>":"")+"</span>";
   var badgeMine=(IS_OP5&&mine)?'<span class="krsk-owner-badge">MILIK SAYA</span>':'';
   var hd='<div class="krsk-rec-hd"><span class="krsk-rec-left"><span class="krsk-rec-no">NO '+esc(r.NO||"-")+'</span>'+badgeMine+acts+'</span><span class="krsk-rec-tgl">'+esc(r.HARI||namaHari(r.TANGGAL))+' · '+esc(fmtD(r.TANGGAL))+'</span></div>';
-  return'<div class="krsk-rec">'+hd+krskTopCard(r)+krskFieldRows(KRSH_MID,r)+krskSpCard(r)+krskWkCard(r)+krskFieldRows(KRSH_BEFORE_SIGN,r)+krskSignCard(r)+krskFieldRows(KRSH_AFTER_SIGN,r)+'</div>';
+  return'<div class="krsk-rec">'+hd+krskTopCard(r)+krskMidTables(r)+krskSpCard(r)+krskWkCard(r)+krskHasilTable(r)+krskSignCard(r)+krskFieldRows(KRSH_AFTER_SIGN,r)+'</div>';
 }
 function krskDoDownload(btn){
   if(typeof html2canvas==="undefined"){krskToast("Library gambar belum siap.","err");return}
