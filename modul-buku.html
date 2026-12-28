@@ -75,13 +75,10 @@ body.fp-nofab .fp-fab{display:none!important}
 .fp-edit{cursor:pointer;background:#fff}
 .fp-edit:hover{background:#e8eefb;outline:2px solid #1155cc33}
 .fp-cellin{width:90px;padding:4px 6px;border:1px solid #1155cc;border-radius:4px;text-align:center;background:#fff;font-weight:bold}
-/* ===== FOOTER 3 BARIS: polos, rata kiri, pemisah titik dua ===== */
 .fp-table tfoot td{background:#fff;color:#112233;padding:8px 12px;text-align:left;border:1px solid #e3e7ee;font-weight:bold;font-size:13px!important}
 .fp-table tfoot .fp-fl{display:inline-block;min-width:150px}
 .fp-det-head{display:flex;gap:10px;align-items:center;margin-bottom:12px}
 .fp-det-no{background:#1155cc;color:#fff;border-radius:16px;padding:7px 16px;font-weight:bold}
-.fp-sep{display:flex;align-items:center;justify-content:space-between;background:#fff3cd;border-top:3px double #1155cc;border-bottom:3px double #1155cc;padding:10px 14px;margin:0 0 14px;color:#1155cc;letter-spacing:1px}
-.fp-sep .fp-sep-num{font-size:18px!important;color:#1155cc}
 .fp-icobtn{flex:0 0 auto;width:46px;height:42px;background:#fff;border:1px solid #dfe4ec;border-radius:8px;color:#1155cc;cursor:pointer;font-weight:bold;line-height:1;display:flex;align-items:center;justify-content:center}
 .fp-icobtn svg{width:20px;height:20px;fill:#1155cc}
 .fp-icobtn:active{background:#e8eefb}
@@ -306,8 +303,8 @@ function fpEsc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g
 function fpToday(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
 function fpDispDate(k){return String(k).split('-').reverse().join('/')}
 function fpIsDesktop(){try{return window.matchMedia('(pointer: fine)').matches;}catch(e){return false;}}
+/* ===== HELPER: ambil milidetik dari id BP-<ts>-... (dipakai saat edit untuk warisi waktu asli) ===== */
 function tsOfId(id){var m=String(id||'').match(/(\d{10,})/);return m?Number(m[1]):0;}
-function fpShiftOf(id){var m=String(id||'').match(/(\d{10,})/);if(!m)return 'pagi';var d=new Date(Number(m[1]));var mins=d.getHours()*60+d.getMinutes();return mins>=990?'lembur':'pagi';}
 function fpAppFont(){
   var ff='';
   try{ff=getComputedStyle(document.body).fontFamily||'';}catch(e){}
@@ -408,25 +405,14 @@ function fpRenderEmptyToday(){fpLoadingToast(false);fpKEY=fpToday();fpCARDS=[];f
 function fpRenderLoading(){var h='';for(var i=0;i<2;i++)h+='<div class="fp-skel"><div style="display:flex;gap:12px;align-items:center"><div class="fp-skel-qr"></div><div style="flex:1"><div class="fp-skel-line w40"></div><div class="fp-skel-line w60"></div></div></div><div class="fp-skel-line w80"></div><div class="fp-skel-line w60"></div><div class="fp-skel-line w40"></div></div>';fpEl('fp-detail-box').innerHTML=h}
 function fpRenderDetail(d){fpLoadingToast(false);fpCARDS=d.cards||[];var sum=0;fpCARDS.forEach(function(c){sum+=Number(c.total)||0});fpCrumbDetail(fpKEY,sum);
   var cardArr=fpCARDS.map(function(c,idx){var qr=c.kpc?'<img class="fp-qr" width="86" height="86" data-qr="'+encodeURIComponent(c.kpc)+'" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">':'<div class="fp-qr" style="width:86px;height:86px"></div>';return'<div class="fp-card" data-fp-card="'+idx+'"><div class="fp-det-head"><span class="fp-det-no">NO '+c.no+'</span><button class="fp-icobtn" title="Edit" onclick="fpEditCard('+idx+')">&#9998;</button><button class="fp-icobtn" title="Download" onclick="fpOpenPrint('+idx+')"><svg viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg></button><button class="fp-icobtn" title="Full Screen" onclick="fpFullScreen('+idx+')"><svg viewBox="0 0 24 24"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg></button><button class="fp-icobtn" title="Hapus" onclick="fpHapusCard('+idx+')" style="color:#d32f2f"><svg viewBox="0 0 24 24" style="fill:#d32f2f"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg></button></div><div class="fp-det-body"><div class="fp-det-left"><div class="fp-qrrow">'+qr+'<div class="fp-kpc">'+(c.kpc||'-')+'</div></div><div class="fp-inf"><b>TANGGAL</b> : '+fpDispDate(c.tanggal)+'</div><div class="fp-inf"><b>OPERATOR</b> : '+fpEsc(c.operator)+'</div><div class="fp-inf"><b>MESIN</b> : '+fpEsc(c.mesin)+'</div><div class="fp-inf"><b>PRODUK</b> : '+fpEsc(c.produk)+'</div><div class="fp-inf"><b>PANJANG COIL</b> : '+fpFmt(c.panjangCoil)+'</div></div></div><div style="height:12px"></div>'+fpMergedTable(c.inputs)+'</div>'});
-  var sumLembur=0,anyPagi=false,anyLembur=false;
-  fpCARDS.forEach(function(c){var sh=fpShiftOf(c.ts);if(sh==='lembur'){sumLembur+=Number(c.total)||0;anyLembur=true}else{anyPagi=true}});
-  var html;
-  if(anyPagi&&anyLembur){
-    var sep='<div class="fp-sep"><span>WAKTU LEMBUR</span><span class="fp-sep-num">'+fpFmt(sumLembur)+'</span></div>';
-    var out=[],ins=false;
-    fpCARDS.forEach(function(c,i){if(!ins&&fpShiftOf(c.ts)==='lembur'){out.push(sep);ins=true}out.push(cardArr[i])});
-    html=out.join('');
-  }else{
-    html=cardArr.join('');
-  }
-  html=html||'<div class="fp-card">Tidak ada data.</div>';
+  /* tanpa pemisah lembur — urut NO saja */
+  var html=cardArr.join('')||'<div class="fp-card">Tidak ada data.</div>';
   fpEl('fp-detail-box').innerHTML=html;var imgs=fpEl('fp-detail-box').querySelectorAll('img[data-qr]');for(var i=0;i<imgs.length;i++){(function(im){var text=decodeURIComponent(im.getAttribute('data-qr'));var cv=fpMakeQr(text,172);if(cv)im.src=cv.toDataURL();else im.src='https://api.qrserver.com/v1/create-qr-code/?size=86x86&data='+encodeURIComponent(text)})(imgs[i])}if(fpIsDesktop()){var cEls=fpEl('fp-detail-box').querySelectorAll('.fp-card[data-fp-card]');for(var j=0;j<cEls.length;j++){(function(el){var idx=Number(el.getAttribute('data-fp-card'));var head=el.querySelector('.fp-det-head');if(head){var gb=document.createElement('button');gb.className='fp-icobtn';gb.title='Galeri';gb.innerHTML='<svg viewBox="0 0 24 24"><path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/></svg>';gb.addEventListener('click',function(){fpDesktopGallery(idx);});var dl=head.querySelector('button[title="Download"]');if(dl&&dl.nextSibling){head.insertBefore(gb,dl.nextSibling);}else{head.appendChild(gb);}}var pv=document.createElement('div');pv.className='hidden';pv.id='fp-foto-'+idx;pv.style.cssText='padding:10px 0 2px;text-align:center';el.appendChild(pv);var cc=fpCARDS[idx];if(cc&&cc._fotoSrc){pv.innerHTML='<img src="'+cc._fotoSrc+'" style="max-width:240px;max-height:160px;border:1px solid #cfd6e0;border-radius:6px"><div style="color:#1b7e43;font-size:12px;margin-top:4px">Foto siap — tekan DOWNLOAD untuk unduh.</div>';pv.classList.remove('hidden');}})(cEls[j]);}}}
 async function fpHapusCard(idx){var c=fpCARDS[idx];if(!c)return;if(!confirm('Hapus NO '+c.no+'?'))return;try{await fpHapusPaket(fpMESIN,fpKEY,c.no);fpCacheDel('det:'+fpMESIN+':'+fpKEY);fpToast('DATA DIHAPUS','ok');fpOpenDetail(fpKEY)}catch(e){fpToast('Gagal: '+e.message,'err')}}
 
 var fpIKOLS=[{k:'inputan',l:'INPUTAN'},{k:'prime',l:'PRIME'},{k:'rijekCoil',l:'RIJEK COIL'},{k:'rijekMesin',l:'RIJEK MESIN'},{k:'scrap',l:'SCRAP'},{k:'nonPrime',l:'NON PRIME'}];
 function fpTotals(rows){var t=0,tm=0,tp=0;rows.forEach(function(r){var i=Number(r.inputan)||0,np=Number(r.nonPrime)||0;t+=i;tm+=i+np;tp+=(Number(r.prime)||0)+(Number(r.rijekCoil)||0)+(Number(r.rijekMesin)||0)+(Number(r.scrap)||0)});return{t:t,tm:tm,tp:tp}}
 function fpRowPotongan(r){return(Number(r.prime)||0)+(Number(r.rijekCoil)||0)+(Number(r.rijekMesin)||0)+(Number(r.scrap)||0)}
-/* ===== TABEL: POT/SCRAP kembali jadi kolom; 3 TOTAL jadi footer polos rata kiri dgn titik dua ===== */
 function fpMergedTable(rows,editable){
   var tot=fpTotals(rows);
   var vis=fpIKOLS.filter(function(c){return rows.some(function(r){return Number(r[c.k])||0})});
