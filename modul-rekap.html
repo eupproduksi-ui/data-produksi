@@ -50,12 +50,10 @@ tr:nth-child(even) td{background:#f7f9fc}
   body.mc-printing > *:not(#mc-print){display:none!important}
   #mc-print{display:block!important}
 }
-/* ===== POLA REKAP DATA: breadcrumb + pills + tabel header-beku ===== */
 .rk-crumb{display:flex;align-items:center;gap:12px;margin-bottom:14px;background:#fff;border:1px solid #e3e7ee;border-radius:8px;padding:12px 14px}
 .rk-crumb button{background:#fff;border:1px solid #dfe4ec;border-radius:8px;padding:8px 14px;color:#1155cc;cursor:pointer}
 .rk-crumb span{color:#1155cc;letter-spacing:1px;text-transform:uppercase;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px!important;font-weight:bold}
 .rk-hd{text-align:center;color:#1155cc;font-size:16px;padding:10px 0 6px;border-bottom:2px solid #1155cc;margin-bottom:12px;letter-spacing:1px;font-weight:bold}
-/* ===== BARIS ATAS: pills produk (kiri) + tombol EXCEL WEB (ujung kanan) ===== */
 .rk-topbar{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px}
 .rk-topbar .rk-prod-wrap{margin-bottom:0;flex:1;min-width:0}
 .rk-prod-wrap{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
@@ -88,13 +86,11 @@ table.rk-tbl{border-collapse:separate;border-spacing:0;width:100%;white-space:no
 <main class="main">
   <div class="rk-crumb"><button onclick="rkBack()">◀</button><span id="rk-crumb-t">REKAP DIMENSI / PILIH MESIN</span></div>
 
-  <!-- LAYAR 1: PILIH MESIN -->
   <section id="rk-v-mesin" class="subview active">
     <div class="rk-card"><div class="rk-hd">PILIH MESIN</div></div>
     <div class="mesin-list" id="mesin-grid"></div>
   </section>
 
-  <!-- LAYAR 2: PILLS PRODUK + TOMBOL EXCEL WEB (ujung kanan) + TABEL -->
   <section id="rk-v-prod" class="subview">
     <div class="rk-topbar">
       <div class="rk-prod-wrap" id="rk-prod-wrap"></div>
@@ -143,8 +139,9 @@ function toast(m,t){
   el.style.cssText='position:fixed;top:20px;left:50%;transform:translateX(-50%);z-index:2000;box-shadow:0 4px 12px rgba(0,0,0,.2)';
   document.body.appendChild(el);setTimeout(()=>el.remove(),2500);
 }
+/* ===== paksa sel jadi TEKS saat paste (tanda ' di depan, disembunyikan Excel) ===== */
+function tx(v){return "'"+String(v==null?'':v);}
 
-/* ===== NAVIGASI 2 LAYAR ===== */
 function updateCrumb(){
   var t=document.getElementById('rk-crumb-t');
   if(document.getElementById('rk-v-mesin').classList.contains('active'))t.textContent='REKAP DIMENSI / PILIH MESIN';
@@ -211,7 +208,6 @@ async function rkFetch(m,p){
   return out;
 }
 
-/* ===== TABEL: semua kolom selalu tampil, header beku ===== */
 function rkRender(rows){
   var bases=dimBases(RK_MESIN);
   var head='<tr><th>NO</th><th>TANGGAL</th><th>OPERATOR</th><th>MESIN</th><th>NAMA PRODUK</th><th>KPC</th><th>PANJANG</th>';
@@ -231,46 +227,39 @@ function rkRender(rows){
   return '<div class="rk-wrap"><table class="rk-tbl">'+head+body+'</table></div>';
 }
 
-/* ===== EXCEL WEB: copy SINKRON saat klik (data dari cache tabel) lalu buka excel.new ===== */
+/* ===== BUILD untuk clipboard: angka & tanggal dipaksa TEKS agar rapi seperti aplikasi ===== */
 function rkBuild(m,rows){
   var bases=dimBases(m);
   var head=['NO','TANGGAL','OPERATOR','MESIN','NAMA PRODUK','KPC','PANJANG'];
   for(var row=1;row<=3;row++){bases.forEach(function(b){head.push(b+' ± 1');});}
   head.push('LEBAR BAWAH','BOW','CEMBER','TWIST','BERAT');
   var body=rows.map(function(r){
-    var a=[r.nor,fmtTgl(r.tanggal),r.operator,r.mesin,r.nama_produk,r.kpc_produk,r.panjang_produk||'-'];
-    for(var rw=1;rw<=3;rw++){bases.forEach(function(b,c){a.push(fmt2(r[DB_PREFIX[c]+rw]));});}
-    a.push(fmt2(r.lb),fmt0(r.bow),fmt0(r.cember),fmt0(r.twist),fmt0(r.berat));
+    var a=[r.nor, tx(fmtTgl(r.tanggal)), r.operator, r.mesin, r.nama_produk, r.kpc_produk, tx(r.panjang_produk||'-')];
+    for(var rw=1;rw<=3;rw++){bases.forEach(function(b,c){a.push(tx(fmt2(r[DB_PREFIX[c]+rw])));});}
+    a.push(tx(fmt2(r.lb)),tx(fmt0(r.bow)),tx(fmt0(r.cember)),tx(fmt0(r.twist)),tx(fmt0(r.berat)));
     return a;
   });
   return {head:head,body:body};
 }
+function rkTsv(t){
+  return [t.head].concat(t.body).map(function(r){return r.map(function(v){return String(v==null?'':v);}).join('\t');}).join('\n');
+}
+
 function rkExportExcelWeb(){
   var m=RK_MESIN,p=RK_PRODUK;
   if(!m||!p){toast('Pilih mesin & produk dulu','err');return;}
   if(!RK_ROWS.length){toast('Data belum siap / kosong — tunggu tabel muncul dulu','err');return;}
   var t=rkBuild(m,RK_ROWS);
-  var tsv=mcTsv(t);
-  var html=mcHtmlTable(t);
+  var tsv=rkTsv(t);
   var okClip=false;
   try{
-    if(window.ClipboardItem&&navigator.clipboard&&navigator.clipboard.write){
-      navigator.clipboard.write([new ClipboardItem({
-        'text/html':new Blob([html],{type:'text/html'}),
-        'text/plain':new Blob([tsv],{type:'text/plain'})
-      })]);
-      okClip=true;
-    }else if(navigator.clipboard&&navigator.clipboard.writeText){
-      navigator.clipboard.writeText(tsv);
-      okClip=true;
-    }else{
-      okClip=legacyCopy(tsv);
-    }
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(tsv);okClip=true;}
+    else{okClip=legacyCopy(tsv);}
   }catch(e){okClip=legacyCopy(tsv);}
   var win=null;
   try{win=window.open('https://excel.new/','_blank');}catch(e){win=null;}
   if(win){
-    toast(okClip?('✅ '+RK_ROWS.length+' baris tersalin — di Excel Web tekan sel A1 lalu Paste (Ctrl+V / tekan-lama → Paste)'):'⚠️ Excel Web terbuka tapi salin gagal — coba klik lagi.','ok');
+    toast(okClip?('✅ '+RK_ROWS.length+' baris tersalin — di Excel Web klik sel A1 lalu Paste (Ctrl+V / tekan-lama → Paste)'):'⚠️ Excel Web terbuka tapi salin gagal — klik lagi.','ok');
   }else{
     toast(okClip?('✅ Tersalin. Popup diblokir — buka excel.new manual lalu Paste di A1.'):'⚠️ Gagal salin & popup diblokir. Izinkan popup lalu coba lagi.','err');
   }
