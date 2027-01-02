@@ -94,7 +94,7 @@ table.rk-tbl{border-collapse:separate;border-spacing:0;width:100%;white-space:no
   <section id="rk-v-prod" class="subview">
     <div class="rk-topbar">
       <div class="rk-prod-wrap" id="rk-prod-wrap"></div>
-      <button id="rk-btn-exp" class="rk-exp" style="display:none" onclick="rkExportExcelWeb()">📋 EXCEL WEB</button>
+      <button id="rk-btn-exp" class="rk-exp" style="display:none" onclick="rkOpenMenu(this)">EXPORT ▾</button>
     </div>
     <div class="rk-card">
       <div id="rk-info" style="text-align:center;color:#666;font-size:12px;margin-bottom:10px;font-weight:bold"></div>
@@ -103,6 +103,12 @@ table.rk-tbl{border-collapse:separate;border-spacing:0;width:100%;white-space:no
   </section>
 </main>
 <footer class="footer">EUP GUDANG TAIPA</footer>
+
+<!-- MENU EXPORT REKAP (Copy / Excel Web) -->
+<div id="rk-menu" class="mc-menu hidden">
+  <button onclick="rkAct('copy')">Copy</button>
+  <button onclick="rkAct('web')">Excel Web</button>
+</div>
 
 <div id="mc-menu" class="mc-menu hidden">
   <button onclick="mcAct('copy')">Copy</button>
@@ -139,7 +145,6 @@ function toast(m,t){
   el.style.cssText='position:fixed;top:20px;left:50%;transform:translateX(-50%);z-index:2000;box-shadow:0 4px 12px rgba(0,0,0,.2)';
   document.body.appendChild(el);setTimeout(()=>el.remove(),2500);
 }
-/* ===== paksa sel jadi TEKS saat paste (tanda ' di depan, disembunyikan Excel) ===== */
 function tx(v){return "'"+String(v==null?'':v);}
 
 function updateCrumb(){
@@ -227,7 +232,6 @@ function rkRender(rows){
   return '<div class="rk-wrap"><table class="rk-tbl">'+head+body+'</table></div>';
 }
 
-/* ===== BUILD untuk clipboard: angka & tanggal dipaksa TEKS agar rapi seperti aplikasi ===== */
 function rkBuild(m,rows){
   var bases=dimBases(m);
   var head=['NO','TANGGAL','OPERATOR','MESIN','NAMA PRODUK','KPC','PANJANG'];
@@ -245,23 +249,43 @@ function rkTsv(t){
   return [t.head].concat(t.body).map(function(r){return r.map(function(v){return String(v==null?'':v);}).join('\t');}).join('\n');
 }
 
-function rkExportExcelWeb(){
+/* ===== MENU EXPORT (Copy / Excel Web) ===== */
+function rkOpenMenu(btn){
+  var menu=document.getElementById('rk-menu');
+  var r=btn.getBoundingClientRect();
+  var mw=160;
+  var left=r.right+window.scrollX-mw;
+  var maxLeft=window.scrollX+document.documentElement.clientWidth-mw-8;
+  if(left>maxLeft)left=maxLeft;
+  if(left<window.scrollX+8)left=window.scrollX+8;
+  menu.style.left=left+'px';
+  menu.style.top=(r.bottom+window.scrollY+4)+'px';
+  menu.classList.toggle('hidden');
+}
+function rkCloseMenu(){document.getElementById('rk-menu').classList.add('hidden');}
+function rkAct(act){
+  rkCloseMenu();
   var m=RK_MESIN,p=RK_PRODUK;
   if(!m||!p){toast('Pilih mesin & produk dulu','err');return;}
   if(!RK_ROWS.length){toast('Data belum siap / kosong — tunggu tabel muncul dulu','err');return;}
   var t=rkBuild(m,RK_ROWS);
   var tsv=rkTsv(t);
-  var okClip=false;
+  var ok=false;
   try{
-    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(tsv);okClip=true;}
-    else{okClip=legacyCopy(tsv);}
-  }catch(e){okClip=legacyCopy(tsv);}
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(tsv);ok=true;}
+    else{ok=legacyCopy(tsv);}
+  }catch(e){ok=legacyCopy(tsv);}
+  if(act==='copy'){
+    toast(ok?('✅ '+RK_ROWS.length+' baris tersalin — Paste di Excel Web / Sheets / Excel (sel A1)'):'⚠️ Gagal salin. Coba lagi.',ok?'ok':'err');
+    return;
+  }
+  /* act==='web' : sudah tersalin, buka excel.new sinkron supaya popup diizinkan */
   var win=null;
   try{win=window.open('https://excel.new/','_blank');}catch(e){win=null;}
   if(win){
-    toast(okClip?('✅ '+RK_ROWS.length+' baris tersalin — di Excel Web klik sel A1 lalu Paste (Ctrl+V / tekan-lama → Paste)'):'⚠️ Excel Web terbuka tapi salin gagal — klik lagi.','ok');
+    toast(ok?('✅ '+RK_ROWS.length+' baris tersalin — di Excel Web klik sel A1 lalu Paste (Ctrl+V / tekan-lama → Paste)'):'⚠️ Excel Web terbuka tapi salin gagal — klik lagi.',ok?'ok':'err');
   }else{
-    toast(okClip?('✅ Tersalin. Popup diblokir — buka excel.new manual lalu Paste di A1.'):'⚠️ Gagal salin & popup diblokir. Izinkan popup lalu coba lagi.','err');
+    toast(ok?('✅ Tersalin. Popup diblokir — buka excel.new manual lalu Paste di A1.'):'⚠️ Gagal salin & popup diblokir. Izinkan popup lalu coba lagi.',ok?'ok':'err');
   }
 }
 
@@ -282,8 +306,9 @@ function mcExportOpen(m,btn){
 function mcCloseMenu(){document.getElementById('mc-menu').classList.add('hidden');}
 document.addEventListener('click',function(e){
   if(!e.target.closest('#mc-menu')&&!e.target.closest('.mc-exp'))mcCloseMenu();
+  if(!e.target.closest('#rk-menu')&&!e.target.closest('#rk-btn-exp'))rkCloseMenu();
 });
-window.addEventListener('scroll',mcCloseMenu,{passive:true});
+window.addEventListener('scroll',function(){mcCloseMenu();rkCloseMenu();},{passive:true});
 
 async function mcFetch(m){
   const {data,error}=await sb.from('dimensi').select('*').eq('mesin',m);
