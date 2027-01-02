@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Setting Kolom</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Arial',Helvetica,sans-serif!important;font-size:14px!important;font-weight:bold!important}
+body{background:#f4f6f9;min-height:100vh}
+.sc-wrap{max-width:900px;margin:0 auto;padding:20px 16px 100px}
+.sc-hd{text-align:center;color:#1155cc;font-size:18px;padding:14px;border-bottom:2px solid #1155cc;margin-bottom:16px;letter-spacing:1px}
+.sc-card{background:#fff;border:1px solid #e3e7ee;border-radius:8px;padding:16px;margin-bottom:16px}
+.sc-card h3{color:#1155cc;font-size:14px;letter-spacing:1px;margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid #e3e7ee}
+.sc-card p.note{color:#666;font-size:12px!important;font-weight:normal!important;margin-bottom:12px;line-height:1.4}
+.sc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
+.sc-chk{display:flex;align-items:center;gap:10px;padding:10px 12px;background:#f7f9fc;border:1px solid #e3e7ee;border-radius:6px;cursor:pointer;user-select:none;transition:all .15s}
+.sc-chk:hover{background:#eef3fb;border-color:#1155cc}
+.sc-chk.on{background:#fff3cd;border-color:#8a6d00;color:#8a6d00}
+.sc-chk.locked{background:#eceff3;color:#999;cursor:not-allowed}
+.sc-chk input{width:18px;height:18px;accent-color:#1155cc;cursor:pointer}
+.sc-chk.locked input{accent-color:#999}
+.sc-chk span.lbl{flex:1;font-size:13px!important;letter-spacing:.3px}
+.sc-chk span.tag{font-size:10px!important;color:#666;font-weight:normal!important;letter-spacing:0}
+.sc-hd2{font-size:13px!important;color:#1155cc;letter-spacing:.5px;margin:14px 0 8px;padding-left:4px}
+.sc-foot{display:flex;gap:10px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}
+.sc-btn{padding:12px 22px;border:none;border-radius:6px;font-weight:bold;letter-spacing:1px;cursor:pointer;font-size:13px!important}
+.sc-save{background:#1155cc;color:#fff}
+.sc-save:active{background:#0d3f92}
+.sc-reset{background:#fff;color:#1155cc;border:1px solid #1155cc!important}
+.sc-reset:active{background:#e8f0fe}
+.sc-toast{position:fixed;top:20px;left:50%;transform:translateX(-50%);z-index:2000;padding:12px 20px;border-radius:8px;font-weight:bold;font-size:13px!important;box-shadow:0 4px 12px rgba(0,0,0,.18);max-width:92%;text-align:center;background:#e8f5e9;color:#1b7e43;border:1px solid #1b7e43}
+.sc-guard{background:#fff;border:1px solid #b00020;color:#b00020;border-radius:8px;padding:40px 20px;text-align:center;margin:40px auto;max-width:500px}
+@media(max-width:700px){
+  .sc-wrap{padding:12px 10px 90px}
+  .sc-grid{grid-template-columns:1fr}
+  .sc-chk{padding:10px}
+  .sc-foot{justify-content:stretch}
+  .sc-btn{flex:1}
+}
+</style>
+</head>
+<body>
+<div class="sc-wrap" id="sc-root"></div>
+
+<script>
+/* ===== GUARD: hanya akun DEDI ===== */
+function scSessNama(){try{var s=localStorage.getItem('EUP_SESSION');if(s){var o=JSON.parse(s);var n=String(o.nama||o.username||'').trim();if(n)return n;}}catch(e){}return '';}
+var SC_USER=scSessNama();
+if(SC_USER!=='DEDI'){
+  document.getElementById('sc-root').innerHTML=
+    '<div class="sc-guard"><h2 style="color:#b00020;font-size:18px;margin-bottom:10px">⚠ AKSES DITOLAK</h2>'+
+    '<p style="color:#666;font-weight:normal!important;line-height:1.6">Menu SETTING KOLOM hanya untuk akun <b>DEDI</b>.<br>'+
+    'Anda login sebagai: <b>'+SC_USER+'</b></p></div>';
+  throw new Error('not-dedi');
+}
+
+/* ===== KEY localStorage ===== */
+var LS_COLS='EUP_HIDDEN_COLS';
+var LS_PRODS='EUP_HIDDEN_PRODS';
+
+/* ===== DAFTAR KOLOM (id internal → label tampil) =====
+   KPC TIDAK ADA (selalu tampil). NO TIDAK ADA (dikunci).
+*/
+var SC_KOLS=[
+  {g:'INFO',items:[
+    {id:'tanggal',l:'TANGGAL'},
+    {id:'operator',l:'OPERATOR'},
+    {id:'mesin',l:'MESIN'},
+    {id:'produk',l:'NAMA PRODUK'},
+    {id:'panjang',l:'PANJANG COIL / PANJANG PRODUK'}
+  ]},
+  {g:'PRODUKSI',items:[
+    {id:'inputan',l:'INPUTAN'},
+    {id:'prime',l:'PRIME'},
+    {id:'rijek_mesin',l:'RIJEK MESIN'},
+    {id:'rijek_coil',l:'RIJEK COIL'},
+    {id:'scrap',l:'SCRAP'},
+    {id:'non_prime',l:'NON PRIME'},
+    {id:'pot_scrap',l:'POT/SCRAP'},
+    {id:'total',l:'TOTAL'},
+    {id:'total_max',l:'TOTAL MAX'},
+    {id:'total_pot',l:'TOTAL POTONGAN'}
+  ]},
+  {g:'DIMENSI',items:[
+    {id:'dim_32',l:'32 ± 1 (Tinggi Profil)'},
+    {id:'dim_24',l:'24 ± 1 (Lebar Atas)'},
+    {id:'dim_10a',l:'10 ± 1 (Sayap 1)'},
+    {id:'dim_10b',l:'10 ± 1 (Sayap 2)'},
+    {id:'dim_3a',l:'3 ± 1 (Lips 1)'},
+    {id:'dim_3b',l:'3 ± 1 (Lips 2)'},
+    {id:'dim_75',l:'75 ± 1 (TRUSS Tinggi)'},
+    {id:'dim_35',l:'35 ± 1 (TRUSS Sayap Besar)'},
+    {id:'dim_32_truss',l:'32 ± 1 (TRUSS Sayap Kecil)'},
+    {id:'dim_8a',l:'8 (TRUSS Bibir Atas)'},
+    {id:'dim_8b',l:'8 (TRUSS Bibir Bawah)'},
+    {id:'lb',l:'LEBAR BAWAH'},
+    {id:'bow',l:'BOW'},
+    {id:'cember',l:'CEMBER'},
+    {id:'twist',l:'TWIST'},
+    {id:'berat',l:'BERAT'}
+  ]}
+];
+
+/* ===== DAFTAR NAMA PRODUK (untuk Rekap Data & Rekap Dimensi) ===== */
+var SC_PRODS=[
+  {id:'produk_reng',l:'PRODUK RENGG (sembunyikan di Rekap Data & Rekap Dimensi)',items:[
+    {id:'TASO (MX) R32.45',l:'TASO (MX) R32.45'},
+    {id:'KASO (KXO) R32.45',l:'KASO (KXO) R32.45'},
+    {id:'KASO (KXO) R32.40',l:'KASO (KXO) R32.40'}
+  ]},
+  {id:'produk_truss',l:'PRODUK TRUSS (sembunyikan di Rekap Data & Rekap Dimensi)',items:[
+    {id:'TASO (TS) C75.75',l:'TASO (TS) C75.75'},
+    {id:'TASO (TS) C75.65',l:'TASO (TS) C75.65'},
+    {id:'KASO (KSO) C75.75',l:'KASO (KSO) C75.75'},
+    {id:'KASO (KSO) C75.65',l:'KASO (KSO) C75.65'}
+  ]}
+];
+
+/* ===== STATE ===== */
+var hiddenCols={};
+var hiddenProds={};
+function load(){
+  try{var c=localStorage.getItem(LS_COLS);hiddenCols=c?JSON.parse(c):{};}catch(e){hiddenCols={};}
+  try{var p=localStorage.getItem(LS_PRODS);hiddenProds=p?JSON.parse(p):{};}catch(e){hiddenProds={};}
+}
+function save(){
+  localStorage.setItem(LS_COLS,JSON.stringify(hiddenCols));
+  localStorage.setItem(LS_PRODS,JSON.stringify(hiddenProds));
+  /* sinyal ke tab lain & modul yang sudah buka */
+  try{window.dispatchEvent(new StorageEvent('storage',{key:LS_COLS,newValue:JSON.stringify(hiddenCols)}));}catch(e){}
+  try{window.dispatchEvent(new Event('eup-setting-kolom-changed'));}catch(e){}
+}
+
+function scToast(msg){
+  var el=document.createElement('div');el.className='sc-toast';el.textContent=msg;
+  document.body.appendChild(el);
+  setTimeout(function(){if(el.parentNode)el.remove();},2200);
+}
+
+function render(){
+  var h='<h1 class="sc-hd">⚙ SETTING KOLOM</h1>';
+
+  h+='<div class="sc-card"><h3>1. KOLOM DATA</h3>';
+  h+='<p class="note">Centang = kolom <b>DISEMBUNYIKAN</b> di semua layar (Buku Produksi, Data Dimensi, Dashboard, Rekap Data, Rekap Dimensi, & Export). Tidak dicentang = tampil. KPC & NO tidak bisa disembunyikan.</p>';
+  SC_KOLS.forEach(function(g){
+    h+='<div class="sc-hd2">'+g.g+'</div><div class="sc-grid">';
+    g.items.forEach(function(it){
+      var on=!!hiddenCols[it.id];
+      h+='<label class="sc-chk'+(on?' on':'')+'" data-id="'+it.id+'">'+
+         '<input type="checkbox" '+(on?'checked':'')+'>'+
+         '<span class="lbl">'+it.l+'</span>'+
+         (on?'<span class="tag">SEMBUNYI</span>':'<span class="tag">tampil</span>')+
+         '</label>';
+    });
+    h+='</div>';
+  });
+  h+='</div>';
+
+  h+='<div class="sc-card"><h3>2. NAMA PRODUK (khusus Rekap Data & Rekap Dimensi)</h3>';
+  h+='<p class="note">Centang = produk <b>TIDAK MUNCUL</b> di pills & tabel Rekap Data / Rekap Dimensi. Tidak mempengaruhi Buku Produksi / Data Dimensi / Dashboard.</p>';
+  SC_PRODS.forEach(function(g){
+    h+='<div class="sc-hd2">'+g.l+'</div><div class="sc-grid">';
+    g.items.forEach(function(it){
+      var on=!!hiddenProds[it.id];
+      h+='<label class="sc-chk'+(on?' on':'')+'" data-prod="'+it.id+'">'+
+         '<input type="checkbox" '+(on?'checked':'')+'>'+
+         '<span class="lbl">'+it.l+'</span>'+
+         (on?'<span class="tag">SEMBUNYI</span>':'<span class="tag">tampil</span>')+
+         '</label>';
+    });
+    h+='</div>';
+  });
+  h+='</div>';
+
+  h+='<div class="sc-foot">'+
+     '<button class="sc-btn sc-reset" id="sc-reset">RESET DEFAULT</button>'+
+     '<button class="sc-btn sc-save" id="sc-save">✓ SIMPAN</button>'+
+     '</div>';
+  document.getElementById('sc-root').innerHTML=h;
+  bind();
+}
+
+function bind(){
+  /* checkbox kolom */
+  document.querySelectorAll('[data-id]').forEach(function(el){
+    el.addEventListener('click',function(ev){
+      if(ev.target.tagName==='INPUT')return;
+      var cb=el.querySelector('input');cb.checked=!cb.checked;
+    });
+    el.querySelector('input').addEventListener('change',function(){
+      var id=el.getAttribute('data-id');
+      if(this.checked){hiddenCols[id]=1;}else{delete hiddenCols[id];}
+      el.classList.toggle('on',this.checked);
+      el.querySelector('.sc-tag,.tag').textContent=this.checked?'SEMBUNYI':'tampil';
+    });
+  });
+  /* checkbox produk */
+  document.querySelectorAll('[data-prod]').forEach(function(el){
+    el.addEventListener('click',function(ev){
+      if(ev.target.tagName==='INPUT')return;
+      var cb=el.querySelector('input');cb.checked=!cb.checked;
+    });
+    el.querySelector('input').addEventListener('change',function(){
+      var id=el.getAttribute('data-prod');
+      if(this.checked){hiddenProds[id]=1;}else{delete hiddenProds[id];}
+      el.classList.toggle('on',this.checked);
+      el.querySelector('.sc-tag,.tag').textContent=this.checked?'SEMBUNYI':'tampil';
+    });
+  });
+  document.getElementById('sc-save').addEventListener('click',function(){
+    save();
+    var nc=Object.keys(hiddenCols).length,np=Object.keys(hiddenProds).length;
+    scToast('✓ Tersimpan — '+nc+' kolom & '+np+' produk disembunyikan. Modul lain akan refresh otomatis.');
+  });
+  document.getElementById('sc-reset').addEventListener('click',function(){
+    if(!confirm('Reset semua setting? Semua kolom & produk akan tampil kembali di semua layar.'))return;
+    hiddenCols={};hiddenProds={};save();render();
+    scToast('✓ Direset ke default — semua kolom & produk tampil kembali.');
+  });
+}
+
+load();render();
+</script>
+</body>
+</html>
