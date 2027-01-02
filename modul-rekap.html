@@ -55,7 +55,7 @@ tr:nth-child(even) td{background:#f7f9fc}
 .rk-crumb button{background:#fff;border:1px solid #dfe4ec;border-radius:8px;padding:8px 14px;color:#1155cc;cursor:pointer}
 .rk-crumb span{color:#1155cc;letter-spacing:1px;text-transform:uppercase;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px!important;font-weight:bold}
 .rk-hd{text-align:center;color:#1155cc;font-size:16px;padding:10px 0 6px;border-bottom:2px solid #1155cc;margin-bottom:12px;letter-spacing:1px;font-weight:bold}
-/* ===== BARIS ATAS: pills produk (kiri) + tombol EXCEL (ujung kanan) ===== */
+/* ===== BARIS ATAS: pills produk (kiri) + tombol EXCEL WEB (ujung kanan) ===== */
 .rk-topbar{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px}
 .rk-topbar .rk-prod-wrap{margin-bottom:0;flex:1;min-width:0}
 .rk-prod-wrap{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
@@ -94,11 +94,11 @@ table.rk-tbl{border-collapse:separate;border-spacing:0;width:100%;white-space:no
     <div class="mesin-list" id="mesin-grid"></div>
   </section>
 
-  <!-- LAYAR 2: PILLS PRODUK + TOMBOL EXCEL (ujung kanan) + TABEL -->
+  <!-- LAYAR 2: PILLS PRODUK + TOMBOL EXCEL WEB (ujung kanan) + TABEL -->
   <section id="rk-v-prod" class="subview">
     <div class="rk-topbar">
       <div class="rk-prod-wrap" id="rk-prod-wrap"></div>
-      <button id="rk-btn-exp" class="rk-exp" style="display:none" onclick="rkExportExcel()">⬇ EXCEL</button>
+      <button id="rk-btn-exp" class="rk-exp" style="display:none" onclick="rkExportExcelWeb()">📋 EXCEL WEB</button>
     </div>
     <div class="rk-card">
       <div id="rk-info" style="text-align:center;color:#666;font-size:12px;margin-bottom:10px;font-weight:bold"></div>
@@ -129,6 +129,7 @@ function produkList(m){return isRengg(m)?PRODUK_RENG:PRODUK_TRUSS;}
 function dimBases(m){return isRengg(m)?[32,24,10,10,3,3]:[74,35,32,8,8];}
 const DB_PREFIX=['dim_32_','dim_24_','dim_10a_','dim_10b_','dim_3a_','dim_3b_'];
 let RK_MESIN='',RK_PRODUK=null;
+var RK_ROWS=[];
 var MC_MESIN='';
 
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
@@ -149,7 +150,6 @@ function updateCrumb(){
   if(document.getElementById('rk-v-mesin').classList.contains('active'))t.textContent='REKAP DIMENSI / PILIH MESIN';
   else t.textContent='REKAP DIMENSI / '+RK_MESIN+(RK_PRODUK?' / '+RK_PRODUK:'');
 }
-/* ===== tombol EXCEL hanya tampil setelah mesin + produk dipilih ===== */
 function rkSyncExpBtn(){
   var eb=document.getElementById('rk-btn-exp');
   if(eb)eb.style.display=(RK_PRODUK&&document.getElementById('rk-v-prod').classList.contains('active'))?'':'none';
@@ -172,7 +172,7 @@ function renderMesinGrid(){
   }).join('');
 }
 function rkPickMesin(m){
-  RK_MESIN=m;RK_PRODUK=null;
+  RK_MESIN=m;RK_PRODUK=null;RK_ROWS=[];
   document.getElementById('rk-prod-wrap').innerHTML=produkList(m).map(function(p){
     return '<button class="rk-prod-pill" data-p="'+esc(p)+'" onclick="rkPickProduk(\''+esc(p)+'\')">'+esc(p)+'</button>';
   }).join('');
@@ -182,7 +182,7 @@ function rkPickMesin(m){
 }
 
 async function rkPickProduk(p){
-  RK_PRODUK=p;
+  RK_PRODUK=p;RK_ROWS=[];
   document.querySelectorAll('#rk-prod-wrap .rk-prod-pill').forEach(function(b){b.classList.toggle('active',b.getAttribute('data-p')===p);});
   updateCrumb();
   rkSyncExpBtn();
@@ -190,6 +190,7 @@ async function rkPickProduk(p){
   document.getElementById('rk-area').innerHTML='<div class="empty-state">Memuat...</div>';
   try{
     var rows=await rkFetch(RK_MESIN,p);
+    RK_ROWS=rows;
     document.getElementById('rk-info').textContent=rows.length?('TOTAL '+rows.length+' DATA'):'BELUM ADA DATA';
     document.getElementById('rk-area').innerHTML=rows.length?rkRender(rows):'<div class="empty-state">BELUM ADA DATA<br>untuk mesin '+esc(RK_MESIN)+' · produk '+esc(p)+'</div>';
   }catch(e){
@@ -230,10 +231,7 @@ function rkRender(rows){
   return '<div class="rk-wrap"><table class="rk-tbl">'+head+body+'</table></div>';
 }
 
-/* ===== EXPORT EXCEL: data yang sedang tampil (mesin + produk terpilih) ===== */
-function rkFileName(m,p,ext){
-  return 'DIMENSI_'+String(m).replace(/[^A-Za-z0-9]+/g,'_')+'_'+String(p).replace(/[^A-Za-z0-9]+/g,'_')+'_'+today()+'.'+ext;
-}
+/* ===== EXCEL WEB: copy SINKRON saat klik (data dari cache tabel) lalu buka excel.new ===== */
 function rkBuild(m,rows){
   var bases=dimBases(m);
   var head=['NO','TANGGAL','OPERATOR','MESIN','NAMA PRODUK','KPC','PANJANG'];
@@ -247,20 +245,35 @@ function rkBuild(m,rows){
   });
   return {head:head,body:body};
 }
-async function rkExportExcel(){
+function rkExportExcelWeb(){
   var m=RK_MESIN,p=RK_PRODUK;
   if(!m||!p){toast('Pilih mesin & produk dulu','err');return;}
-  if(typeof XLSX==='undefined'){toast('Library Excel belum siap.','err');return;}
-  toast('MEMBUAT EXCEL...','ok');
+  if(!RK_ROWS.length){toast('Data belum siap / kosong — tunggu tabel muncul dulu','err');return;}
+  var t=rkBuild(m,RK_ROWS);
+  var tsv=mcTsv(t);
+  var html=mcHtmlTable(t);
+  var okClip=false;
   try{
-    var rows=await rkFetch(m,p);
-    if(!rows.length){toast('Tidak ada data untuk '+p,'err');return;}
-    var t=rkBuild(m,rows);
-    var ws=XLSX.utils.aoa_to_sheet([t.head].concat(t.body));
-    var wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Dimensi');
-    XLSX.writeFile(wb,rkFileName(m,p,'xlsx'));
-    toast('✅ Excel terunduh ('+rows.length+' baris)','ok');
-  }catch(e){toast('Gagal: '+(e.message||e),'err');}
+    if(window.ClipboardItem&&navigator.clipboard&&navigator.clipboard.write){
+      navigator.clipboard.write([new ClipboardItem({
+        'text/html':new Blob([html],{type:'text/html'}),
+        'text/plain':new Blob([tsv],{type:'text/plain'})
+      })]);
+      okClip=true;
+    }else if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(tsv);
+      okClip=true;
+    }else{
+      okClip=legacyCopy(tsv);
+    }
+  }catch(e){okClip=legacyCopy(tsv);}
+  var win=null;
+  try{win=window.open('https://excel.new/','_blank');}catch(e){win=null;}
+  if(win){
+    toast(okClip?('✅ '+RK_ROWS.length+' baris tersalin — di Excel Web tekan sel A1 lalu Paste (Ctrl+V / tekan-lama → Paste)'):'⚠️ Excel Web terbuka tapi salin gagal — coba klik lagi.','ok');
+  }else{
+    toast(okClip?('✅ Tersalin. Popup diblokir — buka excel.new manual lalu Paste di A1.'):'⚠️ Gagal salin & popup diblokir. Izinkan popup lalu coba lagi.','err');
+  }
 }
 
 /* ================= EXPORT PER MESIN (logika lama utuh, tombol disembunyikan) ================= */
@@ -419,7 +432,8 @@ async function mcAct(act){
       if(typeof XLSX==='undefined'){toast('Library Excel belum siap.','err');return;}
       var ws=XLSX.utils.aoa_to_sheet([t.head].concat(t.body));
       var wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Dimensi');
-      XLSX.writeFile(wb,mcFileName(m,'xlsx'));
+      var wbout=XLSX.write(wb,{bookType:'xlsx',type:'array'});
+      dlBlob(new Blob([wbout],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),mcFileName(m,'xlsx'));
       toast('✅ Excel terunduh','ok');
     }
     else if(act==='pdf'){
